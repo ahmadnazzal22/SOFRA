@@ -1,0 +1,53 @@
+import pytest
+from sqlalchemy import text
+from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.orm import Session
+
+from app.core.config import get_test_database_url
+from app.db.session import create_database_engine, get_engine
+
+
+def test_test_url_rejects_development_database(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "TEST_DATABASE_URL",
+        "postgresql+psycopg://sofra:placeholder@127.0.0.1:55432/sofra_dev",
+    )
+    with pytest.raises(RuntimeError, match="must target 'sofra_test'"):
+        get_test_database_url()
+
+
+def test_application_database_engine_is_disabled_during_tests() -> None:
+    with pytest.raises(RuntimeError, match="disabled during tests"):
+        get_engine()
+    with pytest.raises(RuntimeError, match="disabled during tests"):
+        create_database_engine()
+
+
+def test_database_connection_targets_test_database(test_engine: Engine) -> None:
+    with test_engine.connect() as connection:
+        database_name = connection.scalar(text("SELECT current_database()"))
+    assert database_name == "sofra_test"
+
+
+def test_simple_sql_query(test_engine: Engine) -> None:
+    with test_engine.connect() as connection:
+        assert connection.scalar(text("SELECT 1")) == 1
+
+
+def test_postgis_extension_is_enabled(test_engine: Engine) -> None:
+    with test_engine.connect() as connection:
+        enabled = connection.scalar(
+            text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'postgis')")
+        )
+    assert enabled is True
+
+
+def test_sqlalchemy_session(test_engine: Engine) -> None:
+    with Session(test_engine) as session:
+        assert session.scalar(text("SELECT current_database()")) == "sofra_test"
+
+
+def test_test_url_uses_psycopg3() -> None:
+    assert make_url(get_test_database_url()).drivername == "postgresql+psycopg"

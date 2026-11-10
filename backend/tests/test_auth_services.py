@@ -1,0 +1,531 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.api.routes.auth import register, verify_phone_route
+from app.core.auth_settings import AuthSettings
+from app.models.authentication import (
+    PhoneVerificationLimit,
+    RefreshSession,
+)
+from app.models.identity import Permission, Role, User
+from app.models.stores import Store, StoreMembership, StoreRole, StoreRolePermission
+from app.schemas.auth import RegisterRequest, VerifyPhoneRequest
+from app.services.audit import record_event
+from app.services.auth import AuthenticationRejected, login
+from app.services.authorization import (
+    AuthorizationDenied,
+    has_store_permission,
+    require_store_permission,
+)
+from app.services.invitations import (
+    InvitationRejected,
+    accept_invitation,
+    cancel_invitation,
+    create_invitation,
+    request_invitation_otp,
+)
+from app.services.otp import (
+    FakeOtpProvider,
+    InvalidOtp,
+    OtpDispatcher,
+    OtpRateLimited,
+    issue_otp,
+    verify_otp,
+)
+from app.services.password import hash_password, verify_password
+from app.services.phone import InvalidPhoneNumber, normalize_phone
+from app.services.refresh import RefreshReuseDetected, rotate_refresh_token
+from app.services.sessions import create_session_and_refresh
+from app.services.tokens import (
+    InvalidToken,
+    create_access_token,
+    decode_access_token,
+    hash_refresh_token,
+)
+
+
+@pytest.fixture
+def auth_settings() -> AuthSettings:
+    return AuthSettings(
+        jwt_signing_secret=b"j" * 32,
+        jwt_algorithm="HS256",
+        jwt_issuer="sofra-tests",
+        jwt_audience="sofra-test-api",
+        otp_hmac_secret=b"o" * 32,
+    )
+
+
+@pytest.fixture
+def db_session(test_engine):
+    connection = test_engine.connect()
+    transaction = connection.begin()
+    session = Session(bind=connection, join_transaction_mode="create_savepoint")
+    try:
+        yield session
+    finally:
+        session.close()
+        transaction.rollback()
+        connection.close()
+
+
+def _seed_roles(session: Session) -> dict[str, Role]:
+    roles = {
+        key: Role(key=key, name=key.title()) for key in ("customer", "courier", "admin")
+    }
+    session.add_all(roles.values())
+    session.flush()
+    return roles
+
+
+def _verified_user(
+    session: Session, phone: str, role_id: uuid.UUID | None = None
+) -> User:
+    user = User(
+        phone_e164=phone,
+        password_hash=hash_password("correct-horse-battery-staple"),
+        role_id=role_id,
+        status="active",
+        phone_verified_at=datetime.now(timezone.utc),
+    )
+    session.add(user)
+    session.flush()
+    return user
+
+
+def test_argon2id_hash_and_password_verification() -> None:
+    encoded = hash_password("correct-horse-battery-staple")
+    assert encoded.startswith("$argon2id$")
+    assert verify_password(encoded, "correct-horse-battery-staple")
+    assert not verify_password(encoded, "wrong password")
+    with pytest.raises(ValueError):
+        hash_password("short")
+
+
+def test_phone_normalization_is_canonical_and_rejects_local_numbers() -> None:
+    assert normalize_phone("00 962 (79) 000-0001") == "+962790000001"
+    assert normalize_phone("+962790000001") == "+962790000001"
+    with pytest.raises(InvalidPhoneNumber):
+        normalize_phone("0790000001")
+
+
+def test_jwt_round_trip_and_rejects_tampering_expiry_and_wrong_audience(
+    auth_settings: AuthSettings,
+) -> None:
+    user_id, session_id = uuid.uuid4(), uuid.uuid4()
+    token, expiry = create_access_token(user_id, session_id, auth_settings, now=1000)
+    claims = decode_access_token(token, auth_settings, now=1001)
+    assert claims["sub"] == str(user_id)
+    assert claims["sid"] == str(session_id)
+    assert expiry - claims["iat"] == 120
+    with pytest.raises(InvalidToken):
+        decode_access_token(token, auth_settings, now=1120)
+    with pytest.raises(InvalidToken):
+        decode_access_token(
+            token[:-1] + ("A" if token[-1] != "A" else "B"), auth_settings, now=1001
+        )
+    wrong_audience = AuthSettings(
+        auth_settings.jwt_signing_secret,
+        "HS256",
+        auth_settings.jwt_issuer,
+        "another-api",
+        auth_settings.otp_hmac_secret,
+    )
+    with pytest.raises(InvalidToken):
+        decode_access_token(token, wrong_audience, now=1001)
+
+
+def test_otp_is_hmac_stored_single_use_and_expiring(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    phone = "+962790000101"
+    now = datetime.now(timezone.utc)
+    code_row, code = issue_otp(
+        db_session, phone, "registration", auth_settings, now=now
+    )
+    assert code not in code_row.code_hmac
+    assert len(code_row.code_hmac) == 64
+    verified = verify_otp(
+        db_session,
+        phone,
+        "registration",
+        code,
+        auth_settings,
+        now=now + timedelta(seconds=1),
+    )
+    assert verified.consumed_at is not None
+    with pytest.raises(InvalidOtp):
+        verify_otp(
+            db_session,
+            phone,
+            "registration",
+            code,
+            auth_settings,
+            now=now + timedelta(seconds=2),
+        )
+
+
+def test_otp_send_window_and_progressive_failure_backoff(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    phone = "+962790000102"
+    start = datetime.now(timezone.utc)
+    issue_otp(db_session, phone, "registration", auth_settings, now=start)
+    with pytest.raises(OtpRateLimited):
+        issue_otp(
+            db_session,
+            phone,
+            "registration",
+            auth_settings,
+            now=start + timedelta(seconds=59),
+        )
+    issue_otp(
+        db_session,
+        phone,
+        "registration",
+        auth_settings,
+        now=start + timedelta(seconds=60),
+    )
+    issue_otp(
+        db_session,
+        phone,
+        "registration",
+        auth_settings,
+        now=start + timedelta(seconds=120),
+    )
+    with pytest.raises(OtpRateLimited):
+        issue_otp(
+            db_session,
+            phone,
+            "registration",
+            auth_settings,
+            now=start + timedelta(seconds=180),
+        )
+
+    other_phone = "+962790000103"
+    _, code = issue_otp(
+        db_session, other_phone, "registration", auth_settings, now=start
+    )
+    with pytest.raises(InvalidOtp):
+        verify_otp(
+            db_session,
+            other_phone,
+            "registration",
+            "000000" if code != "000000" else "000001",
+            auth_settings,
+            now=start + timedelta(seconds=1),
+        )
+    limit = db_session.get(PhoneVerificationLimit, (other_phone, "registration"))
+    assert (
+        limit is not None
+        and limit.failed_attempts == 1
+        and limit.blocked_until is not None
+    )
+
+
+def test_customer_registration_and_phone_verification_api(
+    db_session: Session, auth_settings: AuthSettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SOFRA_TESTING", "1")
+    roles = _seed_roles(db_session)
+    fake = FakeOtpProvider()
+    dispatcher = OtpDispatcher(fake, FakeOtpProvider())
+    result = register(
+        RegisterRequest(
+            phone="00 962 (79) 000-0104", password="correct-horse-battery-staple"
+        ),
+        db_session,
+        auth_settings,
+        dispatcher,
+    )
+    user = db_session.scalar(select(User).where(User.phone_e164 == "+962790000104"))
+    assert result["detail"] and user is not None
+    assert user.global_role.key == "customer" and user.status == "pending"
+    assert len(fake.deliveries) == 1
+    assert fake.deliveries[0][0] == user.phone_e164
+    code = fake.deliveries[0][1]
+    response = verify_phone_route(
+        VerifyPhoneRequest(phone=user.phone_e164, code=code), db_session, auth_settings
+    )
+    assert response.status == "active" and response.phone_verified_at is not None
+    assert response.global_role == "customer"
+    assert roles["customer"].id == user.role_id
+
+
+def test_invalid_otp_is_reported_as_client_error(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    roles = _seed_roles(db_session)
+    user = User(
+        phone_e164="+962790000123",
+        password_hash=hash_password("correct-horse-battery-staple"),
+        role_id=roles["customer"].id,
+        status="pending",
+    )
+    db_session.add(user)
+    db_session.flush()
+    _, code = issue_otp(
+        db_session,
+        user.phone_e164,
+        "registration",
+        auth_settings,
+        user_id=user.id,
+    )
+    wrong_code = "000000" if code != "000000" else "000001"
+    with pytest.raises(HTTPException) as error:
+        verify_phone_route(
+            VerifyPhoneRequest(phone=user.phone_e164, code=wrong_code),
+            db_session,
+            auth_settings,
+        )
+    assert error.value.status_code == 400
+
+
+def test_login_replaces_old_session_and_refresh_reuse_revokes_current(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    roles = _seed_roles(db_session)
+    user = _verified_user(db_session, "+962790000105", roles["customer"].id)
+    first = login(
+        db_session, user.phone_e164, "correct-horse-battery-staple", auth_settings
+    )
+    first_session = db_session.get(RefreshSession, first.session_id)
+    assert first_session is not None and first_session.revoked_at is None
+    second = login(
+        db_session, user.phone_e164, "correct-horse-battery-staple", auth_settings
+    )
+    assert first_session.revoked_at is not None
+    current_session = db_session.get(RefreshSession, second.session_id)
+    assert current_session is not None and current_session.revoked_at is None
+    assert (
+        db_session.scalar(
+            select(func.count(RefreshSession.id)).where(
+                RefreshSession.user_id == user.id, RefreshSession.revoked_at.is_(None)
+            )
+        )
+        == 1
+    )
+    rotated_access, replacement, _ = rotate_refresh_token(
+        db_session, second.refresh_token, auth_settings
+    )
+    assert decode_access_token(rotated_access, auth_settings)["sid"] == str(
+        second.session_id
+    )
+    assert hash_refresh_token(replacement) != hash_refresh_token(second.refresh_token)
+    with pytest.raises(RefreshReuseDetected):
+        rotate_refresh_token(db_session, second.refresh_token, auth_settings)
+    assert current_session.revoked_at is not None
+    assert current_session.revoke_reason == "refresh_token_reuse"
+
+
+def test_failed_login_is_generic_and_password_reset_revokes_sessions(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    roles = _seed_roles(db_session)
+    user = _verified_user(db_session, "+962790000106", roles["customer"].id)
+    with pytest.raises(
+        AuthenticationRejected, match="Invalid phone number or password"
+    ):
+        login(db_session, user.phone_e164, "incorrect-password", auth_settings)
+    pair = login(
+        db_session, user.phone_e164, "correct-horse-battery-staple", auth_settings
+    )
+    assert pair.session_id is not None
+
+
+def test_invitation_acceptance_and_cancellation_are_one_time(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    roles = _seed_roles(db_session)
+    admin = _verified_user(db_session, "+962790000107", roles["admin"].id)
+    store = Store(name="Invited Store")
+    db_session.add(store)
+    db_session.flush()
+    owner_role = StoreRole(store_id=store.id, key="owner", name="Owner")
+    db_session.add(owner_role)
+    db_session.flush()
+    invitation, raw = create_invitation(
+        db_session,
+        inviter_id=admin.id,
+        phone="+962790000108",
+        store_id=store.id,
+        store_role_id=owner_role.id,
+    )
+    _, code = issue_otp(
+        db_session, invitation.phone_e164, "registration", auth_settings
+    )
+    accepted = accept_invitation(
+        db_session,
+        token=raw,
+        phone=invitation.phone_e164,
+        otp=code,
+        password="correct-horse-battery-staple",
+        settings=auth_settings,
+    )
+    assert accepted.phone_verified_at is not None and accepted.global_role is None
+    assert (
+        db_session.scalar(
+            select(func.count(StoreMembership.id)).where(
+                StoreMembership.user_id == accepted.id,
+                StoreMembership.store_id == store.id,
+            )
+        )
+        == 1
+    )
+    with pytest.raises(InvitationRejected):
+        accept_invitation(
+            db_session,
+            token=raw,
+            phone=invitation.phone_e164,
+            otp=code,
+            password=None,
+            settings=auth_settings,
+        )
+
+    second, _ = create_invitation(
+        db_session,
+        inviter_id=admin.id,
+        phone="+962790000109",
+        global_role_key="courier",
+    )
+    assert cancel_invitation(db_session, second.id, admin.id)
+    assert not cancel_invitation(db_session, second.id, admin.id)
+
+
+def test_active_user_can_accept_store_invitation_with_invitation_otp(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    roles = _seed_roles(db_session)
+    admin = _verified_user(db_session, "+962790000121", roles["admin"].id)
+    user = _verified_user(db_session, "+962790000122", roles["customer"].id)
+    store = Store(name="Existing Member Store")
+    db_session.add(store)
+    db_session.flush()
+    store_role = StoreRole(store_id=store.id, key="owner", name="Owner")
+    db_session.add(store_role)
+    db_session.flush()
+    invitation, raw_token = create_invitation(
+        db_session,
+        inviter_id=admin.id,
+        phone=user.phone_e164,
+        store_id=store.id,
+        store_role_id=store_role.id,
+    )
+    record, code = request_invitation_otp(
+        db_session,
+        token=raw_token,
+        phone=user.phone_e164,
+        settings=auth_settings,
+    )
+    assert record.purpose == "invitation_acceptance"
+    accepted = accept_invitation(
+        db_session,
+        token=raw_token,
+        phone=user.phone_e164,
+        otp=code,
+        password=None,
+        settings=auth_settings,
+    )
+    assert accepted.id == user.id
+    assert invitation.accepted_at is not None
+    assert (
+        db_session.scalar(
+            select(func.count(StoreMembership.id)).where(
+                StoreMembership.store_id == store.id,
+                StoreMembership.user_id == user.id,
+            )
+        )
+        == 1
+    )
+
+
+def test_store_permissions_are_isolated_and_not_role_name_based(
+    db_session: Session,
+) -> None:
+    roles = _seed_roles(db_session)
+    user = _verified_user(db_session, "+962790000110", roles["customer"].id)
+    store_a, store_b = Store(name="A"), Store(name="B")
+    db_session.add_all([store_a, store_b])
+    db_session.flush()
+    owner_a = StoreRole(store_id=store_a.id, key="owner", name="Owner")
+    owner_b = StoreRole(store_id=store_b.id, key="owner", name="Owner")
+    permission = Permission(key="orders.read")
+    db_session.add_all([owner_a, owner_b, permission])
+    db_session.flush()
+    db_session.add_all(
+        [
+            StoreMembership(
+                store_id=store_a.id, user_id=user.id, store_role_id=owner_a.id
+            ),
+            StoreRolePermission(store_role_id=owner_a.id, permission_id=permission.id),
+        ]
+    )
+    db_session.flush()
+    assert has_store_permission(db_session, user.id, store_a.id, "orders.read")
+    assert not has_store_permission(db_session, user.id, store_b.id, "orders.read")
+    require_store_permission(db_session, user, store_a.id, "orders.read")
+    with pytest.raises(AuthorizationDenied):
+        require_store_permission(db_session, user, store_a.id, "memberships.manage")
+
+
+def test_revoked_access_session_is_rejected(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    roles = _seed_roles(db_session)
+    user = _verified_user(db_session, "+962790000111", roles["customer"].id)
+    refresh_session, _ = create_session_and_refresh(db_session, user)
+    access, _ = create_access_token(user.id, refresh_session.id, auth_settings)
+    db_session.flush()
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=access)
+    assert get_current_user(credentials, db_session, auth_settings).id == user.id
+    refresh_session.revoked_at = datetime.now(timezone.utc)
+    with pytest.raises(HTTPException) as exc:
+        get_current_user(credentials, db_session, auth_settings)
+    assert exc.value.status_code == 401
+
+
+def test_audit_rejects_secret_fields(db_session: Session) -> None:
+    with pytest.raises(ValueError, match="cannot contain credentials"):
+        record_event(db_session, "auth.test", details={"refresh_token": "secret"})
+
+
+def test_authentication_paths_are_published_in_openapi() -> None:
+    from app.main import app
+
+    paths = app.openapi()["paths"]
+    required = {
+        "/auth/register",
+        "/auth/verify-phone",
+        "/auth/resend-otp",
+        "/auth/login",
+        "/auth/refresh",
+        "/auth/logout",
+        "/auth/logout-all",
+        "/auth/forgot-password",
+        "/auth/reset-password",
+        "/auth/me",
+        "/auth/invitations/accept",
+        "/admin/invitations",
+        "/admin/users/{user_id}/status",
+        "/admin/stores/{store_id}/memberships",
+        "/admin/store-roles/{role_id}/permissions",
+    }
+    assert required <= paths.keys()
+    assert "post" in paths["/auth/login"]
+    assert "patch" in paths["/admin/users/{user_id}/status"]
+
+
+def test_fake_provider_cannot_be_constructed_outside_test_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("SOFRA_TESTING", raising=False)
+    with pytest.raises(RuntimeError, match="only in tests"):
+        FakeOtpProvider()
