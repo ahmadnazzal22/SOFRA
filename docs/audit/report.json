@@ -1,0 +1,960 @@
+{
+  "startedAt": "2026-11-14T23:46:02.657Z",
+  "base": "http://127.0.0.1:3000",
+  "views": [
+    {
+      "view": "320x640-ar",
+      "page": "signin",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 320,
+        "viewportWidth": 320,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "تسجيل الدخول"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "320x640-ar",
+      "page": "conversation",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 320,
+        "viewportWidth": 320,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "سُفرة — محادثة الطلب"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "320x640-ar",
+      "page": "reply",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 320,
+        "viewportWidth": 320,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "سُفرة — محادثة الطلب"
+        ],
+        "imagesBroken": []
+      },
+      "replyText": "ما لقيت «برجر» (لـ2) في قوائم الفروع المنشورة. جرّب كلمة أعمّ مثل «دجاج» أو «حلويات»، أو ارفع سقف السعر.",
+      "turns": 3
+    },
+    {
+      "view": "320x640-ar",
+      "page": "dialog",
+      "escapeCloses": true,
+      "focusedInDialog": true,
+      "focusRestored": true
+    },
+    {
+      "view": "320x640-en",
+      "page": "signin",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 320,
+        "viewportWidth": 320,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "Sign in"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "320x640-en",
+      "page": "conversation",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 320,
+        "viewportWidth": 320,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "SOFRA — ordering conversation"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "320x640-en",
+      "page": "reply",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 320,
+        "viewportWidth": 320,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "SOFRA — ordering conversation"
+        ],
+        "imagesBroken": []
+      },
+      "replyText": "I found no “a burger for two” in the published branch menus. Try a broader word, or raise your price ceiling.",
+      "turns": 3
+    },
+    {
+      "view": "320x640-en",
+      "page": "dialog",
+      "escapeCloses": true,
+      "focusedInDialog": true,
+      "focusRestored": true
+    },
+    {
+      "view": "390x844-ar",
+      "page": "signin",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 390,
+        "viewportWidth": 390,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "تسجيل الدخول"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "390x844-ar",
+      "page": "conversation",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 390,
+        "viewportWidth": 390,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "سُفرة — محادثة الطلب"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "390x844-ar",
+      "page": "reply",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 390,
+        "viewportWidth": 390,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "سُفرة — محادثة الطلب"
+        ],
+        "imagesBroken": []
+      },
+      "replyText": "ما لقيت «برجر» (لـ2) في قوائم الفروع المنشورة. جرّب كلمة أعمّ مثل «دجاج» أو «حلويات»، أو ارفع سقف السعر.",
+      "turns": 3
+    },
+    {
+      "view": "390x844-ar",
+      "page": "dialog",
+      "escapeCloses": true,
+      "focusedInDialog": true,
+      "focusRestored": true
+    },
+    {
+      "view": "390x844-en",
+      "page": "signin",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 390,
+        "viewportWidth": 390,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "Sign in"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "390x844-en",
+      "page": "conversation",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 390,
+        "viewportWidth": 390,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "SOFRA — ordering conversation"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "390x844-en",
+      "page": "reply",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 390,
+        "viewportWidth": 390,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "SOFRA — ordering conversation"
+        ],
+        "imagesBroken": []
+      },
+      "replyText": "I found no “a burger for two” in the published branch menus. Try a broader word, or raise your price ceiling.",
+      "turns": 3
+    },
+    {
+      "view": "390x844-en",
+      "page": "dialog",
+      "escapeCloses": true,
+      "focusedInDialog": true,
+      "focusRestored": true
+    },
+    {
+      "view": "768x1024-ar",
+      "page": "signin",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 768,
+        "viewportWidth": 768,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "تسجيل الدخول"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "768x1024-ar",
+      "page": "conversation",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 768,
+        "viewportWidth": 768,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "سُفرة — محادثة الطلب"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "768x1024-ar",
+      "page": "reply",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 768,
+        "viewportWidth": 768,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "سُفرة — محادثة الطلب"
+        ],
+        "imagesBroken": []
+      },
+      "replyText": "ما لقيت «برجر» (لـ2) في قوائم الفروع المنشورة. جرّب كلمة أعمّ مثل «دجاج» أو «حلويات»، أو ارفع سقف السعر.",
+      "turns": 3
+    },
+    {
+      "view": "768x1024-ar",
+      "page": "dialog",
+      "escapeCloses": true,
+      "focusedInDialog": true,
+      "focusRestored": true
+    },
+    {
+      "view": "768x1024-en",
+      "page": "signin",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 768,
+        "viewportWidth": 768,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "Sign in"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "768x1024-en",
+      "page": "conversation",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 768,
+        "viewportWidth": 768,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "SOFRA — ordering conversation"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "768x1024-en",
+      "page": "reply",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 768,
+        "viewportWidth": 768,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "SOFRA — ordering conversation"
+        ],
+        "imagesBroken": []
+      },
+      "replyText": "I found no “a burger for two” in the published branch menus. Try a broader word, or raise your price ceiling.",
+      "turns": 3
+    },
+    {
+      "view": "768x1024-en",
+      "page": "dialog",
+      "escapeCloses": true,
+      "focusedInDialog": true,
+      "focusRestored": true
+    },
+    {
+      "view": "1280x800-ar",
+      "page": "signin",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1280,
+        "viewportWidth": 1280,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "تسجيل الدخول"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "1280x800-ar",
+      "page": "conversation",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1280,
+        "viewportWidth": 1280,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "سُفرة — محادثة الطلب"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "1280x800-ar",
+      "page": "reply",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1280,
+        "viewportWidth": 1280,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "سُفرة — محادثة الطلب"
+        ],
+        "imagesBroken": []
+      },
+      "replyText": "ما لقيت «برجر» (لـ2) في قوائم الفروع المنشورة. جرّب كلمة أعمّ مثل «دجاج» أو «حلويات»، أو ارفع سقف السعر.",
+      "turns": 3
+    },
+    {
+      "view": "1280x800-ar",
+      "page": "dialog",
+      "escapeCloses": true,
+      "focusedInDialog": true,
+      "focusRestored": true
+    },
+    {
+      "view": "1280x800-en",
+      "page": "signin",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1280,
+        "viewportWidth": 1280,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "Sign in"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "1280x800-en",
+      "page": "conversation",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1280,
+        "viewportWidth": 1280,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "SOFRA — ordering conversation"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "1280x800-en",
+      "page": "reply",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1280,
+        "viewportWidth": 1280,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "SOFRA — ordering conversation"
+        ],
+        "imagesBroken": []
+      },
+      "replyText": "I found no “a burger for two” in the published branch menus. Try a broader word, or raise your price ceiling.",
+      "turns": 3
+    },
+    {
+      "view": "1280x800-en",
+      "page": "dialog",
+      "escapeCloses": true,
+      "focusedInDialog": true,
+      "focusRestored": true
+    },
+    {
+      "view": "1920x1080-ar",
+      "page": "signin",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1920,
+        "viewportWidth": 1920,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "تسجيل الدخول"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "1920x1080-ar",
+      "page": "conversation",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1920,
+        "viewportWidth": 1920,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "سُفرة — محادثة الطلب"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "1920x1080-ar",
+      "page": "reply",
+      "checks": {
+        "lang": "ar",
+        "dir": "rtl",
+        "bodyDir": "rtl",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1920,
+        "viewportWidth": 1920,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "سُفرة — محادثة الطلب"
+        ],
+        "imagesBroken": []
+      },
+      "replyText": "ما لقيت «برجر» (لـ2) في قوائم الفروع المنشورة. جرّب كلمة أعمّ مثل «دجاج» أو «حلويات»، أو ارفع سقف السعر.",
+      "turns": 3
+    },
+    {
+      "view": "1920x1080-ar",
+      "page": "dialog",
+      "escapeCloses": true,
+      "focusedInDialog": true,
+      "focusRestored": true
+    },
+    {
+      "view": "1920x1080-en",
+      "page": "signin",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1920,
+        "viewportWidth": 1920,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "Sign in"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "1920x1080-en",
+      "page": "conversation",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1920,
+        "viewportWidth": 1920,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "SOFRA — ordering conversation"
+        ],
+        "imagesBroken": []
+      }
+    },
+    {
+      "view": "1920x1080-en",
+      "page": "reply",
+      "checks": {
+        "lang": "en",
+        "dir": "ltr",
+        "bodyDir": "ltr",
+        "fontFamily": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans Arabic Fallback\", \"Se",
+        "docScrollWidth": 1920,
+        "viewportWidth": 1920,
+        "horizontalOverflowPx": 0,
+        "outside": [],
+        "clipped": [],
+        "smallTargets": [],
+        "h1": [
+          "SOFRA — ordering conversation"
+        ],
+        "imagesBroken": []
+      },
+      "replyText": "I found no “a burger for two” in the published branch menus. Try a broader word, or raise your price ceiling.",
+      "turns": 3
+    },
+    {
+      "view": "1920x1080-en",
+      "page": "dialog",
+      "escapeCloses": true,
+      "focusedInDialog": true,
+      "focusRestored": true
+    }
+  ],
+  "axe": [
+    {
+      "view": "320x640-ar",
+      "page": "signin",
+      "violations": []
+    },
+    {
+      "view": "320x640-ar",
+      "page": "conversation",
+      "violations": []
+    },
+    {
+      "view": "320x640-ar",
+      "page": "reply",
+      "violations": []
+    },
+    {
+      "view": "320x640-en",
+      "page": "signin",
+      "violations": []
+    },
+    {
+      "view": "320x640-en",
+      "page": "conversation",
+      "violations": []
+    },
+    {
+      "view": "320x640-en",
+      "page": "reply",
+      "violations": []
+    },
+    {
+      "view": "390x844-ar",
+      "page": "signin",
+      "violations": []
+    },
+    {
+      "view": "390x844-ar",
+      "page": "conversation",
+      "violations": []
+    },
+    {
+      "view": "390x844-ar",
+      "page": "reply",
+      "violations": []
+    },
+    {
+      "view": "390x844-en",
+      "page": "signin",
+      "violations": []
+    },
+    {
+      "view": "390x844-en",
+      "page": "conversation",
+      "violations": []
+    },
+    {
+      "view": "390x844-en",
+      "page": "reply",
+      "violations": []
+    },
+    {
+      "view": "768x1024-ar",
+      "page": "signin",
+      "violations": []
+    },
+    {
+      "view": "768x1024-ar",
+      "page": "conversation",
+      "violations": []
+    },
+    {
+      "view": "768x1024-ar",
+      "page": "reply",
+      "violations": []
+    },
+    {
+      "view": "768x1024-en",
+      "page": "signin",
+      "violations": []
+    },
+    {
+      "view": "768x1024-en",
+      "page": "conversation",
+      "violations": []
+    },
+    {
+      "view": "768x1024-en",
+      "page": "reply",
+      "violations": []
+    },
+    {
+      "view": "1280x800-ar",
+      "page": "signin",
+      "violations": []
+    },
+    {
+      "view": "1280x800-ar",
+      "page": "conversation",
+      "violations": []
+    },
+    {
+      "view": "1280x800-ar",
+      "page": "reply",
+      "violations": []
+    },
+    {
+      "view": "1280x800-en",
+      "page": "signin",
+      "violations": []
+    },
+    {
+      "view": "1280x800-en",
+      "page": "conversation",
+      "violations": []
+    },
+    {
+      "view": "1280x800-en",
+      "page": "reply",
+      "violations": []
+    },
+    {
+      "view": "1920x1080-ar",
+      "page": "signin",
+      "violations": []
+    },
+    {
+      "view": "1920x1080-ar",
+      "page": "conversation",
+      "violations": []
+    },
+    {
+      "view": "1920x1080-ar",
+      "page": "reply",
+      "violations": []
+    },
+    {
+      "view": "1920x1080-en",
+      "page": "signin",
+      "violations": []
+    },
+    {
+      "view": "1920x1080-en",
+      "page": "conversation",
+      "violations": []
+    },
+    {
+      "view": "1920x1080-en",
+      "page": "reply",
+      "violations": []
+    }
+  ],
+  "console": [
+    {
+      "view": "journey",
+      "page": "invalid-login",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "view": "journey",
+      "page": "backend-failure",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "view": "journey",
+      "page": "backend-failure",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "view": "journey",
+      "page": "backend-failure",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    }
+  ],
+  "network": [
+    {
+      "view": "journey",
+      "page": "invalid-login",
+      "url": "/api/session/login",
+      "status": 401
+    },
+    {
+      "view": "journey",
+      "page": "backend-failure",
+      "url": "/api/console/auth/me",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "view": "journey",
+      "page": "backend-failure",
+      "url": "/api/console/assistant/capabilities",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "view": "journey",
+      "page": "backend-failure",
+      "url": "/api/console/assistant/tools/execute",
+      "error": "net::ERR_FAILED"
+    }
+  ],
+  "journeys": {
+    "signed-out-deep-link": {
+      "url": "/signin"
+    },
+    "signed-out-root": {
+      "url": "/signin"
+    },
+    "invalid-login": {
+      "url": "/signin",
+      "alert": "رقم الهاتف أو كلمة المرور غير صحيحة.",
+      "stillOnSignin": true
+    },
+    "language-toggle-and-persist": {
+      "before": "rtl",
+      "after": {
+        "dir": "ltr",
+        "lang": "en",
+        "placeholder": "e.g. something warm for two under 5",
+        "stored": "en"
+      },
+      "afterReload": {
+        "dir": "ltr",
+        "lang": "en"
+      }
+    },
+    "session-refresh": {
+      "turnsBefore": 3,
+      "turnsAfter": 3,
+      "sessionStillValid": true
+    },
+    "backend-failure": {
+      "lastTurn": "تعذّر الاتصال بالخدمة. تحقّق من اتصالك وجرّب مرة أخرى.",
+      "class": "cnv-bubble cnv-bubbleError",
+      "url": "/"
+    },
+    "logout": {
+      "closedByEscape": true,
+      "url": "/signin"
+    },
+    "mobile-keyboard": {
+      "focusRing": {
+        "boxShadow": "rgb(251, 245, 236) 0px 0px 0px 2px, rgb(168, 67, 31) 0px 0px 0px 4px, rgba(26, 2",
+        "outline": "none"
+      },
+      "tabTarget": "cnv-send"
+    }
+  },
+  "metrics": {
+    "signinLoadMs": 911,
+    "signinToConversationMs": 281,
+    "conversationNavigation": {
+      "domContentLoadedMs": 62,
+      "loadMs": 192,
+      "resources": 30,
+      "transferKB": 484,
+      "jsFiles": 9,
+      "jsTransferKB": 174
+    }
+  },
+  "finishedAt": "2026-11-14T23:47:39.914Z"
+}

@@ -14,10 +14,16 @@ dependencies = [
     "geoalchemy2",
     "psycopg[binary]",
     "argon2-cffi>=23.1",
+    "cryptography>=44",
+    "httpx",
+    "PyJWT>=2.8",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["pytest", "ruff", "httpx", "pypdf==7.1.1"]
+# Primary PDF engine. Requires native Pango/GLib/HarfBuzz libraries; the
+# runtime falls back to the documented Playwright Chromium path when absent.
+pdf-weasyprint = ["weasyprint==70.0"]
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -30,3 +36,9 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+asyncio_default_fixture_loop_scope = "function"

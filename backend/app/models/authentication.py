@@ -6,12 +6,15 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
     Integer,
+    LargeBinary,
     String,
     UniqueConstraint,
     Uuid,
@@ -174,6 +177,116 @@ class PhoneVerificationCode(Base):
     user: Mapped[User | None] = relationship()
 
 
+class OtpDeliveryReceipt(Base):
+    """Provider-side delivery receipt for one issued OTP message.
+
+    A receipt exists only after the provider returned a real message id. The
+    reconciliation worker polls the provider by id and advances ``status``:
+    ``pending`` -> ``delivered``/``read``/``failed``/``unknown``. A SERVER
+    acknowledgement is deliberately *not* treated as device delivery.
+    """
+
+    __tablename__ = "otp_delivery_receipts"
+    __table_args__ = (
+        UniqueConstraint("code_id", name="uq_otp_delivery_receipts_code"),
+        UniqueConstraint(
+            "provider",
+            "provider_message_id",
+            name="uq_otp_delivery_receipts_provider_message",
+        ),
+        CheckConstraint(
+            "provider IN ('whatsapp', 'sms')",
+            name="ck_otp_delivery_receipts_provider",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'delivered', 'read', 'failed', 'unknown')",
+            name="ck_otp_delivery_receipts_status",
+        ),
+        CheckConstraint(
+            "check_attempts >= 0", name="ck_otp_delivery_receipts_check_attempts"
+        ),
+        Index(
+            "ix_otp_delivery_receipts_status_created",
+            "status",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    code_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("phone_verification_codes.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    provider: Mapped[str] = mapped_column(String(16), nullable=False)
+    provider_message_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    chat_id: Mapped[str | None] = mapped_column(String(64))
+    ack: Mapped[int | None] = mapped_column(Integer)
+    ack_name: Mapped[str | None] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default="pending", nullable=False
+    )
+    check_attempts: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    code: Mapped[PhoneVerificationCode] = relationship()
+
+
+class GoogleNonce(Base):
+    """Server-issued, single-use nonce for Google ID Token binding.
+
+    Nonces are issued by ``GET /auth/google/nonce`` and consumed atomically by
+    ``POST /auth/google``. The partial unique index guarantees at most one
+    unconsumed row per nonce value, preventing concurrent double consumption.
+    """
+
+    __tablename__ = "google_nonces"
+    __table_args__ = (
+        CheckConstraint(
+            "length(nonce) >= 32",
+            name="ck_google_nonces_min_length",
+        ),
+        CheckConstraint(
+            "expires_at > created_at",
+            name="ck_google_nonces_expires_after_creation",
+        ),
+        Index(
+            "ix_google_nonces_expires_at",
+            "expires_at",
+        ),
+        Index(
+            "uq_google_nonces_unconsumed",
+            "nonce",
+            unique=True,
+            postgresql_where=text("consumed_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    nonce: Mapped[str] = mapped_column(String(256), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class PhoneVerificationLimit(Base):
     __tablename__ = "phone_verification_limits"
     __table_args__ = (
@@ -236,10 +349,149 @@ class RefreshSession(Base):
     )
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoke_reason: Mapped[str | None] = mapped_column(String(64))
+    mfa_verified: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
 
     user: Mapped[User] = relationship(back_populates="refresh_sessions")
     token_history: Mapped[list[RefreshTokenHistory]] = relationship(
         back_populates="session", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class AdminMfaCredential(Base):
+    __tablename__ = "admin_mfa_credentials"
+    __table_args__ = (
+        CheckConstraint(
+            "length(encrypted_secret) >= 29",
+            name="ck_admin_mfa_credentials_secret_ciphertext",
+        ),
+        CheckConstraint(
+            "failed_attempts >= 0", name="ck_admin_mfa_credentials_failed_attempts"
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True
+    )
+    encrypted_secret: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    enabled_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    last_used_counter: Mapped[int | None] = mapped_column(BigInteger)
+    failed_attempts: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
+    blocked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+
+class AdminMfaLoginChallenge(Base):
+    __tablename__ = "admin_mfa_login_challenges"
+    __table_args__ = (
+        CheckConstraint(
+            "length(token_hash) = 64", name="ck_admin_mfa_login_challenges_hash_length"
+        ),
+        CheckConstraint(
+            "purpose IN ('login', 'enrollment')",
+            name="ck_admin_mfa_login_challenges_purpose",
+        ),
+        CheckConstraint(
+            "failed_attempts >= 0", name="ck_admin_mfa_login_challenges_failed_attempts"
+        ),
+        CheckConstraint(
+            "expires_at > created_at", name="ck_admin_mfa_login_challenges_expiry"
+        ),
+        Index("ix_admin_mfa_login_challenges_user_expiry", "user_id", "expires_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    purpose: Mapped[str] = mapped_column(String(16), nullable=False)
+    enrollment_request_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("admin_mfa_enrollment_requests.id", ondelete="CASCADE")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failed_attempts: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
+    blocked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AdminMfaEnrollmentRequest(Base):
+    __tablename__ = "admin_mfa_enrollment_requests"
+    __table_args__ = (
+        CheckConstraint(
+            "length(encrypted_secret) >= 29",
+            name="ck_admin_mfa_enrollment_requests_secret_ciphertext",
+        ),
+        CheckConstraint(
+            "expires_at > requested_at", name="ck_admin_mfa_enrollment_requests_expiry"
+        ),
+        CheckConstraint(
+            "approved_at IS NULL OR rejected_at IS NULL",
+            name="ck_admin_mfa_enrollment_requests_single_decision",
+        ),
+        CheckConstraint(
+            "activated_at IS NULL OR approved_at IS NOT NULL",
+            name="ck_admin_mfa_enrollment_requests_approval_required",
+        ),
+        CheckConstraint(
+            "failed_attempts >= 0",
+            name="ck_admin_mfa_enrollment_requests_failed_attempts",
+        ),
+        Index(
+            "ix_admin_mfa_enrollment_requests_subject_state", "user_id", "requested_at"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    requested_by_user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    encrypted_secret: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    last_used_counter: Mapped[int | None] = mapped_column(BigInteger)
+    replaces_existing: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
+    requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    approved_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rejected_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    rejected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failed_attempts: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
     )
 
 

@@ -1,26 +1,216 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   SOFRA design system v2 — "المطبخ الليلي" (Midnight Kitchen)
+
+   A dark-first product identity: charcoal canvas, ember coral for action,
+   electric mint for freshness and live states, warm cream for text.
+   Typography switches to Alexandria (display) + IBM Plex Sans Arabic (body).
+
+   The token names are kept compatible with existing components (--ink,
+   --paper, --primary, --accent, --line, --shadow-*, --r-*, --s-*, --ease),
+   but every value belongs to the new identity.
+   ========================================================================== */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+
+  /* ink */
+  --ink: #f3efe6;
+  --ink-soft: #cdd6db;
+  --ink-muted: #93a1aa;
+  --ink-inverse: #0b0f12;
+
+  /* surfaces */
+  --paper: #0a0e11;
+  --paper-deep: #070a0c;
+  --surface: #11171c;
+  --surface-tint: #162028;
+  --surface-sunk: #0d1317;
+  --glass: rgba(10, 14, 17, 0.72);
+
+  /* brand */
+  --primary: #ff5c39;
+  --primary-deep: #d94120;
+  --primary-soft: rgba(255, 92, 57, 0.14);
+  --accent: #35d6a0;
+  --accent-deep: #1fa87a;
+  --accent-soft: rgba(53, 214, 160, 0.13);
+  --support: #1b252c;
+  --support-soft: rgba(27, 37, 44, 0.6);
+  --danger: #ff6b6b;
+  --danger-soft: rgba(255, 107, 107, 0.12);
+  --success: #35d6a0;
+  --success-soft: rgba(53, 214, 160, 0.13);
+  --signal: #f5b841;
+  --signal-soft: rgba(245, 184, 65, 0.14);
+
+  /* lines & shadows */
+  --line: rgba(243, 239, 230, 0.09);
+  --line-strong: rgba(243, 239, 230, 0.17);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 44px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.45), 0 44px 100px rgba(0, 0, 0, 0.45);
+  --glow: 0 0 0 1px rgba(53, 214, 160, 0.25), 0 24px 60px rgba(53, 214, 160, 0.12);
+  --glow-ember: 0 0 0 1px rgba(255, 92, 57, 0.28), 0 24px 60px rgba(255, 92, 57, 0.16);
+
+  /* geometry */
+  --r-xs: 10px;
+  --r-sm: 14px;
+  --r-md: 20px;
+  --r-lg: 26px;
+  --r-xl: 34px;
+  --r-pill: 999px;
+
+  /* space */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+
+  /* layout */
+  --container: 1240px;
+  --header-h: 70px;
+  --rail: 340px;
+
+  /* motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fast: 150ms;
+  --base: 240ms;
+  --slow: 420ms;
+
+  --font-sans: var(--font-body), "Segoe UI", system-ui, sans-serif;
+  --font-display-family: var(--font-display), var(--font-body), system-ui, sans-serif;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-sans);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* -------------------------------------------------------------------------- base */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 24px);
+  /* WCAG 2.2 2.4.11: a focused control must not hide behind the sticky
+     composer dock when the browser scrolls it into view. */
+  scroll-padding-bottom: 140px;
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(1000px 620px at 100% -10%, rgba(255, 92, 57, 0.13), transparent 60%),
+    radial-gradient(900px 560px at -10% 8%, rgba(53, 214, 160, 0.10), transparent 58%),
+    radial-gradient(circle at 1px 1px, rgba(243, 239, 230, 0.06) 1px, transparent 0);
+  background-size: auto, auto, 30px 30px;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.75;
+  font-feature-settings: "kern" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+main { overflow-x: clip; }
+
+h1, h2, h3, h4, h5 {
+  margin: 0;
+  font-family: var(--font-display-family);
+  font-weight: 700;
+  line-height: 1.3;
+  /* Arabic is a connected script: no tracking on the default (Arabic) text. */
+  letter-spacing: normal;
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+h1 { font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem); line-height: 1.18; }
+h2 { font-size: clamp(1.4rem, 1.15rem + 1vw, 1.95rem); }
+h3 { font-size: clamp(1.1rem, 1rem + 0.4vw, 1.3rem); }
+
+:lang(en) h1,
+:lang(en) h2,
+:lang(en) h3,
+:lang(en) h4,
+:lang(en) h5 { letter-spacing: -0.015em; }
+:lang(en) h1 { letter-spacing: -0.03em; }
+
+p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+img, svg { display: block; max-width: 100%; }
+input, textarea, select { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--r-xs);
+}
+
+::selection { background: rgba(255, 92, 57, 0.4); color: var(--ink); }
+
+/* -------------------------------------------------------------------------- shared primitives */
+
+.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: clamp(16px, 4vw, 40px); }
+.stack { display: flex; flex-direction: column; gap: var(--s-4); }
+.cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.skip-link {
+  position: fixed; inset-block-start: -100px; inset-inline: 0; inline-size: fit-content; margin-inline: auto; z-index: 100;
+  padding: 10px 20px; border-radius: var(--r-pill); background: var(--accent); color: var(--ink-inverse); font-weight: 700;
+  transition: inset-block-start var(--fast) var(--ease);
+}
+.skip-link:focus, .skip-link:focus-visible { inset-block-start: 12px; }
+
+.khayt {
+  display: block; height: 1px; border: 0; margin: 0;
+  background-image: repeating-linear-gradient(to right, var(--line-strong) 0 6px, transparent 6px 12px);
+}
+
+.section { padding-block: clamp(40px, 6vw, 80px); }
+.section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s-4); margin-block-end: var(--s-5); }
+.eyebrow { display: inline-flex; align-items: center; gap: var(--s-2); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.eyebrow::before { content: ""; inline-size: 18px; block-size: 1px; background: currentColor; opacity: 0.8; }
+.lede { max-width: 56ch; color: var(--ink-soft); font-size: 1.0625rem; line-height: 1.9; }
+.muted { color: var(--ink-muted); }
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+
+/* -------------------------------------------------------------------------- motion */
+
+@keyframes sofra-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes sofra-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes sofra-spin { to { transform: rotate(360deg); } }
+@keyframes sofra-breathe { 0%, 100% { opacity: 0.5; transform: scale(0.96); } 50% { opacity: 0.9; transform: scale(1.04); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

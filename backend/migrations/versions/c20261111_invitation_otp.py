@@ -1,7 +1,7 @@
 """Allow OTP purpose for accepting account invitations."""
 
 import sqlalchemy as sa
-from alembic import op
+from alembic import context, op
 
 revision = "c20261111invotp"
 down_revision = "c20261110auth"
@@ -40,15 +40,16 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    connection = op.get_bind()
-    used = connection.scalar(
-        sa.text(
-            "SELECT EXISTS (SELECT 1 FROM phone_verification_codes "
-            "WHERE purpose = 'invitation_acceptance') OR EXISTS "
-            "(SELECT 1 FROM phone_verification_limits "
-            "WHERE purpose = 'invitation_acceptance')"
+    used = False
+    if not context.is_offline_mode():
+        used = op.get_bind().scalar(
+            sa.text(
+                "SELECT EXISTS (SELECT 1 FROM phone_verification_codes "
+                "WHERE purpose = 'invitation_acceptance') OR EXISTS "
+                "(SELECT 1 FROM phone_verification_limits "
+                "WHERE purpose = 'invitation_acceptance')"
+            )
         )
-    )
     if used:
         raise RuntimeError(
             "Cannot downgrade while invitation-acceptance OTP state exists."

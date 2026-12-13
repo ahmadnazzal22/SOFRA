@@ -13,6 +13,19 @@ from app.core.auth_settings import AuthSettings
 from app.models.authentication import PhoneVerificationCode
 from app.models.identity import Role, User
 from app.services.audit import record_event
+from app.services.login_rate_limit import (
+    enforce_login_rate_limit,
+    login_audit_details,
+)
+from app.services.mfa_auth import (
+    MfaLoginChallenge,
+    MfaLoginRateLimited,
+    MfaLoginRejected,
+    MfaSessionTokens,
+    create_admin_enrollment_login_challenge,
+    create_admin_login_challenge,
+    verify_admin_login_challenge,
+)
 from app.services.otp import issue_otp, verify_otp
 from app.services.password import hash_password, password_needs_rehash, verify_password
 from app.services.phone import normalize_phone
@@ -111,7 +124,15 @@ def request_otp(
 
 
 def mark_otp_channel(session: Session, record_id: uuid.UUID, channel: str) -> None:
-    record = session.get(PhoneVerificationCode, record_id, with_for_update=True)
+    # Locked, non-stale read (same rationale as consume_failed_delivery):
+    # an explicit SELECT ... FOR UPDATE with populate_existing replaces
+    # session.get(), which would hand back a cached row without locking.
+    record = session.scalar(
+        select(PhoneVerificationCode)
+        .where(PhoneVerificationCode.id == record_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if record is None or record.consumed_at is not None:
         return
     record.channel = channel
@@ -157,15 +178,28 @@ def login(
     phone: str,
     password: str,
     settings: AuthSettings,
-) -> TokenPair:
+    *,
+    client_ip: str | None = None,
+    user_agent: str | None = None,
+) -> TokenPair | MfaLoginChallenge:
     phone_e164 = normalize_phone(phone)
+    # M2: throttle before any credential work (no DB lookup, no Argon2), so a
+    # blocked caller learns nothing about the account and costs no hashing.
+    enforce_login_rate_limit(
+        session, phone_e164=phone_e164, settings=settings, client_ip=client_ip
+    )
+    audit_context = login_audit_details(
+        phone_e164, settings, client_ip=client_ip, user_agent=user_agent
+    )
     user = session.scalar(
         select(User).where(User.phone_e164 == phone_e164).with_for_update()
     )
     if user is None:
         verify_password(_dummy_password_hash(), password)
         record_event(
-            session, "auth.login.failed", details={"reason": "invalid_credentials"}
+            session,
+            "auth.login.failed",
+            details={"reason": "invalid_credentials", **audit_context},
         )
         session.commit()
         raise AuthenticationRejected("Invalid phone number or password.")
@@ -175,12 +209,33 @@ def login(
             session,
             "auth.login.failed",
             subject_user_id=user.id,
-            details={"reason": "invalid_credentials"},
+            details={"reason": "invalid_credentials", **audit_context},
         )
         session.commit()
         raise AuthenticationRejected("Invalid phone number or password.")
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
+    if user.global_role is not None and user.global_role.key == "admin":
+        try:
+            return create_admin_login_challenge(session, user.id)
+        except MfaLoginRateLimited:
+            raise
+        except MfaLoginRejected:
+            try:
+                return create_admin_enrollment_login_challenge(session, user.id)
+            except MfaLoginRateLimited:
+                raise
+            except MfaLoginRejected as exc:
+                record_event(
+                    session,
+                    "auth.mfa.login.unavailable",
+                    subject_user_id=user.id,
+                    details={"reason": "mfa_enrollment_unavailable"},
+                )
+                session.commit()
+                raise AuthenticationRejected(
+                    "Administrator MFA is unavailable."
+                ) from exc
     refresh_session, refresh_token = create_session_and_refresh(session, user)
     access_token, expires_at = create_access_token(
         user.id, refresh_session.id, settings
@@ -190,9 +245,92 @@ def login(
         "auth.login.succeeded",
         actor_user_id=user.id,
         subject_user_id=user.id,
-        details={"session_id": str(refresh_session.id)},
+        details={"session_id": str(refresh_session.id), **audit_context},
     )
     return TokenPair(access_token, refresh_token, expires_at, refresh_session.id)
+
+
+
+def login_with_username(
+    session: Session,
+    username: str,
+    password: str,
+    settings: AuthSettings,
+    *,
+    client_ip: str | None = None,
+    user_agent: str | None = None,
+) -> TokenPair:
+    """Courier login by admin-created username. No self-registration, no OTP.
+
+    Only active users whose global role is ``courier`` may use this path.
+    Admins still go through MFA on the phone path; staff/admin accounts
+    created here keep their existing phone+password (plus MFA for admins).
+    """
+    name = (username or "").strip().lower()
+    # Reuse the same throttle key space with a namespaced key so username
+    # attempts do not lock the phone path (and vice versa).
+    throttle_key = f"username:{name}"
+    enforce_login_rate_limit(
+        session, phone_e164=throttle_key, settings=settings, client_ip=client_ip
+    )
+    audit_context = login_audit_details(
+        throttle_key, settings, client_ip=client_ip, user_agent=user_agent
+    )
+    from sqlalchemy import func as _func
+
+    user = session.scalar(
+        select(User).where(_func.lower(User.username) == name).with_for_update()
+    )
+    if user is None:
+        verify_password(_dummy_password_hash(), password)
+        record_event(
+            session,
+            "auth.courier_login.failed",
+            details={"reason": "invalid_credentials", **audit_context},
+        )
+        session.commit()
+        raise AuthenticationRejected("Invalid username or password.")
+    role_key = user.global_role.key if user.global_role is not None else None
+    valid = verify_password(user.password_hash, password)
+    # Admin-created staff are phone-verified at creation. A username alone is
+    # not enough for privileged roles other than courier.
+    has_verified = user.phone_verified_at is not None or (
+        role_key == "courier" and user.status == "active"
+    )
+    if not valid or user.status != "active" or role_key != "courier" or not has_verified:
+        record_event(
+            session,
+            "auth.courier_login.failed",
+            subject_user_id=user.id,
+            details={"reason": "invalid_credentials", **audit_context},
+        )
+        session.commit()
+        raise AuthenticationRejected("Invalid username or password.")
+    if password_needs_rehash(user.password_hash):
+        user.password_hash = hash_password(password)
+    refresh_session, refresh_token = create_session_and_refresh(session, user)
+    access_token, expires_at = create_access_token(
+        user.id, refresh_session.id, settings
+    )
+    record_event(
+        session,
+        "auth.courier_login.succeeded",
+        actor_user_id=user.id,
+        subject_user_id=user.id,
+        details={"session_id": str(refresh_session.id), **audit_context},
+    )
+    return TokenPair(access_token, refresh_token, expires_at, refresh_session.id)
+
+
+def verify_admin_mfa(
+    session: Session, challenge_token: str, code: str, settings: AuthSettings
+) -> TokenPair:
+    result: MfaSessionTokens = verify_admin_login_challenge(
+        session, challenge_token, code, settings
+    )
+    return TokenPair(
+        result.access_token, result.refresh_token, result.expires_at, result.session_id
+    )
 
 
 def refresh(session: Session, refresh_token: str, settings: AuthSettings) -> TokenPair:

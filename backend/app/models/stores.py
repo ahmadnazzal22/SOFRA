@@ -20,11 +20,15 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.models.catalog import Branch
     from app.models.identity import Permission, User
 
 
 class Store(Base):
     __tablename__ = "stores"
+    __table_args__ = (
+        UniqueConstraint("test_data_key", name="uq_stores_test_data_key"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -33,12 +37,14 @@ class Store(Base):
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true", nullable=False
     )
+    test_data_key: Mapped[str | None] = mapped_column(String(128))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
     roles: Mapped[list[StoreRole]] = relationship(back_populates="store")
     memberships: Mapped[list[StoreMembership]] = relationship(back_populates="store")
+    branches: Mapped[list[Branch]] = relationship(back_populates="store")
 
 
 class StoreRole(Base):

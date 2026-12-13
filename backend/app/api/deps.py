@@ -1,20 +1,55 @@
 from __future__ import annotations
 
+import os
 import uuid
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.auth_settings import AuthSettings
+from app.core.client_ip import resolve_client_ip
+from app.core.config import get_delivery_tracking_mode
 from app.db.session import get_db
-from app.models.authentication import RefreshSession
+from app.models.authentication import AdminMfaCredential, RefreshSession
 from app.models.identity import User
-from app.services.authorization import AuthorizationDenied, require_admin
+from app.services.authorization import (
+    AuthorizationDenied,
+    require_admin,
+    require_staff_or_admin,
+)
+from app.services.identity_verification import has_verified_identity
 from app.services.tokens import InvalidToken, decode_access_token
 
 _bearer = HTTPBearer(auto_error=False)
+
+
+def is_test_environment() -> bool:
+    """Single source of truth for the test-only endpoint gate."""
+    return os.getenv("SOFRA_ENVIRONMENT") == "test"
+
+
+def require_test_environment() -> None:
+    if not is_test_environment():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="This endpoint is available only in the test environment.",
+        )
+
+
+def require_delivery_tracking() -> None:
+    """Gate the delivery tracking surface on an explicit operating mode.
+
+    ``disabled`` (the default outside the test environment) keeps the whole
+    surface offline. ``test`` and ``live`` are both reachable, but the service
+    layer enforces the database/test-data rules for each.
+    """
+    if get_delivery_tracking_mode() == "disabled":
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Delivery tracking is disabled.",
+        )
 
 
 def get_auth_settings() -> AuthSettings:
@@ -54,17 +89,40 @@ def get_current_user(
         .where(
             User.id == user_id,
             User.status == "active",
-            User.phone_verified_at.is_not(None),
             RefreshSession.id == session_id,
             RefreshSession.revoked_at.is_(None),
         )
     )
-    if user is None:
+    if user is None or not has_verified_identity(user):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session is unavailable.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if user.global_role is not None and user.global_role.key == "admin":
+        mfa_verified = session.scalar(
+            select(RefreshSession.mfa_verified).where(
+                RefreshSession.id == session_id,
+                RefreshSession.revoked_at.is_(None),
+            )
+        )
+        if not mfa_verified:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Administrative MFA is required.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        mfa_credential_exists = session.scalar(
+            select(AdminMfaCredential.user_id).where(
+                AdminMfaCredential.user_id == user_id
+            )
+        )
+        if mfa_credential_exists is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Administrative MFA is required.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
     return user
 
 
@@ -81,9 +139,70 @@ def get_current_session_id(
         raise HTTPException(status_code=401, detail="Invalid access token.") from exc
 
 
+def get_client_ip(
+    request: Request,
+    settings: AuthSettings = Depends(get_auth_settings),
+) -> str:
+    """Effective client IP for login throttling and audit (M2).
+
+    Exceptionally large/multi-hop ``X-Forwarded-For`` values collapse to the
+    immediate peer unless the peer itself is a configured trusted proxy.
+    """
+    peer_ip = request.client.host if request.client is not None else None
+    return resolve_client_ip(
+        peer_ip,
+        request.headers.get("x-forwarded-for"),
+        settings.trusted_proxy_ips,
+    )
+
+
+def get_optional_session(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    session: Session = Depends(get_db),
+    settings: AuthSettings = Depends(get_auth_settings),
+) -> tuple[User, uuid.UUID] | None:
+    """Same verification as ``get_current_user`` but returns ``None`` on failure.
+
+    Used by ``/auth/logout`` so a caller holding only a refresh token (because
+    the 120s access token already expired) can still revoke its own session.
+    """
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        return None
+    try:
+        claims = decode_access_token(credentials.credentials, settings)
+        user_id = uuid.UUID(claims["sub"])
+        session_id = uuid.UUID(claims["sid"])
+    except (InvalidToken, ValueError, KeyError):
+        return None
+    user = session.scalar(
+        select(User)
+        .join(RefreshSession, RefreshSession.user_id == User.id)
+        .where(
+            User.id == user_id,
+            User.status == "active",
+            RefreshSession.id == session_id,
+            RefreshSession.revoked_at.is_(None),
+        )
+    )
+    if user is None or not has_verified_identity(user):
+        return None
+    return user, session_id
+
+
 def get_admin_user(user: User = Depends(get_current_user)) -> User:
     try:
         require_admin(user)
+    except AuthorizationDenied as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions."
+        ) from exc
+    return user
+
+
+def get_staff_or_admin_user(user: User = Depends(get_current_user)) -> User:
+    """Console user: staff or admin. Courier/customer are rejected."""
+    try:
+        require_staff_or_admin(user)
     except AuthorizationDenied as exc:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions."

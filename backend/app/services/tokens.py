@@ -21,7 +21,14 @@ def _b64encode(value: bytes) -> str:
 
 
 def _b64decode(value: str) -> bytes:
-    return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+    decoded = base64.b64decode(
+        value + "=" * (-len(value) % 4),
+        altchars=b"-_",
+        validate=True,
+    )
+    if _b64encode(decoded) != value:
+        raise ValueError("Non-canonical base64url value.")
+    return decoded
 
 
 def create_access_token(
@@ -31,7 +38,7 @@ def create_access_token(
     now: int | None = None,
 ) -> tuple[str, int]:
     issued_at = int(time.time()) if now is None else now
-    expires_at = issued_at + 120
+    expires_at = issued_at + settings.access_token_ttl_seconds
     header = {"alg": settings.jwt_algorithm, "typ": "JWT"}
     claims = {
         "sub": str(user_id),
@@ -75,7 +82,7 @@ def decode_access_token(
         if (
             type(issued_at) is not int
             or type(expires_at) is not int
-            or expires_at - issued_at != 120
+            or expires_at - issued_at != settings.access_token_ttl_seconds
             or issued_at > instant + 30
             or expires_at <= instant
             or claims.get("iss") != settings.jwt_issuer

@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/playwright-report
+/test-results
 
 # next.js
 /.next/
@@ -43,5 +45,18 @@ next-env.d.ts
 
 # python virtual environments and tool caches
 .venv/
+.venv-sim/
 .pytest_cache/
 .ruff_cache/
+
+# local Phase 9 quality tooling artifacts
+/quality/.venv/
+/quality/node_modules/
+/quality/cache/
+/quality/reports/
+/quality/tools/
+
+
+# local-only test material: E2E credentials, secrets, scratch
+.env.test.local
+.env.mfa.local

@@ -1,0 +1,360 @@
+/* ==========================================================================
+   SOFRA host bar + live order tracker (Midnight Kitchen).
+
+   The host is a wide "maître d'" strip rather than a side card: mascot on
+   one edge, the latest answer in the middle, quick actions on the other.
+   The tracker is a horizontal stepper on desktop and a vertical list on
+   phones, fed only by backend order states.
+   ========================================================================== */
+
+/* --------------------------------------------------------------- host bar */
+
+.cnv-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-areas:
+    "mascot eyebrow"
+    "mascot status"
+    "mascot line"
+    "actions actions";
+  align-items: center;
+  gap: 6px 16px;
+  padding: 18px 20px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(255, 92, 57, 0.13), transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, rgba(53, 214, 160, 0.1), transparent 60%),
+    var(--surface);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.cnv-stage::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -50%;
+  inset-inline-end: -20%;
+  z-index: -1;
+  inline-size: 240px;
+  block-size: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(53, 214, 160, 0.14), transparent 68%);
+  pointer-events: none;
+  animation: sofra-breathe 9s var(--ease) infinite;
+}
+
+.cnv-stage-eyebrow {
+  grid-area: eyebrow;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  align-self: end;
+}
+
+.cnv-stage-mascot {
+  grid-area: mascot;
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 88px;
+}
+
+.cnv-stage-mascot::before {
+  content: "";
+  position: absolute;
+  inset: 12% 0 2%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(53, 214, 160, 0.22), transparent 70%);
+  filter: blur(6px);
+}
+
+.cnv-stage-status {
+  grid-area: status;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-self: start;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  background: rgba(243, 239, 230, 0.05);
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.cnv-stage-pulse {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(53, 214, 160, 0.16);
+}
+
+.cnv-stage-status--thinking .cnv-stage-pulse,
+.cnv-stage-status--listening .cnv-stage-pulse {
+  background: var(--signal);
+  box-shadow: 0 0 0 3px rgba(245, 184, 65, 0.2);
+  animation: sofra-breathe 1.6s var(--ease) infinite;
+}
+
+.cnv-stage-status--happy .cnv-stage-pulse { background: var(--success); box-shadow: 0 0 0 3px rgba(53, 214, 160, 0.16); }
+.cnv-stage-status--sorry .cnv-stage-pulse { background: var(--danger); box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.16); }
+.cnv-stage-status--carrying .cnv-stage-pulse { background: var(--primary); box-shadow: 0 0 0 3px rgba(255, 92, 57, 0.18); }
+
+.cnv-stage-line {
+  grid-area: line;
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display-family);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.8;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+
+.cnv-stage-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block-start: 10px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--line);
+}
+
+.cnv-stage-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.cnv-stage-chip {
+  padding: 8px 13px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-tint);
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+
+.cnv-stage-chip:hover {
+  background: var(--accent-soft);
+  border-color: rgba(53, 214, 160, 0.45);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.cnv-stage-cart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(255, 92, 57, 0.28);
+  background: var(--primary-soft);
+  color: #ff9c82;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.cnv-stage-cart:hover { background: rgba(255, 92, 57, 0.22); transform: translateY(-1px); }
+
+/* ----------------------------------------------------------- order tracker */
+
+.cnv-track {
+  --track-accent: var(--signal);
+  --track-soft: var(--signal-soft);
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(100% 80% at 100% 0%, var(--track-soft), transparent 60%),
+    var(--surface);
+  box-shadow: var(--shadow-sm);
+  animation: sofra-rise var(--base) var(--ease);
+}
+
+.cnv-track--waiting { --track-accent: var(--signal); --track-soft: var(--signal-soft); }
+.cnv-track--cooking { --track-accent: #ff8a5c; --track-soft: rgba(255, 138, 92, 0.12); }
+.cnv-track--plated,
+.cnv-track--delivering,
+.cnv-track--delivered { --track-accent: var(--accent); --track-soft: var(--accent-soft); }
+.cnv-track--stopped { --track-accent: var(--danger); --track-soft: var(--danger-soft); }
+
+.cnv-track-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.cnv-track-heading { display: grid; gap: 5px; }
+
+.cnv-track-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--track-accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cnv-track-title {
+  margin: 0;
+  font-family: var(--font-display-family);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.cnv-track-headside { display: inline-flex; align-items: center; gap: 8px; }
+
+.cnv-track-badge {
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  background: var(--track-soft);
+  color: var(--track-accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cnv-track-close {
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface-tint);
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.cnv-track-close:hover { background: var(--danger-soft); color: var(--danger); }
+
+.cnv-track-bill {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+}
+
+.cnv-track-total { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cnv-track-id { margin: 0; color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; }
+
+.cnv-track-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 6px 0 2px;
+  list-style: none;
+}
+
+.cnv-track-steps li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding-inline: 2px;
+  color: var(--ink-muted);
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.cnv-track-steps li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 50%;
+  inline-size: 100%;
+  block-size: 2px;
+  background: var(--line);
+}
+
+.cnv-track-steps li:first-child::before { display: none; }
+
+.cnv-track-dot {
+  position: relative;
+  z-index: 1;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.cnv-track-steps li.is-done { color: var(--ink-soft); }
+.cnv-track-steps li.is-done::before { background: var(--track-accent); }
+.cnv-track-steps li.is-done .cnv-track-dot { border-color: var(--track-accent); background: var(--track-accent); }
+.cnv-track-steps li.is-current { color: var(--ink); font-weight: 700; }
+.cnv-track-steps li.is-current .cnv-track-dot {
+  border-color: var(--track-accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 4px var(--track-soft);
+}
+
+.cnv-track-note { margin: 0; color: var(--ink-muted); font-size: 0.72rem; line-height: 1.8; }
+
+/* --------------------------------------------------------------- responsive */
+
+@media (max-width: 720px) {
+  .cnv-stage {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 4px 12px;
+    padding: 14px;
+    border-radius: var(--r-md);
+  }
+  .cnv-stage-mascot { inline-size: 64px; }
+  .cnv-stage-line { font-size: 0.85rem; -webkit-line-clamp: 2; }
+  .cnv-stage-status { font-size: 0.68rem; padding: 3px 9px; }
+  .cnv-stage-chips { flex-wrap: nowrap; overflow-x: auto; padding-block-end: 2px; scrollbar-width: thin; }
+  .cnv-stage-chip { flex: none; }
+  .cnv-stage-cart { padding: 8px 12px; font-size: 0.75rem; }
+  .cnv-track-steps { grid-template-columns: 1fr; gap: 0; }
+  .cnv-track-steps li {
+    grid-template-columns: 20px 1fr;
+    justify-items: start;
+    align-items: center;
+    text-align: start;
+    padding-block: 7px;
+  }
+  .cnv-track-steps li::before {
+    inset-block: 0;
+    inset-inline: auto;
+    inset-inline-start: 6px;
+    inline-size: 2px;
+    block-size: 100%;
+  }
+  .cnv-track-steps li:first-child::before { inset-block-start: 50%; display: block; }
+  .cnv-track-steps li:last-child::before { inset-block-end: 50%; }
+}

@@ -1,0 +1,257 @@
+/* SOFRA host — the character rounds.
+ *
+ * The SVG has all mood layers at once. These rules show only the layer that the
+ * current mood needs, so the face is never a mix of a laugh, sad brows and a
+ * bill at the same time. Animation is CSS-only and stops for reduced motion.
+ */
+
+.cnv-mascot {
+  inline-size: 100%;
+  max-inline-size: 260px;
+  margin-inline: auto;
+  aspect-ratio: 260 / 300;
+  display: grid;
+  place-items: center;
+}
+
+.cnv-mascot-svg {
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.cnv-stage-mascot {
+  inline-size: clamp(104px, 42%, 158px);
+  margin-inline: auto;
+  margin-block: -4px 2px;
+}
+
+/* Hidden by default; each mood shows its own layer. */
+.cnv-mascot-happy-eyes,
+.cnv-mascot-laugh,
+.cnv-mascot-bill,
+.cnv-mascot-listen,
+.cnv-mascot-dots,
+.cnv-mascot-spark,
+.cnv-mascot-brows,
+.cnv-mascot-frown {
+  display: none;
+}
+
+/* --------------------------------------------------------------- idle */
+.cnv-mascot-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cnv-float 6s ease-in-out infinite;
+}
+
+.cnv-mascot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cnv-blink 7s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------- listening */
+.cnv-mascot--listening .cnv-mascot-listen {
+  display: block;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cnv-listen 1.8s ease-in-out infinite;
+}
+
+.cnv-mascot--listening .cnv-mascot-eye {
+  animation: cnv-blink 7s ease-in-out infinite;
+}
+
+/* ----------------------------------------------------------- thinking */
+.cnv-mascot--thinking .cnv-mascot-dots {
+  display: block;
+}
+
+.cnv-mascot--thinking .cnv-mascot-dots circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cnv-dot 1.2s ease-in-out infinite;
+}
+
+.cnv-mascot--thinking .cnv-mascot-dots circle:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.cnv-mascot--thinking .cnv-mascot-dots circle:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+.cnv-mascot--thinking .cnv-mascot-eye {
+  animation: cnv-look-up 2.4s ease-in-out infinite;
+}
+
+/* -------------------------------------------------------------- happy */
+.cnv-mascot--happy .cnv-mascot-eye,
+.cnv-mascot--happy .cnv-mascot-smile {
+  display: none;
+}
+
+.cnv-mascot--happy .cnv-mascot-happy-eyes,
+.cnv-mascot--happy .cnv-mascot-laugh,
+.cnv-mascot--happy .cnv-mascot-spark {
+  display: block;
+}
+
+.cnv-mascot--happy .cnv-mascot-float {
+  animation: cnv-hop 1.4s ease-in-out infinite;
+}
+
+.cnv-mascot--happy .cnv-mascot-spark path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cnv-twinkle 1.6s ease-in-out infinite;
+}
+
+.cnv-mascot--happy .cnv-mascot-spark path:last-child {
+  animation-delay: 0.4s;
+}
+
+/* ----------------------------------------------------------- carrying */
+.cnv-mascot--carrying .cnv-mascot-bill {
+  display: block;
+  animation: cnv-bill 3.6s ease-in-out infinite;
+}
+
+.cnv-mascot--carrying .cnv-mascot-arm:last-of-type {
+  animation: cnv-hold 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: top center;
+}
+
+/* -------------------------------------------------------------- sorry */
+.cnv-mascot--sorry .cnv-mascot-smile {
+  display: none;
+}
+
+.cnv-mascot--sorry .cnv-mascot-brows,
+.cnv-mascot--sorry .cnv-mascot-frown {
+  display: block;
+}
+
+.cnv-mascot--sorry .cnv-mascot-float {
+  animation: cnv-sink 4.5s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------- keyframes */
+@keyframes cnv-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes cnv-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes cnv-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-9px) scale(1.02);
+  }
+  65% {
+    transform: translateY(-3px) scale(1.01);
+  }
+}
+
+@keyframes cnv-sink {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes cnv-listen {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cnv-dot {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-6px);
+    opacity: 1;
+  }
+}
+
+@keyframes cnv-look-up {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes cnv-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes cnv-bill {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cnv-hold {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cnv-mascot *,
+  .cnv-mascot *::before,
+  .cnv-mascot *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -78,11 +78,14 @@ def db_session(test_engine):
 
 
 def _seed_roles(session: Session) -> dict[str, Role]:
-    roles = {
-        key: Role(key=key, name=key.title()) for key in ("customer", "courier", "admin")
-    }
-    session.add_all(roles.values())
-    session.flush()
+    roles: dict[str, Role] = {}
+    for key in ("customer", "courier", "admin"):
+        role = session.scalar(select(Role).where(Role.key == key))
+        if role is None:
+            role = Role(key=key, name=key.title())
+            session.add(role)
+            session.flush()
+        roles[key] = role
     return roles
 
 
@@ -113,8 +116,10 @@ def test_argon2id_hash_and_password_verification() -> None:
 def test_phone_normalization_is_canonical_and_rejects_local_numbers() -> None:
     assert normalize_phone("00 962 (79) 000-0001") == "+962790000001"
     assert normalize_phone("+962790000001") == "+962790000001"
+    # Local Jordanian numbers are canonicalized to E.164; anything else is rejected.
+    assert normalize_phone("0790000001") == "+962790000001"
     with pytest.raises(InvalidPhoneNumber):
-        normalize_phone("0790000001")
+        normalize_phone("0790000012345")
 
 
 def test_jwt_round_trip_and_rejects_tampering_expiry_and_wrong_audience(
@@ -457,7 +462,11 @@ def test_store_permissions_are_isolated_and_not_role_name_based(
     db_session.flush()
     owner_a = StoreRole(store_id=store_a.id, key="owner", name="Owner")
     owner_b = StoreRole(store_id=store_b.id, key="owner", name="Owner")
-    permission = Permission(key="orders.read")
+    permission = db_session.scalar(
+        select(Permission).where(Permission.key == "orders.read")
+    )
+    if permission is None:
+        permission = Permission(key="orders.read")
     db_session.add_all([owner_a, owner_b, permission])
     db_session.flush()
     db_session.add_all(

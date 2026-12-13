@@ -1,0 +1,170 @@
+# SOFRA Phase 4 alerting rules.
+#
+# Every rule is expressed only with metrics SOFRA already exposes, so this file
+# works without any paid service:
+#   sofra-api   -> http://localhost:8000/metrics (sofra_http_*, sofra_ready)
+#   backups     -> textfile collector directory exposed on the same endpoint
+#                  (sofra_backup_*), written by backend/scripts/backup_database.py
+#
+# Thresholds are deliberately conservative; adjust them only with evidence from
+# a real workload.  Every alert links to a Runbook section below.
+groups:
+  - name: sofra-availability
+    rules:
+      - alert: SOFRAApiDown
+        expr: up{job="sofra-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: sofra-api
+          runbook: sofraapidown
+        annotations:
+          summary: "SOFRA API is not responding to scrapes"
+          description: >-
+            Prometheus has failed to scrape {{ $labels.instance }} for 2 minutes.
+            Customers cannot place orders while the API is down.
+          runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofraapidown"
+
+      - alert: SOFRAApiErrorRateHigh
+        expr: |
+          (
+            sum(rate(sofra_http_requests_total{job="sofra-api",status_code=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(sofra_http_requests_total{job="sofra-api"}[5m])), 0.001)
+          ) > 0.05
+        for: 10m
+        labels:
+          severity: critical
+          service: sofra-api
+          runbook: sofraapierrorratehigh
+        annotations:
+          summary: "More than 5% of SOFRA requests are failing"
+          description: >-
+            Server-error ratio over the last 5 minutes is
+            {{ $value | humanizePercentage }} (threshold 5%) and has persisted
+            for 10 minutes.
+          runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofraapierrorratehigh"
+
+      - alert: SOFRAApiLatencyP95High
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(sofra_http_request_duration_seconds_bucket{job="sofra-api"}[5m]))
+          ) > 1.5
+        for: 10m
+        labels:
+          severity: warning
+          service: sofra-api
+          runbook: sofraapilatencyp95high
+        annotations:
+          summary: "SOFRA p95 latency is above 1.5s"
+          description: >-
+            95th percentile request duration has been above the 1.5s budget
+            over the last 5 minutes, for 10 minutes.
+          runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofraapilatencyp95high"
+
+  - name: sofra-database
+    rules:
+      - alert: SOFRADatabaseNotReady
+        expr: sofra_ready{job="sofra-api"} == 0
+        for: 3m
+        labels:
+          severity: critical
+          service: sofra-database
+          runbook: sofradatabasenotready
+        annotations:
+          summary: "SOFRA API cannot reach PostgreSQL"
+          description: >-
+            /ready has reported not-ready for 3 minutes. The API is serving
+            but cannot read or write orders.
+          runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofradatabasenotready"
+
+      - alert: SOFRADatabaseReadinessFlapping
+        expr: |
+          changes(sofra_ready{job="sofra-api"}[15m]) >= 4
+        for: 15m
+        labels:
+          severity: warning
+          service: sofra-database
+          runbook: sofradatabasereadinessflapping
+        annotations:
+          summary: "SOFRA readiness is flapping"
+          description: >-
+            Readiness changed at least 4 times in 15 minutes, which usually
+            means an unstable connection pool or a restarting database.
+          runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofradatabasereadinessflapping"
+
+      - alert: SOFRADatabaseReadinessErrors
+        expr: |
+          increase(sofra_http_requests_total{job="sofra-api",route="/ready",status_code="503"}[10m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: sofra-database
+          runbook: sofradatabasereadinesserrors
+        annotations:
+          summary: "SOFRA readiness endpoint is returning 503"
+          description: >-
+            The readiness probe returned 503 at least once in the last 10
+            minutes; external load balancers will remove the instance.
+          runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofradatabasereadinesserrors"
+
+  - name: sofra-backups
+    rules:
+      - alert: SOFRABackupNeverReported
+        expr: absent(sofra_backup_last_success_timestamp_seconds)
+        for: 1h
+        labels:
+          severity: critical
+          service: sofra-backups
+          runbook: sofrabackupneverreported
+        annotations:
+          summary: "No successful SOFRA backup has ever been reported"
+          description: >-
+            The backup job has not published a success metric. Either the job
+            never ran or SOFRA_BACKUP_METRICS_DIR is not mounted where the API
+            can read it.
+          runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofrabackupneverreported"
+
+      - alert: SOFRABackupStale
+        expr: (time() - sofra_backup_last_success_timestamp_seconds) > 93600
+        for: 30m
+        labels:
+          severity: critical
+          service: sofra-backups
+          runbook: sofrabackupstale
+        annotations:
+          summary: "Last SOFRA backup is more than 26 hours old"
+          description: >-
+            The newest successful backup is more than 26 hours old. The daily
+            schedule has probably stopped.
+          runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofrabackupstale"
+
+      - alert: SOFRABackupFailed
+        expr: sofra_backup_last_failure_timestamp_seconds > sofra_backup_last_success_timestamp_seconds
+        for: 5m
+        labels:
+          severity: critical
+          service: sofra-backups
+          runbook: sofrabackupfailed
+        annotations:
+          summary: "The newest SOFRA backup attempt failed"
+          description: >-
+            The last attempt failed after the last success, so no verified
+            backup covers the most recent data. Check the job log, fix the
+            cause, then run the backup manually and verify it.
+          runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofrabackupfailed"
+
+      - alert: SOFRABackupArchiveTooSmall
+        expr: sofra_backup_last_bytes < 1048576
+        for: 10m
+        labels:
+          severity: warning
+          service: sofra-backups
+          runbook: sofrabackuparchivetoosmall
+        annotations:
+          summary: "The last SOFRA backup archive is suspiciously small"
+          description: >-
+            The archive is {{ $value }} bytes (threshold 1048576). An empty or
+            truncated dump usually means pg_dump lost its connection.
+          runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofrabackuparchivetoosmall"

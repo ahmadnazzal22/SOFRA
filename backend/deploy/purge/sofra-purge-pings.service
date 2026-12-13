@@ -1,0 +1,19 @@
+[Unit]
+Description=SOFRA location-ping purge (dry run, reports only)
+Documentation=file:/opt/sofra/backend/docs/delivery_tracking_operations.md
+Wants=network-online.target
+After=network-online.target
+# Any failure is escalated instead of being lost in the journal.
+OnFailure=sofra-purge-alert.service
+
+[Service]
+Type=oneshot
+User=sofra
+Group=sofra
+WorkingDirectory=/opt/sofra/backend
+EnvironmentFile=/etc/sofra/purge.env
+# No --apply: this unit can never delete a row.
+ExecStart=/opt/sofra/backend/.venv/bin/python -m scripts.purge_location_pings --json
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle
