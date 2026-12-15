@@ -56,12 +56,20 @@ def _pg_bin() -> Path:
     if on_path:
         candidates.append(Path(on_path).parent)
     for candidate in candidates:
-        if (candidate / "initdb.exe").exists() and (candidate / "pg_ctl.exe").exists():
+        if _has_binaries(candidate):
             return candidate
     return candidates[0]
 
 
+def _has_binaries(path: Path) -> bool:
+    return ((path / "initdb.exe").exists() or (path / "initdb").exists()) and (
+        (path / "pg_ctl.exe").exists() or (path / "pg_ctl").exists()
+    )
+
+
 BIN = _pg_bin()
+INITDB_BIN = "initdb.exe" if (BIN / "initdb.exe").exists() else "initdb"
+PG_CTL_BIN = "pg_ctl.exe" if (BIN / "pg_ctl.exe").exists() else "pg_ctl"
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 SHARED_PORT = 55620
 
@@ -137,7 +145,7 @@ def _seed_test_catalog(engine: Any) -> None:
 @contextmanager
 def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
     """Provision, expose via environment variables, then destroy a test cluster."""
-    if not (BIN / "initdb.exe").exists() or not (BIN / "pg_ctl.exe").exists():
+    if not _has_binaries(BIN):
         raise RuntimeError(
             "PostgreSQL server binaries (initdb/pg_ctl) not found under "
             f"{BIN}; install PostgreSQL or set SOFRA_PG_BIN to its bin directory."
@@ -168,7 +176,7 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
     }
     try:
         initdb_args = [
-            str(BIN / "initdb.exe"),
+            str(BIN / INITDB_BIN),
             "-D",
             str(data),
             "-U",
@@ -190,7 +198,7 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
             _run(initdb_args, capture=True)
         _run(
             [
-                str(BIN / "pg_ctl.exe"),
+                str(BIN / PG_CTL_BIN),
                 "-D",
                 str(data),
                 "-l",
@@ -245,7 +253,7 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
             else:
                 os.environ[key] = value
         if (data / "PG_VERSION").exists():
-            _run([str(BIN / "pg_ctl.exe"), "-D", str(data), "-m", "fast", "-w", "stop"])
+            _run([str(BIN / PG_CTL_BIN), "-D", str(data), "-m", "fast", "-w", "stop"])
         _remove_workdir(workdir)
         state = "removed" if not workdir.exists() else "still present"
         print(
