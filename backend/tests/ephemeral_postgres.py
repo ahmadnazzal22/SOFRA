@@ -79,8 +79,16 @@ def _free_port() -> int:
     return port
 
 
-def _run(args: list[str]) -> None:
+def _run(args: list[str], capture: bool = False) -> None:
     # pg_ctl daemonizes the server; captured pipes would stay open in the child.
+    if capture:
+        result = subprocess.run(args, capture_output=True, text=True)
+        if result.returncode:
+            detail = (result.stderr or result.stdout or "").strip()[-800:]
+            raise RuntimeError(
+                f"Command failed ({result.returncode}): {' '.join(args)}\n{detail}"
+            )
+        return
     result = subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if result.returncode:
         raise RuntimeError(f"Command failed ({result.returncode}): {' '.join(args)}")
@@ -160,7 +168,8 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
                 "--encoding=UTF8",
                 "--locale=C",
                 "--no-instructions",
-            ]
+            ],
+            capture=True,
         )
         _run(
             [

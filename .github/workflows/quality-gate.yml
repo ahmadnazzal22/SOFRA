@@ -68,11 +68,11 @@ jobs:
         run: npm run build
       - name: Ruff
         run: python -m ruff check backend/app backend/tests --output-format concise
-      - name: Ensure PostgreSQL binaries
+      - name: Ensure PostgreSQL 18 binaries
         continue-on-error: true
         shell: pwsh
         run: |
-          if (-not (Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\initdb.exe' -ErrorAction SilentlyContinue)) {
+          if (-not (Test-Path 'C:\Program Files\PostgreSQL\18\bin\initdb.exe')) {
             choco install postgresql -y --no-progress
           }
       - name: Backend finance tests
