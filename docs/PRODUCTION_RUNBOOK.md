@@ -59,7 +59,7 @@ it is not part of the launch configuration.
 ```bash
 DATABASE_URL=postgresql+psycopg://... \
   python backend/scripts/backup_database.py --output-dir /backups --label pre-deploy
-python backend/scripts/backup_retention.py --verify /backups/<file>.dump
+python backend/scripts/backup_retention.py --dir /backups --verify
 ```
 
 The backup user needs SELECT/LOCK rights on every table (grant them to a
@@ -103,3 +103,93 @@ ephemeral cluster (see `EVIDENCE/launch-readiness-evidence-2026-12-15.md`).
 - Backup success/failure is exported via `SOFRA_BACKUP_METRICS_DIR` textfiles.
 - Logs: `SOFRA_LOG_LEVEL` (default INFO); secrets and PII are redacted by
   the logging filter (covered by `test_phase4_logging_redaction`).
+
+## 8. Hosting, DNS, and reverse proxy
+
+1. Point the production DNS name at the host and run the TLS proxy from
+   `deploy/production/Caddyfile.example` (any Caddy/Nginx/Traefik works:
+   terminate TLS publicly, forward everything to the Next.js frontend;
+   never publish the backend port).
+2. Copy `deploy/production/.env.production.example` to the host env file
+   and fill it (Section 9). Only then enable HSTS.
+3. New-runner smoke: `curl -fsS https://<domain>/api/health` and the
+   backend `GET /health` via loopback must both return `{"status":"ok"}`.
+
+## 9. Secret generation
+
+Generate every secret independently with a CSPRNG, never reuse one:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+# MFA key must be URL-safe base64 of exactly 32 random bytes:
+python -c "import secrets,base64; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip('='))"
+```
+
+Store them only in the host env file / secret manager. Rotation: set the
+new value, restart the backend (JWT/OTP secrets invalidate existing
+tokens/sessions by design; MFA key rotation requires re-enrollment).
+
+## 10. Account provisioning
+
+- **First administrator (one-time):** with the production database
+  selected, run `python backend/scripts/bootstrap_admin.py` with
+  `SOFRA_BOOTSTRAP_ADMIN=1`,
+  `SOFRA_BOOTSTRAP_CONFIRM_DATABASE=<exact production db name>`, and the
+  admin phone/password in env (refuses on `sofra_test`, refuses if any
+  admin exists). The admin must then complete MFA enrollment with a
+  distinct approver workflow before operational use.
+- **Staff/couriers/customers:** provisioned by an authenticated admin
+  through the admin console (user management) or the admin APIs — never
+  by editing credential rows directly. Test accounts on `sofra_test`
+  are seeded by the test harnesses, not by production scripts.
+
+## 11. Integration activation checklists (owner approvals required)
+
+- **PayTabs:** create/confirm the profile (sandbox first), set
+  `PAYTABS_ENABLED=true` with profile id/server key/region and the two
+  webhook secrets, expose public HTTPS callback/return URLs, verify an
+  IPN round-trip in sandbox, then flip mode/live profile deliberately.
+- **WAHA WhatsApp:** deploy the gateway (`deploy/waha-external/` or
+  `sofra-whatsapp-server/`), link the session by QR with the intended
+  number, set `AUTH_WAHA_*`, run its preflight checks, and only then
+  enable OTP/order notifications (separate approval for real sends).
+- **FCM push:** install the `fcm` extra (`pip install -e backend[fcm]`),
+  place the service-account JSON outside Git, set `FCM_ENABLED=true` and
+  the path, add `google-services.json` + the Firebase plugin to the
+  mobile app, and verify with a test device token (mock remains the
+  default until then).
+- **Maps:** release builds need a tile provider define
+  (`--dart-define=SOFRA_TILE_PROVIDER=stadia` etc.) with its key supplied
+  at build time; without it the release UI intentionally shows the
+  not-configured panel.
+
+## 12. Real-device GPS validation (pending owner hardware)
+
+Emulator evidence exists (full courier journey with injected fixes).
+On a physical Android device: enable USB debugging, install the signed
+release APK, sign in as a courier, grant foreground location, run one
+offer→pickup→deliver cycle on a real route, and confirm server-side
+tracking payloads plus stationary-evidence gating. Background/locked
+tracking additionally needs a product decision, the
+`ACCESS_BACKGROUND_LOCATION` permission, a foreground service, and a
+Play declaration — none of that is implemented today.
+
+## 13. Backup permissions and schedule
+
+- Grant the backup role `SELECT` (and lock rights) on all schemas it must
+  dump — notably `otp_delivery_receipts` — or run backups as a dedicated
+  read-only superuser-equivalent maintenance role. Never widen the
+  application's runtime role for backups.
+- Schedule nightly (plus pre-deploy) runs off the app host, e.g. cron:
+
+```cron
+0 3 * * *  cd /srv/sofra && DATABASE_URL=... \
+  backend/.venv/bin/python backend/scripts/backup_database.py \
+  --output-dir /backups --label nightly >> /var/log/sofra-backup.log 2>&1
+0 5 * * *  cd /srv/sofra && DATABASE_URL=... \
+  backend/.venv/bin/python backend/scripts/backup_retention.py \
+  --dir /backups --apply >> /var/log/sofra-backup.log 2>&1
+```
+
+- Alert on the `SOFRA_BACKUP_METRICS_DIR` textfile timestamps and verify
+  one restore per quarter into a fresh database (Section 5).
