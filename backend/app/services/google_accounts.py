@@ -6,10 +6,9 @@ import secrets
 from datetime import datetime, timezone
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import selectinload
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.auth_settings import AuthSettings
 from app.models.identity import GoogleIdentity, Role, User

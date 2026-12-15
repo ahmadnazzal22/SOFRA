@@ -328,7 +328,8 @@ def import_zarqa_test_catalog(
     It never sweeps other branches, other stores, or operator-created rows.
     """
     db_name = session.scalar(text("SELECT current_database()"))
-    if not (isinstance(db_name, str) and (db_name == "sofra_test" or bool(re.match(r"^sofra_test_[a-z0-9_]+$", db_name)))):
+    if not (isinstance(db_name, str) and (db_name == "sofra_test" or bool(
+        re.match(r"^sofra_test_[a-z0-9_]+$", db_name)))):
         raise RuntimeError("Test catalog import is restricted to sofra_test.")
     if not source.restaurants:
         raise ValueError("The source contains no restaurant records.")

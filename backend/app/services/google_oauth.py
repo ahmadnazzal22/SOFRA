@@ -35,7 +35,6 @@ import hmac
 import json
 import os
 import time
-import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from urllib.parse import urlencode, urlsplit

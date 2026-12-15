@@ -51,6 +51,11 @@ from app.schemas.google_oauth import (
     GoogleLinkRequiredResponse,
     GoogleRegisterRequest,
 )
+from app.services.admin_username_login import (
+    AdminUsernameChallenge,
+    AdminUsernameLoginRejected,
+    login_admin_by_username,
+)
 from app.services.auth import (
     AuthenticationRejected,
     OtpRequest,
@@ -105,7 +110,6 @@ from app.services.login_rate_limit import (
 )
 from app.services.mfa_auth import (
     MfaConfigurationError,
-    MfaLoginChallenge,
     MfaLoginRateLimited,
 )
 from app.services.mfa_enrollment import (
@@ -128,11 +132,6 @@ from app.services.sessions import (
     revoke_all_sessions,
     revoke_session,
     revoke_session_by_refresh_token,
-)
-from app.services.admin_username_login import (
-    AdminUsernameLoginRejected,
-    login_admin_by_username,
-    AdminUsernameChallenge,
 )
 
 router = APIRouter(prefix="/auth", tags=["authentication"])

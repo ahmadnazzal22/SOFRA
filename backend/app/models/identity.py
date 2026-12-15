@@ -1,28 +1,5 @@
-from __future__ import annotations
-
-import uuid
-from datetime import datetime
-from typing import TYPE_CHECKING
-
-from sqlalchemy import (
-    Boolean,
-    CheckConstraint,
-    DateTime,
-    ForeignKey,
-    Index,
-    String,
-    UniqueConstraint,
-    Uuid,
-    func,
-    text,
-)
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from app.db.base import Base
-
-if TYPE_CHECKING:
-    from app.models.authentication import RefreshSession
-    from app.models.stores import StoreMembership, StoreRolePermission
+from __future__ import annotationsimport uuidfrom datetime import datetimefrom typing import TYPE_CHECKINGfrom sqlalchemy import (    Boolean,    CheckConstraint,    DateTime,    ForeignKey,    Index,    String,    UniqueConstraint,    Uuid,    func,    text,)from sqlalchemy.orm import Mapped, mapped_column, relationshipfrom app.db.base import Baseif TYPE_CHECKING:
+    from app.models.authentication import RefreshSession    from app.models.stores import StoreMembership, StoreRolePermission
 
 
 class Role(Base):

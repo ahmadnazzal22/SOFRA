@@ -959,12 +959,14 @@ def test_no_duplicate_pending_offer_after_redistribution(db_session: Session) ->
     tracking.assign_courier(db_session, staff, order.id, courier.id)
     offer = courier_ops.list_offers(db_session, courier)[0]
     tracking.reject_offer(db_session, courier, offer["id"])
-    pending = db_session.scalars(select(CourierOffer).where(CourierOffer.order_id == order.id, CourierOffer.status == "pending")).all()
+    pending = db_session.scalars(select(CourierOffer)
+        .where(CourierOffer.order_id == order.id, CourierOffer.status == "pending")).all()
     assert len(pending) == 1
     assert pending[0].courier_id == courier2.id
 
 
-def test_expiry_with_no_other_eligible_courier_leaves_no_active_offer(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_expiry_with_no_other_eligible_courier_leaves_no_active_offer(db_session: Session,
+    monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SOFRA_OFFER_TTL_SECONDS", "1")
     branch, item, latitude, longitude, customer, staff, courier = _context(db_session)
     order = _ready(db_session, branch, item, customer, staff, latitude, longitude)
@@ -977,7 +979,8 @@ def test_expiry_with_no_other_eligible_courier_leaves_no_active_offer(db_session
     assert redistributed == 0
     old = db_session.get(CourierOffer, offer_row.id)
     assert old is not None and old.status == "expired"
-    pending = db_session.scalars(select(CourierOffer).where(CourierOffer.order_id == order.id, CourierOffer.status == "pending")).all()
+    pending = db_session.scalars(select(CourierOffer)
+        .where(CourierOffer.order_id == order.id, CourierOffer.status == "pending")).all()
     assert pending == []
 
 

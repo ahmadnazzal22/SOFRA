@@ -24,7 +24,6 @@ import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 pytest.importorskip("httpx", reason="OAuth HTTP tests need httpx for TestClient")
 
@@ -632,7 +631,6 @@ def test_roles_seeded_helper_reports_existing_roles(
 
 
 # --------------------------------------------------------------- Google nonce
-from datetime import datetime, timedelta, timezone  # noqa: E402
 
 from app.models.authentication import GoogleNonce  # noqa: E402
 

@@ -1,162 +1,48 @@
 from __future__ import annotations
 
-
-
-
-
-
-
 import json
-
-
-
 import logging
-
-
-
 import os
-
-
-
 import re
-
-
-
 import time
-
-
-
 from decimal import Decimal
+from typing import TYPE_CHECKING, Any, Protocol
 
-
-
-from typing import Any, Protocol
+if TYPE_CHECKING:
+    from app.services.restaurant_first_flow import RestaurantFirstFlow
 
 
 
 from uuid import uuid4
 
-
-
-
-
-
-
 from fastapi import HTTPException
-
-
-
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-
-
-
 from sqlalchemy.orm import Session
 
-
-
-
-
-
-
 from app.models.identity import User
-
-
-
 from app.schemas.assistant import (
-
-
-
     AssistantChatResponse,
-
-
-
     AssistantConversationMessage,
-
-
-
 )
-
-
-
 from app.services import arabic_search
-
-
-
 from app.services.assistant_guardrails import (
-
-
-
     analyze_input_text,
-
-
-
     analyze_output_text,
-
-
-
 )
-
-
-
 from app.services.assistant_memory import get_relevant_memories_for_prompt
-
-
-
 from app.services.assistant_nlu import (
-
-
-
     AnalyzedTurn,
-
-
-
     ConversationState,
-
-
-
     ConversationTracker,
-
-
-
     build_search_query,
-
-
-
     clarification_question,
-
-
-
     refusal_answer,
-
-
-
 )
-
-
-
 from app.services.assistant_tools import (
-
-
-
     execute_tool,
-
-
-
     tool_catalog,
-
-
-
     validate_tool_arguments,
-
-
-
 )
-
-
-
-
-
-
 
 _MODEL_TOOL_NAMES = frozenset(
 
@@ -1116,8 +1002,11 @@ _SYSTEM_PROMPT = (
 
     "إذا العميل كتب عربي، ابقَ بنفس كلماته في البحث ولا تترجم اسم الأكلة."
 
-    "MEDICAL SAFETY (absolute): never diagnose, never give dosage, never claim a drug/food cures or treats anything, never advise taking or avoiding a medicine, never assess interactions or allergies. If asked, say you are a food assistant only and direct the person to a doctor, pharmacist or emergency service.\n"
-    "UNKNOWN: if you do not know, say so plainly. Never invent prices, items, restaurants, order status or health facts.\n"
+    "MEDICAL SAFETY (absolute): never diagnose, never give dosage, never claim a drug/food cures or treats anything, "
+    "never advise taking or avoiding a medicine, never assess interactions or allergies. If asked, say you are a food "
+    "assistant only and direct the person to a doctor, pharmacist or emergency service.\n"
+    "UNKNOWN: if you do not know, say so plainly. Never invent prices, items, restaurants, order status or "
+    "health facts.\n"
 
 
 
@@ -4536,7 +4425,8 @@ def run_assistant_turn(
         and not _query_terms(message)
         and not _is_recommendation_request(message)
         and not _extract_budget_max(message)
-        and any(w in _normalized_words(message) for w in {"اكل", "طعام", "جوعان", "جعان", "جوعانه", "جعانه", "مشتهي", "بدي شي"})
+        and any(w in _normalized_words(message) for w in {
+            "اكل", "طعام", "جوعان", "جعان", "جوعانه", "جعانه", "مشتهي", "بدي شي"})
     ):
         return AssistantChatResponse(
             answer="أكيد! شو عبالك تاكل؟ (برغر، شاورما، بيتزا، حلويات...؟)",
@@ -4586,7 +4476,8 @@ def run_assistant_turn(
         and bool(set(_words_now) & _out_of_scope_terms)
     ):
         return AssistantChatResponse(
-            answer="مش متأكد من هالسؤال، وما عندي معلومة موثقة عنه. بقدر أساعدك بطلب طعام أو مطاعم أو تتبع طلبك — شو بدك تطلب؟",
+            answer="مش متأكد من هالسؤال، وما عندي معلومة موثقة عنه. بقدر أساعدك بطلب طعام أو مطاعم أو تتبع طلبك — شو "
+            "بدك تطلب؟",
             tools_used=[],
             provider="deterministic",
             model=None,
@@ -5328,7 +5219,8 @@ def run_assistant_turn(
     _concrete_prefetch_terms = [
         term for term in _prefetch_terms
         if arabic_search.normalize_arabic(term) not in _generic_prefetch_terms
-        and arabic_search.normalize_arabic(term) not in {"عندهم", "عندنا", "عندي", "في", "فيه", "يوجد", "توجد", "هل", "هل يوجد", "هل عندكم"}
+        and arabic_search.normalize_arabic(term) not in {
+            "عندهم", "عندنا", "عندي", "في", "فيه", "يوجد", "توجد", "هل", "هل يوجد", "هل عندكم"}
     ]
     # Recommendation / generic "what do you have to eat?" with no concrete
     # item: return real catalog rows fast. A model round here is slow and

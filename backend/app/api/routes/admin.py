@@ -45,12 +45,12 @@ from app.schemas.auth import (
 )
 from app.schemas.orders import OrderResponse, OrderStatus, OrderStatusUpdateRequest
 from app.services.audit import record_event
+from app.services.global_roles import can_assign_role, is_admin
 from app.services.invitations import cancel_invitation, create_invitation
 from app.services.orders import get_store_order, update_order_status
 from app.services.password import hash_password
 from app.services.phone import InvalidPhoneNumber, normalize_phone
 from app.services.sessions import revoke_all_sessions
-from app.services.global_roles import can_assign_role, is_admin, role_key_of
 
 router = APIRouter(prefix="/admin", tags=["administration"])
 
@@ -276,7 +276,8 @@ def _require_role_assignment(actor: User, target_role_key: str) -> None:
 
 
 def _require_not_self_role_change(actor: User, target_user_id, target_role_key: str) -> None:
-    """No user may change their own global role (staff cannot promote itself; admin cannot demote itself via this path)."""
+    """No user may change their own global role (staff cannot promote itself; admin cannot demote itself via
+    this path)."""
     if actor.id == target_user_id:
         raise HTTPException(
             status_code=403,
@@ -349,7 +350,8 @@ def update_staff_user(
     admin: User = Depends(get_staff_or_admin_user),
     session: Session = Depends(get_db),
 ) -> AdminUserDetail:
-    user = session.scalar(select(User).where(User.id == user_id).with_for_update().execution_options(populate_existing=True))
+    user = session.scalar(select(User).where(User.id == user_id)
+        .with_for_update().execution_options(populate_existing=True))
     if user is None:
         raise HTTPException(status_code=404, detail="User not found.")
     if not is_admin(admin) and user.global_role is not None and user.global_role.key == "admin":
@@ -391,7 +393,8 @@ def update_staff_user(
         if user.global_role is not None and user.global_role.key == "admin" and body.global_role_key != "admin":
             admin_role_id = session.scalar(select(Role.id).where(Role.key == "admin"))
             if admin_role_id is not None:
-                active_admins = list(session.scalars(select(User).where(User.role_id == admin_role_id, User.status == "active").order_by(User.id).with_for_update()))
+                active_admins = list(session.scalars(select(User)
+                    .where(User.role_id == admin_role_id, User.status == "active").order_by(User.id).with_for_update()))
                 if [r.id for r in active_admins] == [user.id]:
                     raise HTTPException(status_code=409, detail="The last active administrator cannot be demoted.")
         user.role_id = role.id
@@ -404,7 +407,8 @@ def update_staff_user(
         if body.status != "active" and user.global_role is not None and user.global_role.key == "admin":
             admin_role_id = session.scalar(select(Role.id).where(Role.key == "admin"))
             if admin_role_id is not None:
-                active_admins = list(session.scalars(select(User).where(User.role_id == admin_role_id, User.status == "active").order_by(User.id).with_for_update()))
+                active_admins = list(session.scalars(select(User)
+                    .where(User.role_id == admin_role_id, User.status == "active").order_by(User.id).with_for_update()))
                 if [r.id for r in active_admins] == [user.id]:
                     raise HTTPException(status_code=409, detail="The last active administrator cannot be deactivated.")
         user.status = body.status
@@ -418,7 +422,8 @@ def update_staff_user(
     except IntegrityError:
         session.rollback()
         raise HTTPException(status_code=409, detail="Username, phone, or email is already used.") from None
-    record_event(session, "admin.user.updated", actor_user_id=admin.id, subject_user_id=user.id, details={"fields": sorted(changed.keys())})
+    record_event(session, "admin.user.updated", actor_user_id=admin.id, subject_user_id=user.id,
+        details={"fields": sorted(changed.keys())})
     session.flush()
     return get_admin_user_detail(user.id, admin=admin, session=session)
 
@@ -440,7 +445,8 @@ def reset_staff_password(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     revoked = revoke_all_sessions(session, user.id, "admin_password_reset")
-    record_event(session, "admin.user.password_reset", actor_user_id=admin.id, subject_user_id=user.id, details={"sessions_revoked": revoked})
+    record_event(session, "admin.user.password_reset", actor_user_id=admin.id, subject_user_id=user.id,
+        details={"sessions_revoked": revoked})
     session.flush()
     return {"reset": True}
 @router.patch("/users/{user_id}/status")

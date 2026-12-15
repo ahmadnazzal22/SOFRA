@@ -1,5 +1,6 @@
 from app.services import push_notifications as pn
 
+
 def test_mock_send_records():
     p = pn.MockPushProvider()
     pn.register_provider(p)

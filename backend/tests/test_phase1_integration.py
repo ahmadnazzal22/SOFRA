@@ -26,8 +26,8 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import select, text
-from sqlalchemy.pool import NullPool
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import NullPool
 
 from app.db.session import create_test_database_engine
 from app.integration import contract, inbox, models, outbox, security, transport

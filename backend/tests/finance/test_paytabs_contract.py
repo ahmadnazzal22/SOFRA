@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import hashlib
 import hmac
 import json
@@ -19,9 +20,9 @@ pytest.importorskip("httpx", reason="FastAPI TestClient needs httpx")
 from fastapi.testclient import TestClient  # noqa: E402
 from geoalchemy2.elements import WKTElement  # noqa: E402
 from sqlalchemy import func, select, text  # noqa: E402
-from sqlalchemy.pool import NullPool  # noqa: E402
 from sqlalchemy.dialects.postgresql import insert  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
+from sqlalchemy.pool import NullPool  # noqa: E402
 
 from app.api.deps import get_current_user, get_db  # noqa: E402
 from app.db.session import create_test_database_engine  # noqa: E402

@@ -494,6 +494,7 @@ def test_revoked_access_session_is_rejected(
     access, _ = create_access_token(user.id, refresh_session.id, auth_settings)
     db_session.flush()
     from unittest.mock import MagicMock
+
     from fastapi import Request
     request = MagicMock(spec=Request)
     request.url.path = "/auth/admin/login"
@@ -516,15 +517,15 @@ def test_admin_session_with_mfa_credential_and_mfa_verified_passes(
     This is the legitimate admin MFA flow: the admin enrolled MFA, completed
     verification via /auth/mfa/verify, and now holds a session with both flags.
     """
-    from app.models.authentication import RefreshSession
-    from app.services.tokens import create_access_token
     from fastapi import Request
+
+    from app.services.tokens import create_access_token
     roles = _seed_roles(db_session)
     admin = _verified_user(db_session, "+962790010999", roles["admin"].id)
     admin.username = "sofra.admin"
     db_session.flush()
     from app.models.authentication import AdminMfaCredential
-    from app.services.mfa import generate_totp_secret, encrypt_totp_secret
+    from app.services.mfa import encrypt_totp_secret, generate_totp_secret
     secret = generate_totp_secret()
     cred = AdminMfaCredential(
         user_id=admin.id,

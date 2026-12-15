@@ -31,11 +31,11 @@ from app.api.routes.delivery_tracking import (
     router as delivery_tracking_router,
 )
 from app.api.routes.finance import router as finance_router
+from app.api.routes.geocoding import router as geocoding_router
 from app.api.routes.loyalty import admin_router as loyalty_admin_router
 from app.api.routes.loyalty import router as loyalty_router
 from app.api.routes.notifications import router as notifications_router
 from app.api.routes.orders import router as orders_router
-from app.api.routes.geocoding import router as geocoding_router
 from app.api.routes.promotions import admin_router as promotions_admin_router
 from app.api.routes.promotions import router as promotions_router
 from app.core.backup_metrics import register_backup_metrics

@@ -34,7 +34,7 @@ from sqlalchemy import func, select
 from app.models.catalog import Branch, BranchItem, Category, Item, Menu
 from app.models.finance import FinancePaymentIntent
 from app.models.orders import Order
-from tests.test_http_auth import HttpAuthEnvironment, _auth, http_env  # noqa: F401
+from tests.test_http_auth import HttpAuthEnvironment, _auth
 
 PASSWORD = "correct-horse-battery-staple"
 SERVER_KEY = "test-paytabs-server-key"
@@ -457,7 +457,7 @@ def test_cash_on_delivery_creates_an_intent_without_a_provider_call(
 def test_production_environment_refuses_the_loopback_override(
     paytabs, monkeypatch
 ) -> None:
-    from app.services.payments import PayTabsPaymentProvider, PaymentProviderNotConfigured
+    from app.services.payments import PaymentProviderNotConfigured, PayTabsPaymentProvider
 
     monkeypatch.delenv("SOFRA_ENVIRONMENT", raising=False)
     with pytest.raises(PaymentProviderNotConfigured):

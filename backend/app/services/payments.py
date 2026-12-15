@@ -3,9 +3,9 @@ from __future__ import annotations
 import os
 import uuid
 from dataclasses import dataclass
-from urllib.parse import urlsplit
 from decimal import Decimal
 from typing import Protocol
+from urllib.parse import urlsplit
 
 import httpx
 

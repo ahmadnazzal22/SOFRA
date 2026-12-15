@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from app.schemas.assistant import AssistantChatResponse, AssistantConversationMessage
+from app.schemas.assistant import AssistantConversationMessage
 from app.schemas.catalog import CatalogSearchResponse
 from app.services import assistant_runtime
 from app.services.assistant_runtime import (

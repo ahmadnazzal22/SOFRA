@@ -17,7 +17,8 @@ logger = logging.getLogger(__name__)
 
 
 class PushProvider(Protocol):
-    def send(self, *, tokens: list[str], title: str, body: str, data: dict[str, Any] | None = None) -> dict[str, Any]: ...
+    def send(self, *, tokens: list[str],
+        title: str, body: str, data: dict[str, Any] | None = None) -> dict[str, Any]: ...
 
 
 class MockPushProvider:

@@ -52,6 +52,7 @@ def _admin_credentials(
     token, _ = create_access_token(user_id, session_id, _settings())
     credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
     from unittest.mock import MagicMock
+
     from fastapi import Request
     request = MagicMock(spec=Request)
     request.url.path = request_path
@@ -60,6 +61,7 @@ def _admin_credentials(
 
 def _request(request_path: str = "/auth/admin/login") -> object:
     from unittest.mock import MagicMock
+
     from fastapi import Request
     request = MagicMock(spec=Request)
     request.url.path = request_path

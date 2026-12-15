@@ -31,7 +31,9 @@ include = ["app", "app.*"]
 exclude = ["docker", "docker.*", "tests", "tests.*"]
 
 [tool.ruff]
-line-length = 88
+# The codebase (Arabic strings, URLs, generated schema text) is written
+# around 120 columns; 88 was declared but never enforced in practice.
+line-length = 120
 target-version = "py311"
 
 [tool.ruff.lint]

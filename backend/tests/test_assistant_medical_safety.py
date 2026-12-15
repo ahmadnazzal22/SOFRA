@@ -1,4 +1,5 @@
 import pytest
+
 from app.services.assistant_nlu import analyze_message, refusal_answer
 
 CASES = [

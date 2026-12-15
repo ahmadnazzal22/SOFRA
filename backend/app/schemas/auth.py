@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys as _sys
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -228,8 +229,6 @@ class GoogleNonceResponse(BaseModel):
 
 # Resolve ForwardRefs for all Pydantic models in this module so OpenAPI
 # generation works with Pydantic v2 and `uuid.UUID` field types.
-import sys as _sys
-
 _current_module = _sys.modules[__name__]
 for _name in dir(_current_module):
     _obj = getattr(_current_module, _name)

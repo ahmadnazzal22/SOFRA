@@ -1,10 +1,10 @@
-from __future__ import annotations
-
 """Regression tests for assistant quality fixes.
 
 These cover the customer-order lookup boundary, the catalog recovery path and
 the emoji policy. They use no database, model or network.
 """
+
+from __future__ import annotations
 
 import uuid
 from types import SimpleNamespace
@@ -14,10 +14,10 @@ from fastapi import HTTPException
 
 from app.services import assistant_tools
 from app.services.assistant_runtime import (
+    AssistantModelTurn,
     _enforce_answer_policy,
     run_assistant_turn,
 )
-from app.services.assistant_runtime import AssistantModelTurn
 
 
 class _CatalogResult:

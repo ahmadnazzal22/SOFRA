@@ -230,7 +230,7 @@ def test_source_import_is_idempotent_and_keeps_unpublished_records(
     assert len(source_menus) == 1
     assert source_menus[0].source_line > 0
 
-    search_result = search_public_catalog(
+    _ = search_public_catalog(
         q=source_items[0].source_label or "unmatched-source-item",
         session=db_session,
         latitude=None,

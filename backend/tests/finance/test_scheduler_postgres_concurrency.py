@@ -26,13 +26,13 @@ from __future__ import annotations
 
 import time
 from contextlib import contextmanager
-from typing import Any, Iterator
+from typing import Any, Generator, Iterator
 
 import pytest
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
-from sqlalchemy.pool import QueuePool
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import QueuePool
 
 from app.services.finance import reconciliation_scheduler as scheduler
 from app.services.finance.service import FinanceService

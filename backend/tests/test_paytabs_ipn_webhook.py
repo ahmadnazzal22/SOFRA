@@ -30,7 +30,8 @@ def _signed_body(payload: dict, secret: str = SERVER_KEY) -> tuple[bytes, str]:
     return raw, sig
 
 
-def _payload(*, cart_id: str, tran_ref: str = "TST123", amount: str = "10.000", currency: str = "JOD", status: str = "A", occurred_at: datetime | None = None) -> dict:
+def _payload(*, cart_id: str, tran_ref: str = "TST123", amount: str = "10.000", currency: str = "JOD",
+    status: str = "A", occurred_at: datetime | None = None) -> dict:
     return {
         "tran_ref": tran_ref,
         "cart_id": cart_id,

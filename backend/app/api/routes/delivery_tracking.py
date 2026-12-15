@@ -2,11 +2,16 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from pydantic import BaseModel as _BM
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db, require_delivery_tracking
+from app.models.delivery import OrderDelivery
 from app.models.identity import User
+from app.models.orders import Order
+from app.models.stores import StoreMembership
 from app.schemas.delivery_tracking import (
     CourierAssignmentRequest,
     CourierLocationRequest,
@@ -15,11 +20,6 @@ from app.schemas.delivery_tracking import (
 )
 from app.services import delivery_tracking as tracking
 from app.services import proof_storage as proof_store
-from app.models.orders import Order
-from app.models.delivery import OrderDelivery
-from sqlalchemy import select
-from fastapi import HTTPException, Response
-from app.models.stores import StoreMembership
 from app.services.rate_limit import (
     enforce_courier_list_limits,
     enforce_delivery_read_limits,
@@ -147,8 +147,6 @@ def get_order_delivery(
     enforce_delivery_read_limits(session, user.id)
     return tracking.get_delivery(session, user, order_id, history)
 
-
-from pydantic import BaseModel as _BM
 
 class _ProofUpload(_BM):
     proof_type: str = "photo"

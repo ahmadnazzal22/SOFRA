@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.services.ollama_assistant_adapter import OllamaModelAdapter
-from tests.test_http_auth import HttpAuthEnvironment, _auth, http_env  # noqa: F401
+from tests.test_http_auth import HttpAuthEnvironment, _auth
 
 MODEL = os.getenv("SOFRA_OLLAMA_MODEL", "").strip()
 pytestmark = pytest.mark.skipif(

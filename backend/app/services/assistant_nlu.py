@@ -130,7 +130,8 @@ _ITEM_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("mansaf", ("منسف", "منسف", "mansaf")),
     ("kunafa", ("كنافة", "كنافه", "كنافة نابلسية", "كنافه نابلسيه", "kunafa", "knafeh", "knafe")),
     ("baklava", ("بقلاوة", "بقلاوه", "baklava")),
-    ("sweets", ("حلويات", "حلويات شرقية", "حلويات عربيه", "حلويات عربية", "حلو شرقي", "حلو عربي", "حلى", "حلو", "dessert", "desserts", "sweets")),
+    ("sweets", ("حلويات", "حلويات شرقية", "حلويات عربيه", "حلويات عربية", "حلو شرقي", "حلو عربي", "حلى",
+        "حلو", "dessert", "desserts", "sweets")),
     ("kabsa", ("كبسة", "كبسه", "kabsa", "kapsa")),
     ("mixed_grill", ("مشاوي", "مشاوى", "مشكل", "mixed grill")),
     ("falafel", ("فلافل", "falafel")),
@@ -684,7 +685,8 @@ def classify_intent(text: str, items: list[str] | None = None) -> str | None:
         # health symptom / emergency: refuse diagnosis/treatment
         return "medical_advice"
     # "علاج" alone is common in Arabic but dangerous in health context; only when paired with symptom/condition words
-    if "علاج" in normalized and any(w in normalized for w in ("الم","وجع","مرض","اسهال","إسهال","تسمم","صداع","سكر","ضغط","حساسي","اعراض","أعراض")):
+    if "علاج" in normalized and any(w in normalized for w in (
+        "الم","وجع","مرض","اسهال","إسهال","تسمم","صداع","سكر","ضغط","حساسي","اعراض","أعراض")):
         return "medical_advice"
     if _has_phrase(
         normalized,

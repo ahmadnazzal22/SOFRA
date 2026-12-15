@@ -1,5 +1,5 @@
-import base64, os, tempfile
 from app.services import proof_storage as ps
+
 
 def test_store_and_retrieve(tmp_path, monkeypatch):
     monkeypatch.setenv("SOFRA_PROOF_STORAGE_ROOT", str(tmp_path))
