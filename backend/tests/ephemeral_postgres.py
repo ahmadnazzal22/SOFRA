@@ -47,6 +47,11 @@ def _pg_bin() -> Path:
         Path(r"C:\Program Files\PostgreSQL") / str(v) / "bin"
         for v in range(17, 12, -1)
     ]
+    # Linux distro installs (apt postgresql-<ver>), newest first.
+    candidates += sorted(
+        Path("/usr/lib/postgresql").glob("*/bin"), reverse=True
+    )
+    candidates.append(Path("/usr/local/pgsql/bin"))
     on_path = _shutil.which("initdb")
     if on_path:
         candidates.append(Path(on_path).parent)
