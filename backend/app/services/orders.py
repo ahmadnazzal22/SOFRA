@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import uuid
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from geoalchemy2.elements import WKTElement
 from sqlalchemy import cast, func, select, text
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app.core.config import get_expected_test_database_name
 from app.models.catalog import Branch, BranchItem, Brand, Category, Item, Menu
 from app.models.identity import User
 from app.models.orders import Order, OrderEvent, OrderItem
@@ -72,10 +74,24 @@ _IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _QUOTE_TTL = timedelta(minutes=10)
 
 
+_CANONICAL_TEST_DB_NAME = re.compile(r"^sofra_test(_[a-z0-9_]+)?$")
+_SAFE_DB_NAME = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
+_TEST_DB_UNAVAILABLE = "Test orders are available only in isolated sofra_test databases."
+
+
 def _is_isolated_test_db_name(db_name: object) -> bool:
-    # Accept only the canonical test DB or isolated task DBs named sofra_test_<safe>.
-    return isinstance(db_name, str) and (
-        db_name == "sofra_test" or bool(re.match(r"^sofra_test_[a-z0-9_]+$", db_name))
+    # Accept only the operator-configured isolated test database (env
+    # SOFRA_TEST_DATABASE_NAME, default sofra_test) plus, under the canonical
+    # default, ephemeral sofra_test_<suffix> databases used by test harnesses.
+    if not isinstance(db_name, str) or not db_name:
+        return False
+    expected = get_expected_test_database_name()
+    if not _SAFE_DB_NAME.match(expected):
+        return False
+    if db_name == expected:
+        return True
+    return expected == "sofra_test" and bool(
+        re.match(r"^sofra_test_[a-z0-9_]+$", db_name)
     )
 
 
@@ -84,7 +100,37 @@ def _require_test_database(session: Session) -> None:
     if not _is_isolated_test_db_name(db_name):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Test orders are available only in isolated sofra_test databases.",
+            detail=_TEST_DB_UNAVAILABLE,
+        )
+    if _CANONICAL_TEST_DB_NAME.match(str(db_name)):
+        return
+    # Env-configured non-canonical test database (e.g. Neon `neondb`): fail
+    # closed unless the session itself proves the expected Neon project and
+    # branch through its GUCs. The same database name on a different project
+    # or branch is never accepted.
+    expected_project = (os.getenv("SOFRA_TEST_NEON_PROJECT_ID") or "").strip()
+    expected_branch = (os.getenv("SOFRA_TEST_NEON_BRANCH_ID") or "").strip()
+    if not expected_project or not expected_branch:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=_TEST_DB_UNAVAILABLE,
+        )
+    try:
+        actual_project = session.scalar(
+            text("SELECT current_setting('neon.project_id', true)")
+        )
+        actual_branch = session.scalar(
+            text("SELECT current_setting('neon.branch_id', true)")
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=_TEST_DB_UNAVAILABLE,
+        ) from None
+    if actual_project != expected_project or actual_branch != expected_branch:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=_TEST_DB_UNAVAILABLE,
         )
 
 

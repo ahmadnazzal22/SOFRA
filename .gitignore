@@ -67,3 +67,4 @@ next-env.d.ts
 # local-only test material: E2E credentials, secrets, scratch
 .env.test.local
 .env.mfa.local
+.neon

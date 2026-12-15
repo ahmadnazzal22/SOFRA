@@ -24,9 +24,14 @@ Neon's 100 CU-hours/project (≈400 active hours at 0.25 CU — ample for
 test traffic; compute auto-suspends within minutes when idle).
 
 Critical connection detail: use Neon's **direct** (non-pooler)
-connection string for `DATABASE_URL`. The pooled endpoint breaks
-session-level advisory locks (finance scheduler) and some DDL during
-migrations.
+connection string for `DATABASE_URL` (the `DATABASE_URL_UNPOOLED`
+value). The pooled endpoint breaks session-level advisory locks
+(finance scheduler) and some DDL during migrations. Verified
+read-only against the target project (2026-12-15): both endpoints
+reachable, PostgreSQL 18.7, empty `neondb` (0 tables, no PostGIS
+extension yet — the migration chain creates it). Migrations and the
+app must both use the direct URL until a separate pooled runtime URL
+is deliberately introduced.
 
 ## Files prepared for this path
 

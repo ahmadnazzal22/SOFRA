@@ -20,6 +20,7 @@ from app.schemas.orders import OrderCreateRequest, OrderQuoteResponse
 from app.services import assistant_tools
 from app.services.orders import (
     _event_actor_type,
+    _is_isolated_test_db_name,
     _normalize_idempotency_key,
     _require_test_database,
 )
@@ -201,6 +202,89 @@ def test_order_database_guard_accepts_only_test_database(database) -> None:
         with pytest.raises(HTTPException) as error:
             _require_test_database(session)
         assert error.value.status_code == 503
+
+
+def _guard_session(database, project="", branch=""):
+    def scalar(statement):
+        sql = str(statement)
+        if "neon.project_id" in sql:
+            return project
+        if "neon.branch_id" in sql:
+            return branch
+        return database
+
+    return SimpleNamespace(scalar=scalar)
+
+
+@pytest.mark.parametrize(
+    ("database", "expected"),
+    [
+        ("sofra_test", True),
+        ("sofra_test_task73201", True),
+        ("neondb", False),
+        ("sofra_dev", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_isolated_test_db_name_defaults_to_canonical(monkeypatch, database, expected) -> None:
+    monkeypatch.delenv("SOFRA_TEST_DATABASE_NAME", raising=False)
+
+    assert _is_isolated_test_db_name(database) is expected
+
+
+def test_isolated_test_db_name_honours_configured_name(monkeypatch) -> None:
+    monkeypatch.setenv("SOFRA_TEST_DATABASE_NAME", "neondb")
+
+    assert _is_isolated_test_db_name("neondb") is True
+    assert _is_isolated_test_db_name("sofra_test") is False
+    assert _is_isolated_test_db_name("postgres") is False
+
+
+def test_isolated_test_db_name_rejects_invalid_configured_name(monkeypatch) -> None:
+    monkeypatch.setenv("SOFRA_TEST_DATABASE_NAME", "bad name!")
+
+    assert _is_isolated_test_db_name("bad name!") is False
+    assert _is_isolated_test_db_name("sofra_test") is False
+
+
+def test_order_database_guard_accepts_pinned_neon_test_database(monkeypatch) -> None:
+    monkeypatch.setenv("SOFRA_TEST_DATABASE_NAME", "neondb")
+    monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "proj-test")
+    monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-test")
+
+    _require_test_database(_guard_session("neondb", "proj-test", "br-test"))
+
+
+@pytest.mark.parametrize(
+    ("project_env", "branch_env", "actual_project", "actual_branch"),
+    [
+        (None, "br-test", "proj-test", "br-test"),
+        ("proj-test", None, "proj-test", "br-test"),
+        ("proj-other", "br-test", "proj-test", "br-test"),
+        ("proj-test", "br-other", "proj-test", "br-test"),
+        ("proj-test", "br-test", "", ""),
+        ("proj-test", "br-test", "proj-test", ""),
+    ],
+)
+def test_order_database_guard_fails_closed_without_exact_neon_pin(
+    monkeypatch, project_env, branch_env, actual_project, actual_branch
+) -> None:
+    monkeypatch.setenv("SOFRA_TEST_DATABASE_NAME", "neondb")
+    if project_env is None:
+        monkeypatch.delenv("SOFRA_TEST_NEON_PROJECT_ID", raising=False)
+    else:
+        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", project_env)
+    if branch_env is None:
+        monkeypatch.delenv("SOFRA_TEST_NEON_BRANCH_ID", raising=False)
+    else:
+        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", branch_env)
+
+    with pytest.raises(HTTPException) as error:
+        _require_test_database(
+            _guard_session("neondb", actual_project, actual_branch)
+        )
+    assert error.value.status_code == 503
 
 
 @pytest.mark.parametrize(

@@ -47,7 +47,8 @@ def main() -> int:
             version = c.execute(text("select version()")).scalar()
             check("connectivity", bool(version), str(version)[:60])
             dbname = c.execute(text("select current_database()")).scalar()
-            check("database_name", dbname == "sofra_test", f"db={dbname}")
+            expected_db = os.getenv("EXPECTED_DB_NAME", "sofra_test")
+            check("database_name", dbname == expected_db, f"db={dbname}")
             try:
                 c.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
                 c.commit()
@@ -55,12 +56,17 @@ def main() -> int:
                 print(f"NOTE postgis create skipped: {type(exc).__name__}", flush=True)
             try:
                 pv = c.execute(text("select extversion from pg_extension where extname='postgis'")).scalar()
-            except Exception:
+            except Exception:  # noqa: BLE001 - absence reported as check
                 pv = None
             check("postgis_extension", pv is not None, f"version={pv}")
+            schema = os.getenv("SOFRA_DB_SCHEMA", "public").strip()
+            if not (schema.isidentifier()):
+                schema = "public"
             try:
-                head_db = c.execute(text("select version_num from alembic_version")).scalar()
-            except Exception:
+                head_db = c.execute(
+                    text(f'SELECT version_num FROM "{schema}".alembic_version')
+                ).scalar()
+            except Exception:  # noqa: BLE001 - absence reported as check
                 head_db = None
             check("alembic_head", head_db == expected_head, f"db={head_db} expected={expected_head}")
     finally:

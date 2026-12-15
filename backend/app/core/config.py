@@ -67,9 +67,22 @@ def get_delivery_address_tolerance_m() -> int | None:
     return min(value, 100_000)
 
 
+def get_expected_test_database_name() -> str:
+    """Name of the isolated test database this deployment may use.
+
+    Configured by the operator via ``SOFRA_TEST_DATABASE_NAME`` (default
+    ``sofra_test``). Local/ephemeral test databases keep the canonical
+    ``sofra_test`` / ``sofra_test_<suffix>`` names; a hosted test database
+    whose name differs (e.g. Neon ``neondb``) is accepted by the orders
+    guard only together with the project/branch pinning enforced in
+    ``app.services.orders``.
+    """
+    return (os.getenv("SOFRA_TEST_DATABASE_NAME") or "sofra_test").strip()
+
+
 def get_test_database_url() -> URL:
     url = _database_url_from_environment("TEST_DATABASE_URL")
-    expected_name = os.getenv("SOFRA_TEST_DATABASE_NAME", "sofra_test")
+    expected_name = get_expected_test_database_name()
     if url.database != expected_name:
         raise RuntimeError(
             f"TEST_DATABASE_URL must target '{expected_name}'; refusing to run tests."

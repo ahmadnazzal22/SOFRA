@@ -14,6 +14,19 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false
+      # Same Neon DIRECT (non-pooled) URL as DATABASE_URL: SOFRA_ENVIRONMENT
+      # =test routes sessions to TEST_DATABASE_URL (app/db/session.py).
+      - key: TEST_DATABASE_URL
+        sync: false
+      - key: SOFRA_TEST_DATABASE_NAME
+        value: neondb
+      # Test-orders guard pins (identifiers, not secrets): with a
+      # non-canonical test DB name the guard fails closed unless the
+      # session's neon.project_id / neon.branch_id GUCs match these.
+      - key: SOFRA_TEST_NEON_PROJECT_ID
+        value: hidden-lab-39733896
+      - key: SOFRA_TEST_NEON_BRANCH_ID
+        value: br-late-lab-bd3c4rmo
       - key: AUTH_JWT_SIGNING_SECRET
         sync: false
       - key: AUTH_OTP_HMAC_SECRET
