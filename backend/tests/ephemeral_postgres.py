@@ -138,7 +138,12 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
             f"{BIN}; install PostgreSQL or set SOFRA_PG_BIN to its bin directory."
         )
 
-    workdir = Path(tempfile.mkdtemp(prefix="sofra-full-suite-pg-"))
+    # Not %TEMP%: on GitHub windows runners initdb cannot create the data
+    # directory under the short-path temp folder (Permission denied), while
+    # the workspace filesystem behaves like a normal local temp dir.
+    workdir = Path(
+        tempfile.mkdtemp(prefix="sofra-full-suite-pg-", dir=str(BACKEND_ROOT.parent))
+    )
     data = workdir / "data"
     log = workdir / "postgres.log"
     port = _free_port()
