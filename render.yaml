@@ -1,0 +1,56 @@
+# Render Blueprint — SOFRA backend (free web service, Docker).
+# Apply from the Render dashboard (New > Blueprint) after creating the
+# Neon PostgreSQL database described in docs/FREE_TIER_DEPLOYMENT.md.
+# Secrets are prompted via sync:false and must be set in the dashboard —
+# never commit real values here.
+services:
+  - type: web
+    name: sofra-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_JWT_SIGNING_SECRET
+        sync: false
+      - key: AUTH_OTP_HMAC_SECRET
+        sync: false
+      - key: AUTH_MFA_ENCRYPTION_KEY
+        sync: false
+      - key: SOFRA_CORS_ORIGINS
+        value: https://ahmadnazzal22.github.io
+      - key: SOFRA_ENVIRONMENT
+        value: test
+      - key: SOFRA_ENABLE_TEST_CATALOG
+        value: "1"
+      - key: SOFRA_DELIVERY_TRACKING
+        value: test
+      - key: PAYTABS_ENABLED
+        value: "false"
+      - key: AUTH_WAHA_ENABLED
+        value: "false"
+      - key: AUTH_SMS_ENABLED
+        value: "false"
+      - key: FCM_ENABLED
+        value: "false"
+      - key: SOFRA_ASSISTANT_PROVIDER
+        value: deterministic
+  # Original Next.js frontend (customer/admin/restaurant + BFF). Its
+  # server-side BFF calls the backend service over the public URL below,
+  # which the owner fills in after the backend service is created
+  # (free web services cannot receive private-network traffic).
+  - type: web
+    name: sofra-frontend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/frontend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: SOFRA_BACKEND_URL
+        sync: false
+      - key: NODE_ENV
+        value: production

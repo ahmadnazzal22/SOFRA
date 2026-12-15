@@ -23,7 +23,9 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 
 COPY app ./app
-RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin sofra
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin sofra \
+    && mkdir -p /app/data/proofs \
+    && chown -R sofra:sofra /app/data
 
 COPY --chown=sofra:sofra alembic.ini ./
 COPY --chown=sofra:sofra migrations ./migrations

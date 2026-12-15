@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy import text
 
@@ -104,6 +105,27 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+
+def _cors_origins() -> list[str]:
+    """Exact browser origins allowed cross-origin (comma-separated env).
+
+    Empty by default: the browser normally talks only to the same-origin
+    Next.js BFF, so no CORS headers are emitted. Wildcards are ignored.
+    """
+    raw = os.getenv("SOFRA_CORS_ORIGINS", "")
+    return [o.strip() for o in raw.split(",") if o.strip() and o.strip() != "*"]
+
+
+_cors_origins_list = _cors_origins()
+if _cors_origins_list:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors_origins_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 
 @app.middleware("http")
