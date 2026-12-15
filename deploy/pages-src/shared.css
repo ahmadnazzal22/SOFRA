@@ -1,0 +1,110 @@
+/* SOFRA Pages interfaces — shared Night Kitchen design tokens. */
+:root {
+  --bg: #111318;
+  --panel: #1a1e26;
+  --panel-2: #151922;
+  --line: #2a2f3a;
+  --gold: #d6a85f;
+  --green: #174c3c;
+  --green-bright: #7ed9b5;
+  --text: #f3ede0;
+  --muted: #b9bdc7;
+  --danger: #e08a8a;
+  --radius: 16px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+a { color: var(--gold); }
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 20px;
+  background: rgba(17, 19, 24, .92);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+.brand { display: flex; align-items: baseline; gap: 10px; font-weight: 800; font-size: 20px; }
+.brand .mark { color: var(--gold); }
+.brand .sub { font-size: 12px; color: var(--muted); font-weight: 500; }
+.topbar .spacer { flex: 1; }
+.lang-toggle {
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 7px 16px; cursor: pointer; font-size: 14px;
+}
+.lang-toggle:hover { border-color: var(--gold); }
+.layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 57px); }
+.sidenav {
+  border-inline-end: 1px solid var(--line);
+  background: var(--panel-2);
+  padding: 18px 14px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.sidenav a {
+  color: var(--muted); text-decoration: none;
+  padding: 10px 14px; border-radius: 12px; font-size: 15px;
+  display: block;
+}
+.sidenav a:hover { background: var(--panel); color: var(--text); }
+.sidenav a.active { background: var(--green); color: #eafff3; font-weight: 600; }
+.sidenav .foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 10px 14px; line-height: 1.6; }
+main { padding: 26px 28px 60px; max-width: 1080px; width: 100%; margin: 0 auto; }
+h1 { font-size: 28px; margin: 0 0 6px; }
+h2 { font-size: 20px; margin: 26px 0 12px; }
+.lead { color: var(--muted); line-height: 1.7; max-width: 720px; margin: 0 0 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 18px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 18px;
+}
+.card .label { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+.card .value { font-size: 26px; font-weight: 700; }
+.card .hint { color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.6; }
+.notice {
+  border: 1px solid var(--line); background: var(--panel-2);
+  border-radius: var(--radius); padding: 16px 18px; line-height: 1.7; color: var(--muted);
+}
+.notice strong { color: var(--gold); }
+.notice.error { border-color: #5a3535; color: var(--danger); }
+.notice.error strong { color: var(--danger); }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: start; }
+th { color: var(--muted); font-weight: 600; }
+.empty { color: var(--muted); padding: 22px 4px; text-align: center; }
+form .row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; max-width: 420px; }
+label { font-size: 14px; color: var(--muted); }
+input, select, textarea {
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+  border-radius: 12px; padding: 11px 14px; font-size: 15px; font-family: inherit; width: 100%;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+input:disabled, select:disabled, textarea:disabled, button:disabled { opacity: .45; cursor: not-allowed; }
+.btn {
+  display: inline-block; background: var(--gold); color: #111318; font-weight: 700;
+  border: 0; border-radius: 12px; padding: 11px 22px; font-size: 15px; cursor: pointer;
+  text-decoration: none; font-family: inherit;
+}
+.btn.secondary { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+.btn.green { background: var(--green); color: #eafff3; }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.badge { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }
+.badge.off { color: var(--danger); border-color: #5a3535; }
+.hidden { display: none !important; }
+section.view { display: none; }
+section.view.active { display: block; }
+.field-error { color: var(--danger); font-size: 14px; min-height: 20px; }
+.chat-box { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-2); padding: 16px; min-height: 120px; }
+.chat-box .msg { line-height: 1.7; }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { flex-direction: row; flex-wrap: wrap; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .sidenav .foot { display: none; }
+  main { padding: 20px 16px 48px; }
+  h1 { font-size: 23px; }
+}

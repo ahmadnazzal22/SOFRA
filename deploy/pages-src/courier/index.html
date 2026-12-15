@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOFRA — Courier</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">SOFRA</span><span class="sub" data-i18n="courierSub"></span></div>
+  <div class="spacer"></div>
+  <button id="lang-toggle" class="lang-toggle" type="button">English</button>
+</header>
+<div class="layout">
+  <nav class="sidenav" id="sidenav">
+    <a href="#overview" data-view="overview" class="active">🏠 <span data-i18n="navOverview"></span></a>
+    <a href="#assigned" data-view="assigned">🛵 <span data-i18n="navAssigned"></span></a>
+    <a href="#delivery" data-view="delivery">📍 <span data-i18n="navDelivery"></span></a>
+    <div class="foot" data-i18n="footNote"></div>
+  </nav>
+  <main>
+    <section class="view active" id="view-overview">
+      <h1 data-i18n="ovTitle"></h1>
+      <p class="lead" data-i18n="ovLead"></p>
+      <form id="signin-form">
+        <div class="row">
+          <label for="phone" data-i18n="phone"></label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel" required>
+        </div>
+        <div class="row">
+          <label for="password" data-i18n="password"></label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn" type="submit" data-i18n="signIn"></button>
+        <div id="signin-msg" class="field-error hidden" role="alert"></div>
+      </form>
+      <div class="grid">
+        <div class="card"><div class="label" data-i18n="mOffers"></div><div class="value">—</div></div>
+        <div class="card"><div class="label" data-i18n="mActive"></div><div class="value">—</div></div>
+        <div class="card"><div class="label" data-i18n="mDelivered"></div><div class="value">—</div></div>
+      </div>
+      <div id="overview-msg" class="notice hidden" style="margin-top:16px"></div>
+      <h2 data-i18n="locTitle"></h2>
+      <p class="lead" data-i18n="locLead"></p>
+      <div class="btn-row">
+        <button class="btn green" id="loc-btn" type="button" data-i18n="getLocation"></button>
+      </div>
+      <div id="loc-msg" class="notice hidden" style="margin-top:12px"></div>
+      <p id="loc-result" style="color:var(--muted);line-height:1.7"></p>
+    </section>
+
+    <section class="view" id="view-assigned">
+      <h1 data-i18n="navAssigned"></h1>
+      <p class="lead" data-i18n="assignedLead"></p>
+      <div id="assigned-msg" class="notice hidden"></div>
+      <div id="assigned-list"></div>
+      <div class="btn-row"><button class="btn secondary" id="assigned-retry" type="button" data-i18n="retry"></button></div>
+    </section>
+
+    <section class="view" id="view-delivery">
+      <h1 data-i18n="navDelivery"></h1>
+      <p class="lead" data-i18n="deliveryLead"></p>
+      <div class="card" style="max-width:560px">
+        <div class="label" data-i18n="deliveryState"></div>
+        <div class="value" id="delivery-state">—</div>
+        <div class="hint" data-i18n="deliveryHint"></div>
+        <div class="btn-row">
+          <button class="btn green" id="btn-picked" type="button" disabled data-i18n="pickedBtn"></button>
+          <button class="btn" id="btn-delivered" type="button" disabled data-i18n="deliveredBtn"></button>
+          <button class="btn secondary" id="btn-failed" type="button" disabled data-i18n="failedBtn"></button>
+        </div>
+        <div id="delivery-msg" class="field-error hidden" role="alert" style="margin-top:10px"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../shared.js"></script>
+<script>
+(function () {
+  var S = window.SofraPages;
+  var EXTRA = {
+    ar: {
+      courierSub: "المندوب", navOverview: "نظرة عامة", navAssigned: "مهامي المسندة", navDelivery: "تفاصيل التوصيل",
+      footNote: "التوصيل الحقيقي يتم عند ربط الخادم بحساب مندوب. زر الموقع أعلاه حقيقي من متصفحك حتى بدون خادم.",
+      ovTitle: "بوابة المندوب", ovLead: "عروضك ومهامك وموقعك من مكان واحد. سجّل دخول بحساب مندوب لعرض البيانات الحقيقية.",
+      mOffers: "عروض معلقة", mActive: "مهام نشطة", mDelivered: "سلّمت اليوم",
+      locTitle: "موقعي الحالي", locLead: "يطلب المتصفح إذن الموقع ويعرض إحداثيات حقيقية من جهازك — هذه الميزة تعمل حتى بدون خادم.",
+      assignedLead: "الطلبات المسندة إليك وحالتها من الخادم مباشرة — لا تُعرض مهام مختلقة هنا.",
+      deliveryLead: "تحديثات الحالة تُكتب على الخادم مباشرة عند الربط. الأزرار معطلة حتى توجد مهمة حقيقية مسندة.",
+      deliveryState: "حالة المهمة", deliveryHint: "تظهر هنا الحالة الحقيقية للمهمة المختارة عند ربط الخادم.", pickedBtn: "تأكيد الاستلام", deliveredBtn: "تم التسليم", failedBtn: "تعذّر التسليم",
+    },
+    en: {
+      courierSub: "Courier", navOverview: "Overview", navAssigned: "My assignments", navDelivery: "Delivery details",
+      footNote: "Real delivery happens with a courier account on a connected server. The location button above is real, from your browser, even without a server.",
+      ovTitle: "Courier portal", ovLead: "Your offers, trips, and location in one place. Sign in with a courier account to see real data.",
+      mOffers: "Pending offers", mActive: "Active trips", mDelivered: "Delivered today",
+      locTitle: "My current location", locLead: "The browser asks for location permission and shows real coordinates from your device — this works even without a server.",
+      assignedLead: "Deliveries assigned to you with live statuses — no fabricated trips are shown here.",
+      deliveryLead: "Status updates write straight to the server once connected. Buttons stay disabled until a real assigned trip exists.",
+      deliveryState: "Trip status", deliveryHint: "The selected trip's real status appears here once a server is connected.", pickedBtn: "Confirm pickup", deliveredBtn: "Delivered", failedBtn: "Delivery failed",
+    },
+  };
+  function t(k) { return (EXTRA[S.getLang()] && EXTRA[S.getLang()][k]) || S.t(k); }
+  function applyExtra() {
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var k = el.getAttribute("data-i18n");
+      if (EXTRA[S.getLang()] && EXTRA[S.getLang()][k]) el.textContent = EXTRA[S.getLang()][k];
+    });
+  }
+  document.addEventListener("sofra-lang-change", applyExtra);
+  applyExtra();
+
+  function show(view) {
+    document.querySelectorAll("section.view").forEach(function (s) { s.classList.toggle("active", s.id === "view-" + view); });
+    document.querySelectorAll("#sidenav a[data-view]").forEach(function (a) { a.classList.toggle("active", a.getAttribute("data-view") === view); });
+  }
+  document.querySelectorAll("#sidenav a[data-view]").forEach(function (a) {
+    a.addEventListener("click", function () { show(a.getAttribute("data-view")); });
+  });
+  var start = (location.hash || "#overview").slice(1);
+  if (document.getElementById("view-" + start)) show(start);
+
+  async function loadAssigned() {
+    var msg = document.getElementById("assigned-msg");
+    var box = document.getElementById("assigned-list");
+    try {
+      var deliveries = await S.apiFetch("/courier/deliveries");
+      msg.classList.add("hidden");
+      var rows = Array.isArray(deliveries) ? deliveries : [];
+      if (rows.length === 0) { box.innerHTML = '<p class="empty">' + t("noDataYet") + "</p>"; return; }
+      var body = rows.map(function () { return "<tr><td></td><td></td><td></td></tr>"; }).join("");
+      box.innerHTML = "<table><thead><tr><th>#</th><th>Status</th><th>Total</th></tr></thead><tbody>" + body + "</tbody></table>";
+      var trs = box.querySelectorAll("tbody tr");
+      rows.forEach(function (r, i) {
+        var tds = trs[i].querySelectorAll("td");
+        tds[0].textContent = String(r.order_id || r.id || "").slice(0, 8);
+        tds[1].textContent = String(r.state || r.status || "");
+        tds[2].textContent = String(r.total != null ? r.total : "");
+      });
+      // Enable status controls only with a real assigned trip.
+      var first = rows[0];
+      ["btn-picked", "btn-delivered", "btn-failed"].forEach(function (id) { document.getElementById(id).disabled = false; });
+      document.getElementById("delivery-state").textContent = String(first.state || first.status || "");
+      document.getElementById("delivery-state").dataset.orderId = String(first.order_id || first.id || "");
+    } catch (e) {
+      S.showBackendError(msg, e);
+      box.innerHTML = '<p class="empty">' + t("noDataYet") + "</p>";
+    }
+  }
+  async function loadOverview() {
+    var msg = document.getElementById("overview-msg");
+    try {
+      await S.apiFetch("/auth/me");
+      msg.classList.add("hidden");
+    } catch (e) { S.showBackendError(msg, e); }
+  }
+  document.getElementById("assigned-retry").addEventListener("click", loadAssigned);
+
+  document.getElementById("loc-btn").addEventListener("click", function () {
+    var msg = document.getElementById("loc-msg");
+    var out = document.getElementById("loc-result");
+    if (!navigator.geolocation) { msg.classList.remove("hidden"); msg.textContent = t("locationOff"); return; }
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      msg.classList.add("hidden");
+      out.textContent = pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6) +
+        " (±" + Math.round(pos.coords.accuracy) + "m) — " + t("locationOn");
+    }, function () {
+      msg.classList.remove("hidden"); msg.textContent = t("locationOff"); out.textContent = "";
+    }, { enableHighAccuracy: true, timeout: 15000 });
+  });
+
+  async function updateStatus(status) {
+    var msg = document.getElementById("delivery-msg");
+    var orderId = document.getElementById("delivery-state").dataset.orderId;
+    if (!orderId) return;
+    try {
+      await S.apiFetch("/courier/orders/" + encodeURIComponent(orderId) + "/status", {
+        method: "PATCH",
+        body: JSON.stringify({ status: status }),
+      });
+      msg.classList.add("hidden");
+      loadAssigned();
+    } catch (e) { S.showBackendError(msg, e); }
+  }
+  document.getElementById("btn-picked").addEventListener("click", function () { updateStatus("picked_up"); });
+  document.getElementById("btn-delivered").addEventListener("click", function () { updateStatus("delivered"); });
+  document.getElementById("btn-failed").addEventListener("click", function () { updateStatus("delivery_failed"); });
+
+  S.wireSignIn("signin-form", "signin-msg", function () { loadOverview(); loadAssigned(); }, "/auth/login", function (fd) {
+    return { phone: fd.get("phone"), password: fd.get("password") };
+  });
+
+  loadOverview(); loadAssigned();
+})();
+</script>
+</body>
+</html>

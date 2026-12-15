@@ -37,22 +37,28 @@
       <a class="btn" href="app/">Open mobile app</a>
     </section>
     <section class="card">
-      <span class="badge server">Server-hosted</span>
-      <h2>Customer web platform</h2>
-      <p>The primary customer chat storefront runs on the Next.js server with its BFF and the FastAPI backend (signed-in sessions, cart, orders, loyalty); it cannot run as a static GitHub Pages site. Deployment configuration is in the production runbook.</p>
-      <a class="btn disabled" aria-disabled="true">Server hosting required</a>
+      <span class="badge live">Live here</span>
+      <h2>Customer web interface</h2>
+      <p>Static customer portal: sign-in, conversation ordering, order history, loyalty, and profile. Live data flows when a SOFRA server is connected; until then it shows honest unavailable states — never fabricated data.</p>
+      <a class="btn" href="customer/">Open customer interface</a>
     </section>
     <section class="card">
-      <span class="badge server">Server-hosted</span>
-      <h2>Admin console</h2>
-      <p>Operator and finance console with mandatory MFA, served by the same Next.js/FastAPI stack. Static hosting would break authentication and API access, so it is deployed with the server stack.</p>
-      <a class="btn disabled" aria-disabled="true">Server hosting required</a>
+      <span class="badge live">Live here</span>
+      <h2>Admin management interface</h2>
+      <p>Dashboard, users, orders, restaurants, catalog, couriers, and monitoring views. Operator actions require the connected server and an MFA-enrolled admin account.</p>
+      <a class="btn" href="admin/">Open admin interface</a>
     </section>
     <section class="card">
-      <span class="badge server">Server-hosted</span>
-      <h2>Restaurant portal</h2>
-      <p>Restaurant operations live in the admin console and the customer conversation (catalog, orders, delivery); there is no separate static portal to publish.</p>
-      <a class="btn disabled" aria-disabled="true">Server hosting required</a>
+      <span class="badge live">Live here</span>
+      <h2>Restaurant management interface</h2>
+      <p>Dedicated restaurant portal: overview, incoming orders, menu management, availability, and restaurant profile — live when a branch-staff session is connected to the server.</p>
+      <a class="btn" href="restaurant/">Open restaurant interface</a>
+    </section>
+    <section class="card">
+      <span class="badge live">Live here</span>
+      <h2>Courier web interface</h2>
+      <p>Dedicated courier portal: overview, assigned orders, delivery details, status updates, and real browser geolocation. Live trip operations require a connected server and courier account.</p>
+      <a class="btn" href="courier/">Open courier interface</a>
     </section>
   </div>
   <footer>

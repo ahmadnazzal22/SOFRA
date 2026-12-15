@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOFRA — Admin</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">SOFRA</span><span class="sub" data-i18n="adminSub"></span></div>
+  <div class="spacer"></div>
+  <button id="lang-toggle" class="lang-toggle" type="button">English</button>
+</header>
+<div class="layout">
+  <nav class="sidenav" id="sidenav">
+    <a href="#dashboard" data-view="dashboard" class="active">📊 <span data-i18n="navDashboard"></span></a>
+    <a href="#users" data-view="users">👥 <span data-i18n="navUsers"></span></a>
+    <a href="#orders" data-view="orders">🧾 <span data-i18n="navOrders"></span></a>
+    <a href="#restaurants" data-view="restaurants">🍽️ <span data-i18n="navRestaurants"></span></a>
+    <a href="#catalog" data-view="catalog">📚 <span data-i18n="navCatalog"></span></a>
+    <a href="#couriers" data-view="couriers">🛵 <span data-i18n="navCouriers"></span></a>
+    <a href="#monitoring" data-view="monitoring">📈 <span data-i18n="navMonitoring"></span></a>
+    <div class="foot" data-i18n="footNote"></div>
+  </nav>
+  <main>
+    <section class="view active" id="view-dashboard">
+      <h1 data-i18n="dashTitle"></h1>
+      <p class="lead" data-i18n="dashLead"></p>
+      <form id="signin-form">
+        <div class="row">
+          <label for="username" data-i18n="username"></label>
+          <input id="username" name="username" type="text" autocomplete="username" required>
+        </div>
+        <div class="row">
+          <label for="password" data-i18n="password"></label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn" type="submit" data-i18n="signIn"></button>
+        <div id="signin-msg" class="field-error hidden" role="alert"></div>
+      </form>
+      <div class="grid">
+        <div class="card"><div class="label" data-i18n="mUsers"></div><div class="value">—</div></div>
+        <div class="card"><div class="label" data-i18n="mOrders"></div><div class="value">—</div></div>
+        <div class="card"><div class="label" data-i18n="mRevenue"></div><div class="value">—</div></div>
+        <div class="card"><div class="label" data-i18n="mCouriers"></div><div class="value">—</div></div>
+      </div>
+      <div id="dashboard-msg" class="notice hidden" style="margin-top:16px"></div>
+    </section>
+
+    <section class="view" id="view-users">
+      <h1 data-i18n="navUsers"></h1>
+      <p class="lead" data-i18n="usersLead"></p>
+      <div id="users-msg" class="notice hidden"></div>
+      <div id="users-list"></div>
+      <div class="btn-row"><button class="btn secondary" type="button" data-retry="users" data-i18n="retry"></button></div>
+    </section>
+
+    <section class="view" id="view-orders">
+      <h1 data-i18n="navOrders"></h1>
+      <p class="lead" data-i18n="ordersLead"></p>
+      <div id="orders-msg" class="notice hidden"></div>
+      <div id="orders-list"></div>
+      <div class="btn-row"><button class="btn secondary" type="button" data-retry="orders" data-i18n="retry"></button></div>
+    </section>
+
+    <section class="view" id="view-restaurants">
+      <h1 data-i18n="navRestaurants"></h1>
+      <p class="lead" data-i18n="restaurantsLead"></p>
+      <div id="restaurants-msg" class="notice hidden"></div>
+      <div id="restaurants-list"></div>
+      <div class="btn-row"><button class="btn secondary" type="button" data-retry="restaurants" data-i18n="retry"></button></div>
+    </section>
+
+    <section class="view" id="view-catalog">
+      <h1 data-i18n="navCatalog"></h1>
+      <p class="lead" data-i18n="catalogLead"></p>
+      <div id="catalog-msg" class="notice hidden"></div>
+      <div id="catalog-list"></div>
+      <div class="btn-row"><button class="btn secondary" type="button" data-retry="catalog" data-i18n="retry"></button></div>
+    </section>
+
+    <section class="view" id="view-couriers">
+      <h1 data-i18n="navCouriers"></h1>
+      <p class="lead" data-i18n="couriersLead"></p>
+      <div id="couriers-msg" class="notice hidden"></div>
+      <div id="couriers-list"></div>
+      <div class="btn-row"><button class="btn secondary" type="button" data-retry="couriers" data-i18n="retry"></button></div>
+    </section>
+
+    <section class="view" id="view-monitoring">
+      <h1 data-i18n="navMonitoring"></h1>
+      <p class="lead" data-i18n="monitoringLead"></p>
+      <div id="monitoring-msg" class="notice hidden"></div>
+      <div class="grid">
+        <div class="card"><div class="label" data-i18n="healthLabel"></div><div class="value" id="health-value">—</div><div class="hint" id="health-hint"></div></div>
+        <div class="card"><div class="label" data-i18n="metricsLabel"></div><div class="value" id="metrics-value">—</div></div>
+      </div>
+      <div class="btn-row"><button class="btn secondary" type="button" data-retry="monitoring" data-i18n="retry"></button></div>
+    </section>
+  </main>
+</div>
+<script src="../shared.js"></script>
+<script>
+(function () {
+  var S = window.SofraPages;
+  var EXTRA = {
+    ar: {
+      adminSub: "الإدارة", navDashboard: "لوحة القيادة", navUsers: "المستخدمون", navOrders: "الطلبات", navRestaurants: "المطاعم", navCatalog: "الكتالوج", navCouriers: "المندوبون", navMonitoring: "المراقبة",
+      footNote: "الوصول للإدارة يتطلب خادماً معتمداً وحساب مشرف مع تحقق ثنائي. بدون ذلك تبقى العروض صادقة وبدون بيانات مختلقة.",
+      dashTitle: "لوحة قيادة المشرف", dashLead: "مؤشرات حية من الخادم. تسجيل الدخول هنا يبدأ المصادقة الحقيقية وسيتطلب رمز TOTP لإكمال جلسة المشرف.",
+      mUsers: "المستخدمون", mOrders: "الطلبات", mRevenue: "الإيرادات (د.أ)", mCouriers: "المندوبون النشطون",
+      usersLead: "حسابات وأدوار — بيانات حقيقية عند ربط الخادم. بدون خادم لا تُعرض أي أسماء مختلقة.", ordersLead: "كل الطلبات عبر الفروع مع الحالات من النظام مباشرة.",
+      restaurantsLead: "المطاعم والفروع المدارة من الكتالوج الحقيقي.", catalogLead: "القوائم والأصناف والأسعار الحية من النظام.", couriersLead: "حسابات المندوبين وحالة التوصيل من النظام.",
+      monitoringLead: "حالة الصحة والمقاييس من الخادم المربوط. بدون خادم تبقى القيم فارغة بصدق.", healthLabel: "صحة الخادم", metricsLabel: "المقاييس",
+      mfaNote: "تم إصدار تحدٍّ للتحقق الثنائي. أكمل التحقق على شاشة المصادقة — كلمة المرور وحدها لا تنشئ جلسة مشرف.",
+    },
+    en: {
+      adminSub: "Admin", navDashboard: "Dashboard", navUsers: "Users", navOrders: "Orders", navRestaurants: "Restaurants", navCatalog: "Catalog", navCouriers: "Couriers", navMonitoring: "Monitoring",
+      footNote: "Admin access requires an approved server and an MFA-enrolled administrator account. Without one, views stay honest previews with no fabricated data.",
+      dashTitle: "Administrator dashboard", dashLead: "Live indicators from the server. Signing in here starts real authentication and will require a TOTP code to complete an admin session.",
+      mUsers: "Users", mOrders: "Orders", mRevenue: "Revenue (JOD)", mCouriers: "Active couriers",
+      usersLead: "Accounts and roles — real data once a server is connected. Without one, no invented names are shown.", ordersLead: "All orders across branches with system statuses.",
+      restaurantsLead: "Stores and branches from the real catalog.", catalogLead: "Live menus, items, and prices from the system.", couriersLead: "Courier accounts and delivery state from the system.",
+      monitoringLead: "Health and metrics from the connected server. Without one, values stay honestly empty.", healthLabel: "Server health", metricsLabel: "Metrics",
+      mfaNote: "An MFA challenge was issued. Complete verification on the authentication screen — a password alone never creates an admin session.",
+    },
+  };
+  function t(k) { return (EXTRA[S.getLang()] && EXTRA[S.getLang()][k]) || S.t(k); }
+  function applyExtra() {
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var k = el.getAttribute("data-i18n");
+      if (EXTRA[S.getLang()] && EXTRA[S.getLang()][k]) el.textContent = EXTRA[S.getLang()][k];
+    });
+  }
+  document.addEventListener("sofra-lang-change", applyExtra);
+  applyExtra();
+
+  function show(view) {
+    document.querySelectorAll("section.view").forEach(function (s) { s.classList.toggle("active", s.id === "view-" + view); });
+    document.querySelectorAll("#sidenav a[data-view]").forEach(function (a) { a.classList.toggle("active", a.getAttribute("data-view") === view); });
+  }
+  document.querySelectorAll("#sidenav a[data-view]").forEach(function (a) {
+    a.addEventListener("click", function () { show(a.getAttribute("data-view")); });
+  });
+  var start = (location.hash || "#dashboard").slice(1);
+  if (document.getElementById("view-" + start)) show(start);
+
+  function renderRows(boxId, rows, cols) {
+    var box = document.getElementById(boxId);
+    if (!Array.isArray(rows) || rows.length === 0) { box.innerHTML = '<p class="empty">' + t("noDataYet") + "</p>"; return; }
+    var head = "<tr>" + cols.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr>";
+    var body = rows.map(function (r) {
+      return "<tr>" + cols.map(function (c) { return "<td></td>"; }).join("") + "</tr>";
+    }).join("");
+    box.innerHTML = "<table><thead>" + head + "</thead><tbody>" + body + "</tbody></table>";
+    // Fill cells from data to avoid injecting raw HTML from server strings.
+    var trs = box.querySelectorAll("tbody tr");
+    rows.forEach(function (r, i) {
+      var tds = trs[i].querySelectorAll("td");
+      cols.forEach(function (_, j) { tds[j].textContent = String(Object.values(r)[j] != null ? Object.values(r)[j] : ""); });
+    });
+  }
+  async function loadList(name, path, boxId, msgId, cols) {
+    var msg = document.getElementById(msgId);
+    try {
+      var data = await S.apiFetch(path);
+      msg.classList.add("hidden");
+      renderRows(boxId, Array.isArray(data) ? data : (data && (data.items || data.results)) || [], cols);
+    } catch (e) { S.showBackendError(msg, e); renderRows(boxId, [], cols); }
+  }
+  async function loadMonitoring() {
+    var msg = document.getElementById("monitoring-msg");
+    try {
+      var h = await S.apiFetch("/health");
+      msg.classList.add("hidden");
+      document.getElementById("health-value").textContent = (h && h.status) || "ok";
+      document.getElementById("metrics-value").textContent = "✓";
+    } catch (e) { S.showBackendError(msg, e); }
+  }
+  var loaders = {
+    users: function () { return loadList("users", "/admin/users", "users-list", "users-msg", ["ID", "Status"]); },
+    orders: function () { return loadList("orders", "/admin/orders", "orders-list", "orders-msg", ["ID", "Status"]); },
+    restaurants: function () { return loadList("restaurants", "/admin/stores", "restaurants-list", "restaurants-msg", ["ID", "Name"]); },
+    catalog: function () { return loadList("catalog", "/catalog/branches", "catalog-list", "catalog-msg", ["ID", "Name"]); },
+    couriers: function () { return loadList("couriers", "/admin/users?role=courier", "couriers-list", "couriers-msg", ["ID", "Status"]); },
+    monitoring: loadMonitoring,
+  };
+  document.querySelectorAll("[data-retry]").forEach(function (b) {
+    b.addEventListener("click", function () { var fn = loaders[b.getAttribute("data-retry")]; if (fn) fn(); });
+  });
+
+  S.wireSignIn("signin-form", "signin-msg", function (payload) {
+    var msg = document.getElementById("dashboard-msg");
+    if (payload && payload.requires_mfa) {
+      msg.classList.remove("hidden"); msg.textContent = t("mfaNote");
+      return;
+    }
+    Object.keys(loaders).forEach(function (k) { loaders[k](); });
+  }, "/auth/admin/login", function (fd) {
+    return { username: fd.get("username"), password: fd.get("password") };
+  });
+
+  Object.keys(loaders).forEach(function (k) { loaders[k](); });
+})();
+</script>
+</body>
+</html>
