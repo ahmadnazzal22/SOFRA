@@ -10,7 +10,9 @@ const s = cssNamespace("wm-");
  */
 export function Wordmark({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className={s.wordmark}>
+    // Prefetching "/" from a chat page mounts a hidden twin of the whole
+    // conversation tree (duplicate element ids), so navigate on click only.
+    <Link href={href} prefetch={false} className={s.wordmark}>
       <span className={s.name}>سُفرة</span>
       <span className={s.rule} aria-hidden="true" />
       <span className={s.latin}>SOFRA</span>

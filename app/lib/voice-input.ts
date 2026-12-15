@@ -67,7 +67,13 @@ export function useVoiceInput(
   // broke hydration for the /chat page (React regenerated the tree).
   const [supported, setSupported] = useState(false);
   useEffect(() => {
-    setSupported(recognitionConstructor() !== null);
+    // Defer to the next frame so the capability flip is not a synchronous
+    // setState inside the effect (react-hooks/set-state-in-effect). The first
+    // client render still matches the server render.
+    const frame = requestAnimationFrame(() => {
+      setSupported(recognitionConstructor() !== null);
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");

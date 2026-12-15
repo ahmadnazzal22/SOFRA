@@ -9,7 +9,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
-from app.api.routes.catalog import _search_terms
+from app.api.routes.catalog import _search_terms  # noqa: F401  (used via reimport in catalog routes, not directly here)
 from app.main import app
 from app.models.catalog import (
     Branch,

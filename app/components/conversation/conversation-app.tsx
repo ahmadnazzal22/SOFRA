@@ -39,7 +39,7 @@ import {
   QuoteCard,
 } from "./cards";
 import { BotStage, type StageMood } from "./bot-stage";
-import { KitchenScene, sceneOrderFrom, type SceneOrder } from "./kitchen-scene";
+import { KitchenScene, pickSceneOrder, sceneOrderFrom, type SceneOrder } from "./kitchen-scene";
 import "./conversation.css";
 import { cssNamespace } from "@/app/lib/css";
 
@@ -339,8 +339,9 @@ export function ConversationApp() {
     let latest: SceneOrder | null = null;
     for (const turn of turns) {
       for (const card of turn.cards ?? []) {
-        if (card.kind === "orders" && card.orders[0]) {
-          latest = sceneOrderFrom(card.orders[0]);
+        if (card.kind === "orders") {
+          const picked = pickSceneOrder(card.orders);
+          if (picked) latest = sceneOrderFrom(picked);
         }
       }
     }

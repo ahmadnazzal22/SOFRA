@@ -9,7 +9,12 @@
  */
 export function isSameOriginRequest(request: Request): boolean {
   const origin = request.headers.get("origin");
-  if (!origin) return false;
+  if (!origin) {
+    // Browsers send no Origin on same-origin GET/HEAD fetches. Safe reads are
+    // not mutations, so they may proceed; writes always require an Origin.
+    const method = request.method.toUpperCase();
+    return method === "GET" || method === "HEAD";
+  }
 
   const url = new URL(request.url);
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");

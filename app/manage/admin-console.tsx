@@ -527,16 +527,24 @@ export default function AdminConsole() {
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const phone = String(form.get("phone") ?? "");
+    const username = String(form.get("phone") ?? "");
     const password = String(form.get("password") ?? "");
     await perform(async () => {
       const response = await fetch("/api/session/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ phone, password }),
+        body: JSON.stringify({ username, password }),
       });
       const payload: unknown = await response.json();
-      if (!response.ok) throw new ApiError(messageFromPayload(payload, response.status), response.status);
+      if (!response.ok) {
+        const detail = payload && typeof payload === "object" && "detail" in payload
+          ? String((payload as Record<string, unknown>).detail)
+          : "";
+        if (detail === "Invalid username or password.") {
+          throw new ApiError("اسم المستخدم أو كلمة المرور غير صحيحة.", response.status);
+        }
+        throw new ApiError(messageFromPayload(payload, response.status), response.status);
+      }
       const mfa = readMfaChallenge(payload);
       if (mfa) {
         setChallengeToken(mfa.token);
@@ -745,10 +753,10 @@ export default function AdminConsole() {
           <div className={styles.mobileBrand}>سُفرة <span>إدارة المطاعم</span></div>
           <span className={styles.eyebrow}>{challengeToken ? "خطوة التحقق" : "مرحباً بعودتك"}</span>
           <h2>{challengeToken ? "تحقق من هويتك" : "تسجيل الدخول"}</h2>
-          <p className={styles.muted}>
+                      <p className={styles.muted}>
             {challengeToken
               ? "أدخل الرمز المؤقت من تطبيق المصادقة لإكمال الدخول."
-              : "أدخل بيانات حسابك للوصول إلى لوحة إدارة سفرة."}
+              : "أدخل اسم المستخدم وكلمة المرور للوصول إلى لوحة إدارة سفرة."}
           </p>
           {errorMessage && <div className={styles.errorBanner}><CircleAlert size={18} />{errorMessage}</div>}
           {challengeToken && mfaSeconds !== null && (
@@ -775,8 +783,8 @@ export default function AdminConsole() {
             </form>
           ) : (
             <form className={styles.formStack} onSubmit={signIn}>
-              <label>رقم الهاتف
-                <input name="phone" type="tel" autoComplete="username" placeholder="+962…" required />
+              <label>اسم المستخدم
+                <input name="phone" type="text" autoComplete="username" placeholder="sofra.admin" required />
               </label>
               <label>كلمة المرور
                 <input name="password" type="password" autoComplete="current-password" required />

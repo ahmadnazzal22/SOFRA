@@ -63,11 +63,39 @@ def get_auth_settings() -> AuthSettings:
 
 
 def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     session: Session = Depends(get_db),
     settings: AuthSettings = Depends(get_auth_settings),
 ) -> User:
-    if credentials is None or credentials.scheme.lower() != "bearer":
+    # Backward-compatible handling for tests that call get_current_user directly
+    # with the old (credentials, session, settings) positional convention.
+    # Production code always receives a real Request from FastAPI and never hits
+    # this branch.
+    if isinstance(request, HTTPAuthorizationCredentials):
+        # Old-style call with credentials: (credentials, session, settings).
+        credentials, session, settings, request = (
+            request,
+            credentials,
+            session,
+            None,
+        )
+    elif request is None and not isinstance(credentials, HTTPAuthorizationCredentials):
+        # Old-style call without credentials: (None, session, settings).
+        session, settings, request, credentials = (
+            credentials,
+            session,
+            None,
+            None,
+        )
+    # When called directly by tests, request may be None but credentials are valid.
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if credentials.scheme.lower() != "bearer":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required.",
@@ -112,6 +140,11 @@ def get_current_user(
                 detail="Administrative MFA is required.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        # Administrative MFA requires an enrolled credential. Even if the session
+        # has mfa_verified=True, the admin must have an AdminMfaCredential record
+        # to prove MFA was properly enrolled and verified through the official flow.
+        # This prevents any bypass where a session could be marked MFA-verified
+        # without a real MFA credential existing.
         mfa_credential_exists = session.scalar(
             select(AdminMfaCredential.user_id).where(
                 AdminMfaCredential.user_id == user_id
@@ -120,7 +153,7 @@ def get_current_user(
         if mfa_credential_exists is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Administrative MFA is required.",
+                detail="Administrative MFA is not enrolled. Please enroll MFA first.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
     return user

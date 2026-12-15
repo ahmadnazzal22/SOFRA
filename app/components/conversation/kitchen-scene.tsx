@@ -171,6 +171,28 @@ export function KitchenScene({
   );
 }
 
+/**
+ * The stage follows the most advanced in-flight order in a card, not simply
+ * the newest: a just-placed pending order must not shadow an order that is
+ * already ready. Delivered orders are staged only when nothing is in flight;
+ * with only stopped orders left, the first card entry keeps prior behaviour.
+ */
+export function pickSceneOrder(orders: CustomerOrder[]): CustomerOrder | undefined {
+  const inFlight = orders.filter(
+    (order) => STEP_INDEX[order.status] >= 0 && order.status !== "delivered",
+  );
+  const pool =
+    inFlight.length > 0
+      ? inFlight
+      : orders.filter((order) => order.status === "delivered");
+  if (pool.length === 0) return orders[0];
+  return [...pool].sort(
+    (a, b) =>
+      STEP_INDEX[b.status] - STEP_INDEX[a.status] ||
+      b.created_at.localeCompare(a.created_at),
+  )[0];
+}
+
 export function sceneOrderFrom(order: CustomerOrder): SceneOrder {
   return {
     id: order.id,

@@ -213,12 +213,34 @@ void main() {
     debugPrint('COURIER_E2E re-login ok for second branch');
 
     // 8. Second offer: accept, pick up, then record a failed delivery.
+    // The offers section sits at the top of the list, but the journey's taps
+    // scrolled it down past the trip cards (and drags starting mid-list are
+    // absorbed by the maps). Jump the scroll position back to the top until
+    // the offers section builds.
+    for (var drag = 0; drag < 10; drag++) {
+      if (_exists(find.widgetWithText(FilledButton, 'قبول المهمة'))) break;
+      final scrollable = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      scrollable.position.jumpTo(0);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
     await _pumpUntil(
       tester,
       () => _exists(find.widgetWithText(FilledButton, 'قبول المهمة')),
       reason: 'second offer still listed',
     );
     await _tap(tester, find.widgetWithText(FilledButton, 'قبول المهمة'));
+    // The assigned trip card lands at the bottom of the list; jump there so
+    // its stop-verification button builds.
+    for (var drag = 0; drag < 10; drag++) {
+      if (_exists(find.text('تحقّق من التوقف'))) break;
+      final scrollable = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
     await _pumpUntil(
       tester,
       () => _exists(find.text('تحقّق من التوقف')),
@@ -230,6 +252,9 @@ void main() {
       () => _exists(find.textContaining('قرينة من الجهاز')),
       reason: 'second safe-stop evidence',
     );
+    // Stop evidence takes ~30s of stationary readings; the 120s access token
+    // from the branch re-login may have expired again by confirmation time.
+    await loginForToken();
     await _tap(tester, find.widgetWithText(FilledButton, 'تأكيد الاستلام'));
     await _pumpUntil(
       tester,
@@ -254,5 +279,10 @@ void main() {
     );
     debugPrint('COURIER_E2E failure recorded');
     debugPrint('COURIER_E2E_PASS');
+    // Let in-flight native map creation settle while the tree is still
+    // mounted; tearing down mid-creation trips a plugin-side assertion.
+    for (var settle = 0; settle < 6; settle++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
   });
 }

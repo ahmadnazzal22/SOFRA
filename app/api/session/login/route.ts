@@ -28,19 +28,39 @@ export async function POST(request: Request) {
   } catch {
     return invalidJsonBody();
   }
-  if (!isRecord(body) || typeof body.phone !== "string" || typeof body.password !== "string") {
+
+  if (
+    !isRecord(body) ||
+    typeof body.password !== "string"
+  ) {
     return Response.json(
-      { detail: "Phone number and password are required." },
-      { status: 422 },
+      { detail: "Phone number or username and password are required." },
+      { status: 422 }
     );
   }
 
+  const username = typeof body.username === "string" ? body.username : undefined;
+  const phone = typeof body.phone === "string" ? body.phone : undefined;
+
+  if (username === undefined && phone === undefined) {
+    return Response.json(
+      { detail: "Phone number or username is required." },
+      { status: 422 }
+    );
+  }
+
+  const loginPath = username !== undefined ? "/auth/admin/login" : "/auth/login";
+
   let result;
   try {
-    result = await callBackend("/auth/login", {
+    result = await callBackend(loginPath, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ phone: body.phone, password: body.password }),
+      body: JSON.stringify({
+        ...(username ? { username } : {}),
+        ...(phone ? { phone } : {}),
+        password: body.password,
+      }),
     });
   } catch (error) {
     if (error instanceof BackendUnavailableError) return serviceUnavailable();
@@ -53,7 +73,7 @@ export async function POST(request: Request) {
   if (!isRecord(result.payload)) {
     return Response.json(
       { detail: "Invalid response from the service." },
-      { status: 502 },
+      { status: 502 }
     );
   }
 
@@ -71,7 +91,7 @@ export async function POST(request: Request) {
   ) {
     return Response.json(
       { detail: "Invalid response from the service." },
-      { status: 502 },
+      { status: 502 }
     );
   }
 

@@ -18,6 +18,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+def _pg_dump_url(url: str) -> str:
+    """pg_dump needs a libpq URL: strip the SQLAlchemy driver and options."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+    parts = urlsplit(url)
+    scheme = parts.scheme.split("+")[0]
+    query = [(k, v) for k, v in parse_qsl(parts.query) if k != "options"]
+    return urlunsplit((scheme, parts.netloc, parts.path, urlencode(query), ""))
+
+
 def _env(name: str) -> str:
     value = os.getenv(name)
     if not value:
@@ -49,7 +59,7 @@ def main() -> int:
     dump_path = output_dir / f"sofra-{timestamp}{label}.dump"
     manifest_path = output_dir / f"sofra-{timestamp}{label}.manifest.json"
 
-    command = [pg_dump, "--format=custom", "--no-owner", "--no-acl", f"--file={dump_path}", database_url]
+    command = [pg_dump, "--format=custom", "--no-owner", "--no-acl", f"--file={dump_path}", _pg_dump_url(database_url)]
     completed = subprocess.run(command, check=False)
     if completed.returncode != 0:
         if dump_path.exists():

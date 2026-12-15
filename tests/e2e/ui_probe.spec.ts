@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { test } from "@playwright/test";
 import { signIn } from "./helpers";
 
 const QUERIES = ["ما عندك حلويات؟", "شو عندك مشروبات؟", "تتبيلة دقة 50 جم", "الكوكيز أكثر من 5"];

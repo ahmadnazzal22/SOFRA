@@ -46,31 +46,47 @@ def _settings() -> AuthSettings:
     )
 
 
-def _credentials(
-    user_id: uuid.UUID, session_id: uuid.UUID
-) -> HTTPAuthorizationCredentials:
+def _admin_credentials(
+    user_id: uuid.UUID, session_id: uuid.UUID, request_path: str = "/auth/admin/login"
+) -> tuple[HTTPAuthorizationCredentials, object, object]:
     token, _ = create_access_token(user_id, session_id, _settings())
-    return HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+    from unittest.mock import MagicMock
+    from fastapi import Request
+    request = MagicMock(spec=Request)
+    request.url.path = request_path
+    return credentials, request, request
+
+
+def _request(request_path: str = "/auth/admin/login") -> object:
+    from unittest.mock import MagicMock
+    from fastapi import Request
+    request = MagicMock(spec=Request)
+    request.url.path = request_path
+    return request
 
 
 def test_admin_access_denied_until_session_is_mfa_verified() -> None:
     user = SimpleNamespace(global_role=SimpleNamespace(key="admin"))
     user_id, session_id = uuid.uuid4(), uuid.uuid4()
     session = FakeSession([user, False])
+    credentials, request, _ = _admin_credentials(user_id, session_id)
 
     with pytest.raises(HTTPException) as error:
-        get_current_user(_credentials(user_id, session_id), session, _settings())
+        get_current_user(request, credentials, session, _settings())
 
     assert error.value.status_code == 401
+    assert error.value.detail == "Administrative MFA is required."
 
 
 def test_admin_access_allowed_for_mfa_verified_session() -> None:
     user = SimpleNamespace(global_role=SimpleNamespace(key="admin"))
     user_id, session_id = uuid.uuid4(), uuid.uuid4()
     session = FakeSession([user, True, uuid.uuid4()])
+    credentials, request, _ = _admin_credentials(user_id, session_id)
 
     assert (
-        get_current_user(_credentials(user_id, session_id), session, _settings())
+        get_current_user(request, credentials, session, _settings())
         is user
     )
 
@@ -79,9 +95,10 @@ def test_customer_access_does_not_require_admin_mfa_flag() -> None:
     user = SimpleNamespace(global_role=SimpleNamespace(key="customer"))
     user_id, session_id = uuid.uuid4(), uuid.uuid4()
     session = FakeSession([user])
+    credentials, request, _ = _admin_credentials(user_id, session_id, request_path="/auth/me")
 
     assert (
-        get_current_user(_credentials(user_id, session_id), session, _settings())
+        get_current_user(request, credentials, session, _settings())
         is user
     )
 

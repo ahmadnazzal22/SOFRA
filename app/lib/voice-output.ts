@@ -39,7 +39,13 @@ export function useVoiceOutput(locale: Locale): VoiceOutput {
   // broke hydration for the /chat page (React regenerated the tree).
   const [supported, setSupported] = useState(false);
   useEffect(() => {
-    setSupported("speechSynthesis" in window);
+    // Defer to the next frame so the capability flip is not a synchronous
+    // setState inside the effect (react-hooks/set-state-in-effect). The first
+    // client render still matches the server render.
+    const frame = requestAnimationFrame(() => {
+      setSupported("speechSynthesis" in window);
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
   const [speakingTurnId, setSpeakingTurnId] = useState<string | null>(null);
   const [lastSpokenTurnId, setLastSpokenTurnId] = useState<string | null>(null);

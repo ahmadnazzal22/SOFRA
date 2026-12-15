@@ -211,15 +211,20 @@ class _CourierScreenState extends State<CourierScreen>
                           )
                         else
                           for (final delivery in model.deliveries)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _DeliveryCard(
-                                delivery: delivery,
-                                model: model,
-                                isActive:
-                                    model.trackingOrderId == delivery.orderId,
-                                shortId: _shortId(delivery.orderId),
-                                fixAge: _fixAge(model.lastFix),
+                            // Keep trip cards (and their native maps) alive
+                            // across list recycling: unmounting a MapLibre
+                            // platform view mid-creation asserts upstream.
+                            _KeepAliveCard(
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _DeliveryCard(
+                                  delivery: delivery,
+                                  model: model,
+                                  isActive:
+                                      model.trackingOrderId == delivery.orderId,
+                                  shortId: _shortId(delivery.orderId),
+                                  fixAge: _fixAge(model.lastFix),
+                                ),
                               ),
                             ),
                       ],
@@ -566,6 +571,29 @@ class _OfferCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Keeps a list item mounted when scrolled out of the cache extent, so its
+/// platform views (the trip map) are not torn down mid-creation.
+class _KeepAliveCard extends StatefulWidget {
+  const _KeepAliveCard({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAliveCard> createState() => _KeepAliveCardState();
+}
+
+class _KeepAliveCardState extends State<_KeepAliveCard>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 

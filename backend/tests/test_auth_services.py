@@ -493,12 +493,66 @@ def test_revoked_access_session_is_rejected(
     refresh_session, _ = create_session_and_refresh(db_session, user)
     access, _ = create_access_token(user.id, refresh_session.id, auth_settings)
     db_session.flush()
+    from unittest.mock import MagicMock
+    from fastapi import Request
+    request = MagicMock(spec=Request)
+    request.url.path = "/auth/admin/login"
     credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=access)
-    assert get_current_user(credentials, db_session, auth_settings).id == user.id
+    got = get_current_user(request, credentials, db_session, auth_settings)
+    assert got.id == user.id
     refresh_session.revoked_at = datetime.now(timezone.utc)
+    db_session.flush()
     with pytest.raises(HTTPException) as exc:
-        get_current_user(credentials, db_session, auth_settings)
+        get_current_user(request, credentials, db_session, auth_settings)
     assert exc.value.status_code == 401
+
+
+def test_admin_session_with_mfa_credential_and_mfa_verified_passes(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    """Admin session that has both mfa_verified=True AND an AdminMfaCredential
+    should pass get_current_user, regardless of the request path.
+    
+    This is the legitimate admin MFA flow: the admin enrolled MFA, completed
+    verification via /auth/mfa/verify, and now holds a session with both flags.
+    """
+    from app.models.authentication import RefreshSession
+    from app.services.tokens import create_access_token
+    from fastapi import Request
+    roles = _seed_roles(db_session)
+    admin = _verified_user(db_session, "+962790010999", roles["admin"].id)
+    admin.username = "sofra.admin"
+    db_session.flush()
+    from app.models.authentication import AdminMfaCredential
+    from app.services.mfa import generate_totp_secret, encrypt_totp_secret
+    secret = generate_totp_secret()
+    cred = AdminMfaCredential(
+        user_id=admin.id,
+        encrypted_secret=encrypt_totp_secret(secret, b"k" * 32),
+        last_used_counter=None,
+    )
+    db_session.add(cred)
+    db_session.flush()
+    refresh_session, _ = create_session_and_refresh(db_session, admin)
+    refresh_session.mfa_verified = True
+    access, _ = create_access_token(admin.id, refresh_session.id, auth_settings)
+    db_session.flush()
+    from unittest.mock import MagicMock
+    request = MagicMock(spec=Request)
+    # Set a non-login path to confirm the credential check is what matters,
+    # not the path exemption.
+    request.url.path = "/admin/permissions"
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=access)
+    got = get_current_user(request, credentials, db_session, auth_settings)
+    assert got.id == admin.id
+    assert got.global_role.key == "admin"
+    assert cred is not None
+    # Confirm the credential exists in the database (the condition that
+    # get_current_user now requires for admin sessions).
+    credential_exists = db_session.scalar(
+        select(AdminMfaCredential.user_id).where(AdminMfaCredential.user_id == admin.id)
+    )
+    assert credential_exists is not None
 
 
 def test_audit_rejects_secret_fields(db_session: Session) -> None:

@@ -103,7 +103,11 @@ from app.services.login_rate_limit import (
     GENERIC_RATE_LIMIT_MESSAGE,
     LoginRateLimited,
 )
-from app.services.mfa_auth import MfaConfigurationError, MfaLoginRateLimited
+from app.services.mfa_auth import (
+    MfaConfigurationError,
+    MfaLoginChallenge,
+    MfaLoginRateLimited,
+)
 from app.services.mfa_enrollment import (
     MfaEnrollmentRejected,
     activate_admin_mfa_replacement,
@@ -124,6 +128,11 @@ from app.services.sessions import (
     revoke_all_sessions,
     revoke_session,
     revoke_session_by_refresh_token,
+)
+from app.services.admin_username_login import (
+    AdminUsernameLoginRejected,
+    login_admin_by_username,
+    AdminUsernameChallenge,
 )
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -337,6 +346,59 @@ def courier_login_route(
         # Staff login never starts an admin MFA challenge.
         raise HTTPException(status_code=401, detail="Invalid username or password.")
     return _token_response(result)
+
+
+@router.post("/admin/login", response_model=TokenResponse | MfaChallengeResponse)
+def admin_login_route(
+    body: StaffLoginRequest,
+    request: Request,
+    session: Session = Depends(get_db),
+    auth_settings: AuthSettings = Depends(get_auth_settings),
+    client_ip: str = Depends(get_client_ip),
+) -> TokenResponse | MfaChallengeResponse:
+    """SOFRA administrative username login.
+
+    This is the supported administrative username path requested for this
+    project. It reuses the same password hashing, session and token machinery
+    as the rest of the platform. It does not weaken password security, it does
+    not disable MFA, and it does not change the database schema. Administrative
+    MFA remains required for the administrative phone login path.
+
+    MFA enrollment is mandatory on this path: with MFA enrolled, this path
+    returns an MFA challenge that must be verified before any session becomes
+    usable. Without an enrolled credential the login is rejected (401) and no
+    session or token is ever issued.
+    """
+    try:
+        result = login_admin_by_username(
+            session,
+            body.username,
+            body.password,
+            auth_settings,
+            client_ip=client_ip,
+            user_agent=request.headers.get("user-agent"),
+        )
+    except LoginRateLimited as exc:
+        raise HTTPException(
+            status_code=429,
+            detail=GENERIC_RATE_LIMIT_MESSAGE,
+            headers={"Retry-After": str(exc.retry_after_seconds)},
+        ) from None
+    except AdminUsernameLoginRejected as exc:
+        detail = str(exc)
+        if "MFA is not enrolled" in detail:
+            raise HTTPException(
+                status_code=401,
+                detail="Administrative MFA is not enrolled. Please enroll MFA first.",
+            ) from exc
+        raise HTTPException(status_code=401, detail="Invalid username or password.") from exc
+    if isinstance(result, AdminUsernameChallenge):
+        return MfaChallengeResponse(
+            challenge_token=result.challenge.token,
+            expires_in=result.challenge.expires_in,
+        )
+    # Should never reach here; AdminUsernameChallenge is the only return type
+    raise HTTPException(status_code=500, detail="Internal authentication error.")
 
 
 @router.post("/mfa/verify", response_model=TokenResponse)

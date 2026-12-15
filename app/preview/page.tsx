@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, ChefHat, ShieldCheck } from "lucide-react";
+import { ChefHat, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Mascot, type MascotMood } from "@/app/components/conversation/mascot";
 import {
