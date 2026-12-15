@@ -157,20 +157,26 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
         )
     }
     try:
-        _run(
-            [
-                str(BIN / "initdb.exe"),
-                "-D",
-                str(data),
-                "-U",
-                "postgres",
-                "--auth=trust",
-                "--encoding=UTF8",
-                "--locale=C",
-                "--no-instructions",
-            ],
-            capture=True,
-        )
+        # Pre-create the data directory: on GitHub windows runners initdb
+        # intermittently fails to create it under %TEMP% (Permission denied)
+        # when the parent was just made by mkdtemp. One retry covers AV locks.
+        data.mkdir(parents=True, exist_ok=True)
+        initdb_args = [
+            str(BIN / "initdb.exe"),
+            "-D",
+            str(data),
+            "-U",
+            "postgres",
+            "--auth=trust",
+            "--encoding=UTF8",
+            "--locale=C",
+            "--no-instructions",
+        ]
+        try:
+            _run(initdb_args, capture=True)
+        except RuntimeError:
+            time.sleep(1)
+            _run(initdb_args, capture=True)
         _run(
             [
                 str(BIN / "pg_ctl.exe"),

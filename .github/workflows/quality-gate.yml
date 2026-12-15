@@ -73,7 +73,7 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path 'C:\Program Files\PostgreSQL\18\bin\initdb.exe')) {
-            choco install postgresql -y --no-progress
+            choco install postgresql18 -y --no-progress
           }
       - name: Backend finance tests
         working-directory: backend
