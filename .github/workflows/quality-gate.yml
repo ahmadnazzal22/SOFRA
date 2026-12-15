@@ -69,6 +69,7 @@ jobs:
       - name: Ruff
         run: python -m ruff check backend/app backend/tests --output-format concise
       - name: Backend finance tests
-        run: python -m pytest -q backend/tests/finance -p no:cacheprovider
+        working-directory: backend
+        run: python -m pytest -q tests/finance -p no:cacheprovider
       - name: Renovate config validation
         run: npx --yes --package renovate@44.257.5 -- renovate-config-validator --strict renovate.json
