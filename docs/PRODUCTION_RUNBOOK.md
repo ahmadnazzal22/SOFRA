@@ -115,6 +115,20 @@ ephemeral cluster (see `EVIDENCE/launch-readiness-evidence-2026-12-15.md`).
 3. New-runner smoke: `curl -fsS https://<domain>/api/health` and the
    backend `GET /health` via loopback must both return `{"status":"ok"}`.
 
+Exact DNS/provider steps (owner-executed):
+
+| Record | Type | Value | Purpose |
+|---|---|---|---|
+| `<domain>` (apex or app subdomain) | `A` | VPS public IPv4 | Public origin for Caddy automatic HTTPS |
+| `<domain>` (same) | `AAAA` | VPS public IPv6 (if allocated) | IPv6 clients; remove if the host has none |
+| `www.<domain>` | `CNAME` | `<domain>` | Optional alias; add a matching Caddy site block or redirect |
+
+Provider checklist: open only 80/443 inbound (3000/8000 stay loopback),
+allow the proxy to obtain/renew certificates (DNS-01 if HTTP-01 is
+blocked), size the host for the database + app containers, and sync NTP.
+Verify with `dig +short <domain>` from an external network before the
+smoke test in step 3.
+
 ## 9. Secret generation
 
 Generate every secret independently with a CSPRNG, never reuse one:
@@ -166,8 +180,9 @@ tokens/sessions by design; MFA key rotation requires re-enrollment).
 ## 12. Real-device GPS validation (pending owner hardware)
 
 Emulator evidence exists (full courier journey with injected fixes).
-On a physical Android device: enable USB debugging, install the signed
-release APK, sign in as a courier, grant foreground location, run one
+On a physical Android device (step-by-step sheet:
+`docs/REAL_DEVICE_GPS_CHECKLIST.md`): enable USB debugging, install the
+signed release APK, sign in as a courier, grant foreground location, run one
 offer→pickup→deliver cycle on a real route, and confirm server-side
 tracking payloads plus stationary-evidence gating. Background/locked
 tracking additionally needs a product decision, the
