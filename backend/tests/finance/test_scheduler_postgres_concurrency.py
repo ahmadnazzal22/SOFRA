@@ -315,7 +315,14 @@ def test_advisory_lock_is_released_when_the_connection_is_dropped(
         # Abrupt connection loss, not a graceful close.
         assert _terminate(isolated_test_database.admin_url, pid) is True
 
-        # The lock row is gone and B can take the lock.
+        # The lock row is gone and B can take the lock. Backend termination
+        # cleanup is asynchronous, so poll briefly instead of asserting at once.
+        deadline = time.monotonic() + 10
+        while (
+            _advisory_lock_count(worker_b, scheduler.ADVISORY_LOCK_KEY) != 0
+            and time.monotonic() < deadline
+        ):
+            time.sleep(0.1)
         assert _advisory_lock_count(worker_b, scheduler.ADVISORY_LOCK_KEY) == 0
         assert scheduler._acquire_advisory_lock(worker_b) is True
         assert _advisory_lock_count(worker_b, scheduler.ADVISORY_LOCK_KEY) == 1

@@ -58,6 +58,8 @@ jobs:
           python-version: '3.14'
       - name: Install frontend dependencies
         run: npm ci
+      - name: Install Playwright Chromium (Arabic PDF renderer)
+        run: npx playwright install --with-deps chromium
       - name: Install backend dependencies
         run: python -m pip install -e "./backend[dev]"
       - name: TypeScript
