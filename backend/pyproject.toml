@@ -17,6 +17,7 @@ dependencies = [
     "cryptography>=44",
     "httpx",
     "PyJWT>=2.8",
+    "prometheus_client>=0.20",
 ]
 
 [project.optional-dependencies]
@@ -24,6 +25,8 @@ dev = ["pytest", "ruff", "httpx", "pypdf==7.1.1"]
 # Primary PDF engine. Requires native Pango/GLib/HarfBuzz libraries; the
 # runtime falls back to the documented Playwright Chromium path when absent.
 pdf-weasyprint = ["weasyprint==70.0"]
+# Real FCM push (optional; the app fail-softs to the mock provider without it).
+fcm = ["firebase-admin"]
 
 [tool.setuptools.packages.find]
 where = ["."]
