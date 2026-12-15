@@ -61,8 +61,10 @@ from app.services.finance.service import FinanceService  # noqa: E402
 from app.services.store_permissions import ROLE_PERMISSION_MATRIX  # noqa: E402
 from app.services.store_provisioning import provision_store_roles  # noqa: E402
 from app.services.tokens import create_access_token  # noqa: E402
+from tests.ephemeral_postgres import BIN as _EPHEMERAL_BIN  # noqa: E402
+from tests.ephemeral_postgres import INITDB_BIN, PG_CTL_BIN  # noqa: E402
 
-BIN = Path(r"C:\Program Files\PostgreSQL\18\bin")
+BIN = _EPHEMERAL_BIN
 ROOT = Path(__file__).resolve().parents[2]
 SETTINGS = AuthSettings(
     jwt_signing_secret=b"r" * 32,
@@ -126,10 +128,12 @@ def _run(args: list[str]) -> None:
 
 @pytest.fixture(scope="module")
 def ephemeral_pg() -> Any:
-    if not (BIN / "initdb.exe").exists() or not (BIN / "pg_ctl.exe").exists():
-        pytest.skip("PostgreSQL 18.7 binaries are not available.")
+    if not (BIN / INITDB_BIN).exists() or not (BIN / PG_CTL_BIN).exists():
+        pytest.skip("PostgreSQL binaries are not available.")
 
-    workdir = Path(tempfile.mkdtemp(prefix="sofra-rbac-pg-"))
+    workdir = Path(
+        tempfile.mkdtemp(prefix="sofra-rbac-pg-", dir=str(ROOT.parent))
+    )
     data = workdir / "data"
     log = workdir / "postgres.log"
     port = _free_port()
@@ -137,7 +141,7 @@ def ephemeral_pg() -> Any:
     try:
         _run(
             [
-                str(BIN / "initdb.exe"),
+                str(BIN / INITDB_BIN),
                 "-D",
                 str(data),
                 "-U",
@@ -150,13 +154,13 @@ def ephemeral_pg() -> Any:
         )
         _run(
             [
-                str(BIN / "pg_ctl.exe"),
+                str(BIN / PG_CTL_BIN),
                 "-D",
                 str(data),
                 "-l",
                 str(log),
                 "-o",
-                f"-p {port} -h 127.0.0.1",
+                f"-p {port} -h 127.0.0.1 -c unix_socket_directories={workdir.as_posix()}",
                 "-w",
                 "start",
             ]
@@ -185,7 +189,7 @@ def ephemeral_pg() -> Any:
     finally:
         if engine is not None:
             engine.dispose()
-        _run([str(BIN / "pg_ctl.exe"), "-D", str(data), "-m", "fast", "-w", "stop"])
+        _run([str(BIN / PG_CTL_BIN), "-D", str(data), "-m", "fast", "-w", "stop"])
         shutil.rmtree(workdir, ignore_errors=True)
 
 

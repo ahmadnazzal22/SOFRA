@@ -43,6 +43,7 @@ from app.services.finance.refund_audit import (
     VERIFIED,
     audit_succeeded_refunds,
 )
+from tests.ephemeral_postgres import BIN as _EPHEMERAL_BIN
 from tests.ephemeral_postgres import EphemeralDatabase
 
 KEY = b"test-only-pseudonym-key-32-bytes!"
@@ -52,7 +53,12 @@ GATE = (
     / "scripts"
     / "verify_audit_source_orders.py"
 )
-PG_BIN = Path(r"C:\Program Files\PostgreSQL\18\bin")
+PG_BIN = _EPHEMERAL_BIN
+
+
+def _pg_tool(name: str) -> str:
+    exe = PG_BIN / f"{name}.exe"
+    return str(exe if exe.exists() else PG_BIN / name)
 PII = {
     "phone": "+962791234567",
     "address": "12 Ammar bin Yasir St, Amman",
@@ -110,7 +116,7 @@ def _create_database(db: EphemeralDatabase, name: str) -> str:
         dump = workdir / "schema.sql"
         _run(
             [
-                str(PG_BIN / "pg_dump.exe"),
+                _pg_tool("pg_dump"),
                 "--schema-only",
                 "--no-owner",
                 "--no-privileges",
@@ -122,7 +128,7 @@ def _create_database(db: EphemeralDatabase, name: str) -> str:
         )
         _run(
             [
-                str(PG_BIN / "psql.exe"),
+                _pg_tool("psql"),
                 "-v",
                 "ON_ERROR_STOP=1",
                 "-q",

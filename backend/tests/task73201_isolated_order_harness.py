@@ -58,11 +58,12 @@ from app.models.catalog import Branch, BranchItem, Category, Item, Menu  # noqa:
 from app.models.identity import Role, User  # noqa: E402
 from app.models.orders import Order, OrderEvent, OrderItem  # noqa: E402
 from app.services.password import hash_password  # noqa: E402
-from tests.ephemeral_postgres import _seed_test_catalog  # noqa: E402
+from tests.ephemeral_postgres import BIN as _EPHEMERAL_BIN  # noqa: E402
+from tests.ephemeral_postgres import INITDB_BIN, PG_CTL_BIN, _seed_test_catalog  # noqa: E402
 
 TASK_ID = "73201"
 DB_NAME = f"sofra_test_task{TASK_ID}"
-PG_BIN = Path(r"C:\Program Files\PostgreSQL\18\bin")
+PG_BIN = _EPHEMERAL_BIN
 EVIDENCE_DIR = PROJECT_ROOT / "EVIDENCE"
 EVIDENCE_FILE = EVIDENCE_DIR / f"task{TASK_ID}-order-journey-evidence.json"
 
@@ -125,7 +126,9 @@ class Harness:
     # ---------------------------------------------------------------- cluster
     @contextmanager
     def cluster(self, keep: bool = False):
-        workdir = Path(tempfile.mkdtemp(prefix=f"sofra-task{TASK_ID}-pg-"))
+        workdir = Path(
+            tempfile.mkdtemp(prefix=f"sofra-task{TASK_ID}-pg-", dir=str(PROJECT_ROOT))
+        )
         data = workdir / "data"
         log_path = workdir / "postgres.log"
         port = free_port()
@@ -142,7 +145,7 @@ class Harness:
         try:
             run_quiet(
                 [
-                    str(PG_BIN / "initdb.exe"),
+                    str(PG_BIN / INITDB_BIN),
                     "-D",
                     str(data),
                     "-U",
@@ -155,13 +158,13 @@ class Harness:
             )
             run_quiet(
                 [
-                    str(PG_BIN / "pg_ctl.exe"),
+                    str(PG_BIN / PG_CTL_BIN),
                     "-D",
                     str(data),
                     "-l",
                     str(log_path),
                     "-o",
-                    f"-p {port} -h 127.0.0.1",
+                    f"-p {port} -h 127.0.0.1 -c unix_socket_directories={workdir.as_posix()}",
                     "-w",
                     "start",
                 ]
@@ -248,7 +251,7 @@ class Harness:
                 engine.dispose()
             if (data / "PG_VERSION").exists():
                 run_quiet(
-                    [str(PG_BIN / "pg_ctl.exe"), "-D", str(data), "-m", "fast", "-w", "stop"]
+                    [str(PG_BIN / PG_CTL_BIN), "-D", str(data), "-m", "fast", "-w", "stop"]
                 )
             if keep:
                 self.log(f"[cluster] kept at {workdir}")
