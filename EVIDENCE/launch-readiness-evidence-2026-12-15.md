@@ -31,8 +31,14 @@ No production services, no real OTP/messages/payments, no secrets recorded here.
 - Manual verification dump of sofra_test (excluding only
   `otp_delivery_receipts`, where the app user lacks LOCK permission):
   custom-format dump 1,347,064 bytes; `pg_restore --list` = 954 lines.
-- Restore to a separate database was NOT executed (only sofra_test is
-  authorized; restore drill remains owner-approved future work).
+- Restore drill EXECUTED on an isolated database inside a disposable
+  ephemeral cluster (never the shared sofra_test): created an empty
+  database, `pg_restore` exit 0, verified restored counts
+  users=52, orders=24, qa-ready orders=2 (`RESTORE_VERIFY_PASS`), then
+  dropped the check database and the cluster was removed.
+  Correction note (2026-12-15 follow-up): an earlier revision of this file
+  stated the drill had not been executed; that was written before the
+  drill run and is superseded by the executed result above.
 
 ## Compose validation (config only, placeholder env in temp copy)
 - Root prod stack (3 files incl. backend/docker-compose.db.yml): exit 0.
