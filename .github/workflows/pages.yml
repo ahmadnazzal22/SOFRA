@@ -43,15 +43,27 @@ jobs:
         run: |
           flutter pub get
           flutter build web --release --base-href=/SOFRA/app/
-      - name: Assemble Pages site
+      - name: Assemble Pages site (Flutter)
         run: |
-          mkdir -p _site/app _site/customer _site/admin _site/restaurant _site/courier
+          mkdir -p _site/app _site/courier
           cp deploy/pages/index.html _site/index.html
           cp -r mobile/build/web/. _site/app/
-          cp deploy/pages-src/shared.css deploy/pages-src/shared.js _site/
-          for d in customer admin restaurant courier; do
-            cp deploy/pages-src/$d/index.html _site/$d/index.html
-          done
+      - name: Build courier web app
+        working-directory: mobile
+        run: flutter build web --release --base-href=/SOFRA/courier/
+      - name: Assemble courier surface
+        run: |
+          cp -r mobile/build/web/. _site/courier/
+      - name: Static-export the original Next.js interfaces
+        run: |
+          mkdir -p export-src
+          git archive HEAD | tar -x -C export-src
+          python3 deploy/pages/prepare_export.py export-src /SOFRA/customer
+          cd export-src && npm ci && npm run build && cp -r out ../_site/customer
+          python3 deploy/pages/prepare_export.py export-src /SOFRA/admin
+          cd export-src && npm run build && cp -r out ../_site/admin
+          python3 deploy/pages/prepare_export.py export-src /SOFRA/restaurant
+          cd export-src && npm run build && cp -r out ../_site/restaurant
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
