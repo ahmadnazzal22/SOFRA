@@ -144,6 +144,7 @@ _ITEM_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("fries", ("بطاطا", "بطاطس", "فرايز", "fries")),
     ("pepsi", ("بيبسي", "ببسي", "pepsi")),
     ("crispy_food", ("بقرمش", "مقرمش", "كرسبي", "قرمشة", "crispy")),
+    ("supermarket", ("سوق", "السوق", "سوبر ماركت", "ماركت", "بقاله", "بقالة", "supermarket", "market", "grocery")),
 )
 _SIDE_ITEMS = frozenset({"fries", "pepsi"})
 

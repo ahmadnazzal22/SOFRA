@@ -75,6 +75,7 @@ _SPELLING_FAMILIES: tuple[tuple[str, ...], ...] = (
     ("شوكولاتة", "شوكولاته", "شوكلت", "شوكولا", "chocolate"),
     ("دونات", "دونت", "دوناتس", "دوناتز", "donut", "donuts", "doughnut"),
     ("ساندويش", "ساندويتش", "ساندوش", "سندويش", "سندويتش", "sandwich"),
+    ("سوق", "السوق", "سوبر ماركت", "ماركت", "ماركتات", "بقاله", "بقالة", "supermarket", "market", "grocery"),
 )
 
 # English catalogue words customers type in Latin script.
