@@ -29,7 +29,34 @@ from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
-BIN = Path(r"C:\Program Files\PostgreSQL\18\bin")
+
+def _pg_bin() -> Path:
+    """Locate PostgreSQL server binaries across dev machines and CI runners.
+
+    Preference order: $SOFRA_PG_BIN override, then the newest installed
+    server under Program Files (18 down to 13), then initdb on PATH.
+    """
+    import os as _os
+    import shutil as _shutil
+
+    override = _os.getenv("SOFRA_PG_BIN", "").strip()
+    if override:
+        return Path(override)
+    candidates = [Path(r"C:\Program Files\PostgreSQL\18\bin")]
+    candidates += [
+        Path(r"C:\Program Files\PostgreSQL") / str(v) / "bin"
+        for v in range(17, 12, -1)
+    ]
+    on_path = _shutil.which("initdb")
+    if on_path:
+        candidates.append(Path(on_path).parent)
+    for candidate in candidates:
+        if (candidate / "initdb.exe").exists() and (candidate / "pg_ctl.exe").exists():
+            return candidate
+    return candidates[0]
+
+
+BIN = _pg_bin()
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 SHARED_PORT = 55620
 
@@ -98,7 +125,10 @@ def _seed_test_catalog(engine: Any) -> None:
 def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
     """Provision, expose via environment variables, then destroy a test cluster."""
     if not (BIN / "initdb.exe").exists() or not (BIN / "pg_ctl.exe").exists():
-        raise RuntimeError("PostgreSQL 18 binaries are required for the backend suite.")
+        raise RuntimeError(
+            "PostgreSQL server binaries (initdb/pg_ctl) not found under "
+            f"{BIN}; install PostgreSQL or set SOFRA_PG_BIN to its bin directory."
+        )
 
     workdir = Path(tempfile.mkdtemp(prefix="sofra-full-suite-pg-"))
     data = workdir / "data"
