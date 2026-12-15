@@ -196,19 +196,29 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
             data.mkdir(parents=True, exist_ok=True)
             time.sleep(1)
             _run(initdb_args, capture=True)
-        _run(
-            [
-                str(BIN / PG_CTL_BIN),
-                "-D",
-                str(data),
-                "-l",
-                str(log),
-                "-o",
-                f"-p {port} -h 127.0.0.1",
-                "-w",
-                "start",
-            ]
-        )
+        try:
+            _run(
+                [
+                    str(BIN / PG_CTL_BIN),
+                    "-D",
+                    str(data),
+                    "-l",
+                    str(log),
+                    "-o",
+                    f"-p {port} -h 127.0.0.1",
+                    "-w",
+                    "start",
+                ]
+            )
+        except RuntimeError:
+            detail = ""
+            try:
+                detail = log.read_text(encoding="utf-8", errors="ignore")[-1200:]
+            except OSError:
+                pass
+            raise RuntimeError(
+                f"pg_ctl start failed; server log tail:\n{detail}"
+            ) from None
         admin = create_engine(admin_root, connect_args={"connect_timeout": 5})
         with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
             # NOCREATEROLE is required by the audit append-only regression test.
