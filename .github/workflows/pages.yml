@@ -59,11 +59,11 @@ jobs:
           mkdir -p export-src
           git archive HEAD | tar -x -C export-src
           python3 deploy/pages/prepare_export.py export-src /SOFRA/customer
-          cd export-src && npm ci && npm run build && cp -r out ../_site/customer
+          (cd export-src && npm ci && npm run build && cp -r out ../_site/customer)
           python3 deploy/pages/prepare_export.py export-src /SOFRA/admin
-          cd export-src && npm run build && cp -r out ../_site/admin
+          (cd export-src && npm run build && cp -r out ../_site/admin)
           python3 deploy/pages/prepare_export.py export-src /SOFRA/restaurant
-          cd export-src && npm run build && cp -r out ../_site/restaurant
+          (cd export-src && npm run build && cp -r out ../_site/restaurant)
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
