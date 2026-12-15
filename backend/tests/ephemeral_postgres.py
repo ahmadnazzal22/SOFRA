@@ -157,10 +157,6 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
         )
     }
     try:
-        # Pre-create the data directory: on GitHub windows runners initdb
-        # intermittently fails to create it under %TEMP% (Permission denied)
-        # when the parent was just made by mkdtemp. One retry covers AV locks.
-        data.mkdir(parents=True, exist_ok=True)
         initdb_args = [
             str(BIN / "initdb.exe"),
             "-D",
@@ -175,6 +171,11 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
         try:
             _run(initdb_args, capture=True)
         except RuntimeError:
+            # Fallback for runners where initdb cannot create the directory
+            # under %TEMP% (Permission denied): pre-create it, then retry.
+            # PG18 rejects a pre-created directory on the first attempt, so
+            # this must not run unconditionally.
+            data.mkdir(parents=True, exist_ok=True)
             time.sleep(1)
             _run(initdb_args, capture=True)
         _run(
