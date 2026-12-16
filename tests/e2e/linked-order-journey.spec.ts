@@ -72,7 +72,7 @@ test("linked admin transition is visible to the Flutter client", async ({
   await page.locator("button").filter({ hasText: shortId }).first().click();
 
   await expect(page.getByText(/الحالة: بانتظار قبول المطعم/)).toBeVisible();
-  const expectedTotal = Number(data.quote_total).toFixed(3);
+  const expectedTotal = Number(data.quote_total).toFixed(2);
   await expect(
     page.getByText(new RegExp(`الإجمالي: ${escapeRegExp(expectedTotal)} JOD`)),
   ).toBeVisible();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { LocaleProvider } from "@/app/components/locale-provider";
 import { AuthProvider } from "@/app/components/auth-provider";
@@ -114,7 +114,7 @@ function CustomerPageBody() {
     }
   }
 
-  async function loadOrders() {
+  const loadOrders = useCallback(async () => {
     setOrdersError(null);
     try {
       const all = await fetchAllOrders();
@@ -124,25 +124,25 @@ function CustomerPageBody() {
     } finally {
       setOrdersLoading(false);
     }
-  }
+  }, [t]);
 
-  async function loadLoyalty() {
+  const loadLoyalty = useCallback(async () => {
     try {
       const acct = await fetchLoyaltyAccount();
       setLoyalty({ points_balance: acct.points_balance, tier: acct.tier });
     } catch {
       // Loyalty is optional; silence failures.
     }
-  }
+  }, []);
 
   useEffect(() => {
-    if (status === "authenticated") {
-      void Promise.resolve().then(() => {
-        loadOrders();
-        loadLoyalty();
-      });
-    }
-  }, [status]);
+    if (status !== "authenticated") return;
+
+    void Promise.resolve().then(() => {
+      loadOrders();
+      loadLoyalty();
+    });
+  }, [status, loadOrders, loadLoyalty]);
 
   function handleAddItem(item: PublicItem) {
     if (!selectedBranch || !item.is_available) return;

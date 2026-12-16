@@ -15,11 +15,6 @@ const CURRENCY_LABELS: Record<string, string> = {
   EGP: "ج.م",
 };
 
-const numberFormatter = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 3,
-});
-
 const integerFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
 });
@@ -28,15 +23,12 @@ export function currencyLabel(currency: string): string {
   return CURRENCY_LABELS[currency] ?? currency;
 }
 
-/** `0.600` → `0.6`, `1.25` → `1.25`, never depends on the device locale. */
+/** منزلتيين عشريتين دائماً للعملة (JOD等)، ولا يعتمد علىLocale الجهاز. */
 export function formatAmount(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return "—";
   const amount = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(amount)) return "—";
-  const fixed = amount.toFixed(3);
-  const trimmed = fixed.replace(/(\.\d{2}\d*?)0+$/, "$1").replace(/\.?0+$/, "");
-  const safe = trimmed === "" ? "0" : trimmed;
-  return numberFormatter.format(Number(safe));
+  return amount.toFixed(2);
 }
 
 export function formatPrice(

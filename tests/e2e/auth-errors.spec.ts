@@ -71,6 +71,21 @@ test.describe("auth error mapping", () => {
     page,
   }) => {
     await seedLocale(page, "ar");
+    await page.route("**/api/auth/register", (route) =>
+      route.fulfill({
+        status: 422,
+        contentType: "application/json",
+        body: JSON.stringify({
+          detail: [
+            {
+              type: "value_error.phone",
+              loc: ["body", "phone"],
+              msg: "phone number must be in international format",
+            },
+          ],
+        }),
+      }),
+    );
     await page.goto("/signin");
     await waitForHydration(page);
     await page.getByRole("button", { name: /أنشئ واحداً/ }).click();
@@ -90,6 +105,21 @@ test.describe("auth error mapping", () => {
     page,
   }) => {
     await seedLocale(page, "en");
+    await page.route("**/api/auth/register", (route) =>
+      route.fulfill({
+        status: 422,
+        contentType: "application/json",
+        body: JSON.stringify({
+          detail: [
+            {
+              type: "value_error.phone",
+              loc: ["body", "phone"],
+              msg: "phone number must be in international format",
+            },
+          ],
+        }),
+      }),
+    );
     await page.goto("/signin");
     await waitForHydration(page);
     await page.getByRole("button", { name: /Create one/ }).click();

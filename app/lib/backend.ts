@@ -4,7 +4,7 @@
  */
 
 export function backendUrl(path: string, search = ""): URL {
-  const base = (process.env.SOFRA_BACKEND_URL ?? "http://127.0.0.1:8000").replace(
+  const base = (process.env.SOFRA_BACKEND_URL ?? "http://127.0.0.1:8002").replace(
     /\/+$/,
     "",
   );

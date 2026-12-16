@@ -144,7 +144,9 @@ function message(error: unknown): string {
 }
 
 function money(value: string | null | undefined): string {
-  return value === null || value === undefined || value === "" ? "—" : `${value} JOD`;
+  if (value === null || value === undefined || value === "") return "—";
+  const amount = Number(value);
+  return Number.isFinite(amount) ? `${amount.toFixed(2)} JOD` : `${value} JOD`;
 }
 
 function display(value: unknown): string {
