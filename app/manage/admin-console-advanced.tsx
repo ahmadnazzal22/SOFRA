@@ -170,7 +170,7 @@ function date(value: string | null | undefined) {
 
 function money(value: string, currency: string) {
   const amount = Number(value);
-  return `${Number.isFinite(amount) ? amount.toFixed(3) : value} ${currency}`;
+  return `${Number.isFinite(amount) ? amount.toFixed(2) : value} ${currency}`;
 }
 
 function actorLabel(event: AdminOrderEvent) {

@@ -1,0 +1,748 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { LocaleProvider } from "@/app/components/locale-provider";
+import { AuthProvider } from "@/app/components/auth-provider";
+import {
+  Alert,
+  AsyncBoundary,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardHead,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  PageHead,
+  Spinner,
+  Tabs,
+  TabPanel,
+  ActiveBadge,
+} from "@/app/components/ui";
+import { useAuth } from "@/app/components/auth-provider";
+import { useI18n } from "@/app/components/locale-provider";
+import {
+  fetchBranches,
+  fetchBranchMenu,
+} from "@/app/lib/catalog";
+import { useCart } from "@/app/lib/cart";
+import { createOrder, type OrderDraft } from "@/app/lib/orders";
+import { fetchAllOrders, updateMyProfile, fetchLoyaltyAccount } from "@/app/lib/account";
+import type { MessageKey } from "@/lib/i18n";
+import { formatPrice } from "@/app/lib/format";
+import type { Branch, PublicMenu, CustomerOrder, PublicItem } from "@/app/lib/types";
+
+type View = "branches" | "menu" | "cart" | "orders" | "account";
+
+export default function CustomerPage() {
+  return (
+    <LocaleProvider>
+      <AuthProvider>
+        <CustomerPageBody />
+      </AuthProvider>
+    </LocaleProvider>
+  );
+}
+
+function CustomerPageBody() {
+  const { t } = useI18n();
+  const { status, user, signIn, signOut } = useAuth();
+  const {
+    lines,
+    count,
+    subtotal,
+    currency,
+    branchId,
+    branchName,
+    hydrated,
+    add,
+    setQuantity,
+    remove,
+    clear,
+  } = useCart();
+
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [view, setView] = useState<View>("branches");
+  const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null);
+  const [menu, setMenu] = useState<PublicMenu[] | null>(null);
+  const [menuLoading, setMenuLoading] = useState(false);
+  const [menuError, setMenuError] = useState<unknown>(null);
+  const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState<unknown>(null);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [loyalty, setLoyalty] = useState<{ points_balance: number; tier: { key: string; name: string } | null } | null>(null);
+
+  async function handleLogin(event: React.FormEvent) {
+    event.preventDefault();
+    setLoginError("");
+    try {
+      await signIn(phone.trim(), password);
+    } catch (caught) {
+      setLoginError(caught instanceof Error ? caught.message : t("error.generic"));
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await signOut();
+    } finally {
+      setView("branches");
+      clear();
+    }
+  }
+
+  async function loadMenu(branchId: string) {
+    setMenuLoading(true);
+    setMenuError(null);
+    try {
+      const menuData = await fetchBranchMenu(branchId);
+      setMenu(menuData);
+    } catch (caught) {
+      setMenuError(caught instanceof Error ? caught.message : t("error.generic"));
+    } finally {
+      setMenuLoading(false);
+    }
+  }
+
+  async function loadOrders() {
+    setOrdersError(null);
+    try {
+      const all = await fetchAllOrders();
+      setOrders(all);
+    } catch (caught) {
+      setOrdersError(caught instanceof Error ? caught.message : t("error.generic"));
+    } finally {
+      setOrdersLoading(false);
+    }
+  }
+
+  async function loadLoyalty() {
+    try {
+      const acct = await fetchLoyaltyAccount();
+      setLoyalty({ points_balance: acct.points_balance, tier: acct.tier });
+    } catch {
+      // Loyalty is optional; silence failures.
+    }
+  }
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      void Promise.resolve().then(() => {
+        loadOrders();
+        loadLoyalty();
+      });
+    }
+  }, [status]);
+
+  function handleAddItem(item: PublicItem) {
+    if (!selectedBranch || !item.is_available) return;
+    const result = add(
+      {
+        branchId: selectedBranch.id,
+        branchName: selectedBranch.name,
+        branchAddress: selectedBranch.address,
+        itemId: item.id,
+        itemName: item.name,
+        price: item.price,
+        currency: item.currency,
+        isTestData: item.is_test_data,
+      },
+      1,
+    );
+    if (!result.ok) {
+      setCheckoutError(
+        result.reason === "branch"
+          ? t("cart.errorDifferentBranch")
+          : result.reason === "currency"
+            ? t("cart.errorDifferentCurrency")
+            : t("cart.errorUnavailable"),
+      );
+    } else {
+      setCheckoutError("");
+      setView("cart");
+    }
+  }
+
+  async function handleCheckout() {
+    if (!branchId || lines.length === 0) return;
+    setCheckoutLoading(true);
+    setCheckoutError("");
+    try {
+      const draft: OrderDraft = {
+        branch_id: branchId,
+        items: lines.map((l) => ({ item_id: l.itemId, quantity: l.quantity })),
+        delivery_address: deliveryAddress,
+        latitude: 0,
+        longitude: 0,
+      };
+      await createOrder(draft, `sofra-${Date.now()}`, subtotal.toString());
+      setCheckoutError("");
+      clear();
+      setView("orders");
+      void loadOrders();
+    } catch (caught) {
+      setCheckoutError(caught instanceof Error ? caught.message : t("error.generic"));
+    } finally {
+      setCheckoutLoading(false);
+    }
+  }
+
+  async function handleSaveProfile() {
+    setProfileSaving(true);
+    try {
+      await updateMyProfile(profileName);
+    } catch {
+      // profile save error surfaced by UI staying stable
+    } finally {
+      setProfileSaving(false);
+    }
+  }
+
+  if (status === "loading") {
+    return (
+      <div style={{ display: "grid", placeItems: "center", minHeight: "100dvh" }}>
+        <Spinner large />
+      </div>
+    );
+  }
+
+  if (status === "anonymous") {
+    return (
+      <div style={{ display: "grid", placeItems: "center", minHeight: "100dvh" }}>
+        <Card>
+          <CardBody className="stack">
+            <div style={{ gap: "var(--s-6)", maxWidth: 400, display: "flex", flexDirection: "column" }}>
+              <PageHead title={t("customer.loginTitle")} subtitle={t("customer.loginSub")} />
+              {loginError ? <Alert variant="error">{loginError}</Alert> : null}
+              <form onSubmit={handleLogin} className="stack" style={{ gap: "var(--s-3)" }}>
+                <Field label={t("auth.phone")} htmlFor="customer-phone" required>
+                  <Input
+                    id="customer-phone"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="+962 7X XXX XXXX"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    required
+                    dir="ltr"
+                  />
+                </Field>
+                <Field label={t("auth.password")} htmlFor="customer-password" required>
+                  <Input
+                    id="customer-password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    dir="ltr"
+                  />
+                </Field>
+                <Button type="submit" variant="primary" block>
+                  {t("auth.login" as MessageKey)}
+                </Button>
+              </form>
+              <p className="muted" style={{ textAlign: "center" }}>
+                {t("customer.guestHint")}
+              </p>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="stack" style={{ gap: "var(--s-5)" }}>
+      <PageHead
+        title={t("customer.appTitle")}
+        subtitle={t("customer.appSub")}
+        actions={
+          <div className="cluster" style={{ gap: "var(--s-2)" }}>
+            {count > 0 ? <Badge variant="support">{count}</Badge> : null}
+            <Button variant="ghost" size="sm" onClick={handleLogout}>
+              {t("nav.signOut")}
+            </Button>
+          </div>
+        }
+      />
+
+      <Tabs
+        items={[
+          { id: "branches", label: t("customer.tabBrowse") },
+          { id: "cart", label: t("customer.tabCart") },
+          { id: "orders", label: t("customer.tabOrders") },
+          { id: "account", label: t("customer.tabAccount") },
+        ]}
+        value={view}
+        onChange={(id) => setView(id as View)}
+        label={t("customer.navLabel")}
+        baseId="customer-nav"
+      />
+
+      <TabPanel id="branches" baseId="customer-nav" hidden={view !== "branches"}>
+        <CustomerBranches
+          t={t}
+          onSelectBranch={async (branch: Branch) => {
+            setSelectedBranch(branch);
+            await loadMenu(branch.id);
+            setView("menu");
+          }}
+        />
+      </TabPanel>
+      <TabPanel id="menu" baseId="customer-nav" hidden={view !== "menu"}>
+        {selectedBranch && menu ? (
+          <CustomerMenu
+            t={t}
+            branch={selectedBranch}
+            menu={menu}
+            menuLoading={menuLoading}
+            menuError={menuError}
+            onAddItem={handleAddItem}
+            onBack={() => {
+              setSelectedBranch(null);
+              setMenu(null);
+              setView("branches");
+            }}
+          />
+        ) : (
+          <div style={{ display: "grid", placeItems: "center", minHeight: "400px" }}>
+            <Spinner />
+          </div>
+        )}
+      </TabPanel>
+      <TabPanel id="cart" baseId="customer-nav" hidden={view !== "cart"}>
+        <CustomerCart
+          t={t}
+          lines={lines}
+          subtotal={subtotal}
+          currency={currency}
+          branchName={branchName}
+          hydrated={hydrated}
+          onSetQuantity={setQuantity}
+          onRemove={remove}
+          onCheckout={handleCheckout}
+          checkoutLoading={checkoutLoading}
+          checkoutError={checkoutError}
+          deliveryAddress={deliveryAddress}
+          setDeliveryAddress={setDeliveryAddress}
+        />
+      </TabPanel>
+      <TabPanel id="orders" baseId="customer-nav" hidden={view !== "orders"}>
+        <CustomerOrders
+          t={t}
+          orders={orders}
+          loading={ordersLoading}
+          error={ordersError}
+          onReload={loadOrders}
+        />
+      </TabPanel>
+      <TabPanel id="account" baseId="customer-nav" hidden={view !== "account"}>
+        <CustomerAccount
+          t={t}
+          user={user}
+          loyalty={loyalty}
+          profileName={profileName}
+          setProfileName={setProfileName}
+          profileSaving={profileSaving}
+          onSaveProfile={handleSaveProfile}
+        />
+      </TabPanel>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- branches */
+function CustomerBranches({
+  t,
+  onSelectBranch,
+}: {
+  t: (key: MessageKey, params?: Record<string, string | number>) => string;
+  onSelectBranch: (branch: Branch) => void;
+}) {
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    fetchBranches()
+      .then((rows) => setBranches(rows.filter((b) => b.is_active)))
+      .catch((caught) => setError(caught))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <Spinner />;
+  if (error) return <ErrorState error={error} onRetry={() => {}} />;
+
+  return (
+    <div>
+      <PageHead title={t("customer.browseTitle")} subtitle={t("customer.browseSub")} />
+      <AsyncBoundary
+        loading={false}
+        error={null}
+        empty={branches.length === 0}
+        emptyTitle={t("customer.noBranchesTitle")}
+        emptyBody={t("customer.noBranchesBody")}
+      >
+        <div className="grid grid-2">
+          {branches.map((branch) => (
+            <Card key={branch.id}>
+              <CardBody>
+                <div className="cluster-between">
+                  <span className="num">{branch.name}</span>
+                  <ActiveBadge active={branch.is_active} />
+                </div>
+                {branch.address ? (
+                  <p className="muted">{branch.address}</p>
+                ) : null}
+                <div className="cluster-between" style={{ marginBlockStart: "var(--s-3)" }}>
+                  <span className="muted">{t("customer.deliveryFee")}</span>
+                  <span className="num">{formatPrice(branch.delivery_fee ?? "0.000", "JOD")}</span>
+                </div>
+                <Button
+                  variant="primary"
+                  block
+                  onClick={() => onSelectBranch(branch)}
+                >
+                  {t("customer.viewMenu")}
+                </Button>
+              </CardBody>
+            </Card>
+          ))}
+        </div>
+      </AsyncBoundary>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ menu */
+function CustomerMenu({
+  t,
+  branch,
+  menu,
+  menuLoading,
+  menuError,
+  onAddItem,
+  onBack,
+}: {
+  t: (key: MessageKey, params?: Record<string, string | number>) => string;
+  branch: Branch;
+  menu: PublicMenu[];
+  menuLoading: boolean;
+  menuError: unknown;
+  onAddItem: (item: PublicItem) => void;
+  onBack: () => void;
+}) {
+  if (menuLoading) return <Spinner />;
+  if (menuError) return <ErrorState error={menuError} onRetry={() => {}} />;
+
+  return (
+    <div>
+      <PageHead
+        title={branch.name}
+        subtitle={t("customer.menuSub")}
+        actions={
+          <Button variant="ghost" size="sm" onClick={onBack}>
+            {t("common.back")}
+          </Button>
+        }
+      />
+      {menu.length === 0 ? (
+        <EmptyState title={t("customer.noMenuTitle")} body={t("customer.noMenuBody")} />
+      ) : (
+        <div className="stack" style={{ gap: "var(--s-4)" }}>
+          {menu.flatMap((m) => m.categories).map((category) => (
+            <Card key={category.id}>
+              <CardBody>
+                <CardHead title={category.name} />
+                <div className="stack" style={{ gap: "var(--s-2)" }}>
+                  {category.items.map((item: PublicItem) => (
+                    <div key={item.id} className="stack" style={{ gap: "var(--s-2)", paddingBlock: "var(--s-2)", borderBottom: "1px solid var(--border-color)" }}>
+                      <div className="cluster-between">
+                        <div>
+                          <span className="num">{item.name}</span>
+                          <Badge
+                            variant={item.is_available ? "success" : "neutral"}
+                          >
+                            {item.is_available ? t("common.available") : t("common.unavailable")}
+                          </Badge>
+                        </div>
+                        <span className="num" dir="ltr">{formatPrice(item.price, item.currency)}</span>
+                      </div>
+                      {item.description ? (
+                        <p className="muted" style={{ fontSize: "0.875rem" }}>
+                          {item.description}
+                        </p>
+                      ) : null}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onAddItem(item)}
+                        disabled={!item.is_available}
+                      >
+                        {t("customer.addToCart")}
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </CardBody>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ cart */
+function CustomerCart({
+  t,
+  lines,
+  subtotal,
+  currency,
+  branchName,
+  hydrated,
+  onSetQuantity,
+  onRemove,
+  onCheckout,
+  checkoutLoading,
+  checkoutError,
+  deliveryAddress,
+  setDeliveryAddress,
+}: {
+  t: (key: MessageKey, params?: Record<string, string | number>) => string;
+  lines: Array<{
+    branchId: string;
+    branchName: string;
+    branchAddress: string | null;
+    itemId: string;
+    itemName: string;
+    price: string;
+    currency: string;
+    quantity: number;
+    isTestData: boolean;
+  }>;
+  subtotal: number;
+  currency: string | null;
+  branchName: string | null;
+  hydrated: boolean;
+  onSetQuantity: (itemId: string, quantity: number) => void;
+  onRemove: (itemId: string) => void;
+  onCheckout: () => void;
+  checkoutLoading: boolean;
+  checkoutError: string;
+  deliveryAddress: string;
+  setDeliveryAddress: (addr: string) => void;
+}) {
+  if (!hydrated) return <Spinner />;
+  if (lines.length === 0) {
+    return (
+      <div>
+        <PageHead title={t("customer.cartTitle")} subtitle={t("customer.cartSub")} />
+        <EmptyState title={t("customer.cartEmptyTitle")} body={t("customer.cartEmptyBody")} />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <PageHead title={t("customer.cartTitle")} subtitle={t("customer.cartSub")} />
+      <div className="stack" style={{ gap: "var(--s-4)" }}>
+        <div className="cluster-between" style={{ paddingBlock: "var(--s-3)" }}>
+          <span className="muted">{t("customer.branch")}</span>
+          <span className="num">{branchName}</span>
+        </div>
+        <Field label={t("customer.deliveryAddress")} htmlFor="customer-delivery-address">
+          <Input
+            id="customer-delivery-address"
+            value={deliveryAddress}
+            onChange={(e) => setDeliveryAddress(e.target.value)}
+          />
+        </Field>
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">{t("customer.colItem")}</th>
+                <th scope="col">{t("customer.colPrice")}</th>
+                <th scope="col">{t("customer.colQty")}</th>
+                <th scope="col">{t("customer.colTotal")}</th>
+                <th scope="col">{t("customer.colActions")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((line) => (
+                <tr key={line.itemId}>
+                  <td>{line.itemName}</td>
+                  <td className="num" dir="ltr">{formatPrice(line.price, line.currency)}</td>
+                  <td>
+                    <div className="cluster" style={{ gap: "var(--s-1)" }}>
+                      <Button variant="ghost" size="sm" onClick={() => onSetQuantity(line.itemId, line.quantity - 1)}>-</Button>
+                      <span className="num">{line.quantity}</span>
+                      <Button variant="ghost" size="sm" onClick={() => onSetQuantity(line.itemId, line.quantity + 1)}>+</Button>
+                    </div>
+                  </td>
+                  <td className="num" dir="ltr">{formatPrice((Number(line.price) * line.quantity).toFixed(3), line.currency)}</td>
+                  <td>
+                    <Button variant="danger" size="sm" onClick={() => onRemove(line.itemId)}>
+                      {t("common.remove")}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="cluster-between" style={{ paddingBlock: "var(--s-3)", fontWeight: "600" }}>
+          <span>{t("customer.subtotal")}</span>
+          <span className="num" dir="ltr">{formatPrice(subtotal.toFixed(3), currency ?? "JOD")}</span>
+        </div>
+        {checkoutError ? <Alert variant="error">{checkoutError}</Alert> : null}
+        <Button
+          variant="primary"
+          block
+          onClick={onCheckout}
+          disabled={checkoutLoading || !deliveryAddress}
+        >
+          {checkoutLoading ? t("common.saving") : t("customer.checkout")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------- orders */
+function CustomerOrders({
+  t,
+  orders,
+  loading,
+  error,
+  onReload,
+}: {
+  t: (key: MessageKey, params?: Record<string, string | number>) => string;
+  orders: CustomerOrder[];
+  loading: boolean;
+  error: unknown;
+  onReload: () => void;
+}) {
+  if (loading) return <Spinner />;
+  if (error) return <ErrorState error={error} onRetry={onReload} />;
+
+  return (
+    <div>
+      <PageHead title={t("customer.ordersTitle")} subtitle={t("customer.ordersSub")} />
+      <AsyncBoundary
+        loading={false}
+        error={null}
+        empty={orders.length === 0}
+        emptyTitle={t("customer.noOrdersTitle")}
+        emptyBody={t("customer.noOrdersBody")}
+      >
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">{t("customer.colOrder")}</th>
+                <th scope="col">{t("customer.colStatus")}</th>
+                <th scope="col">{t("customer.colTotal")}</th>
+                <th scope="col">{t("customer.colDate")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((order) => (
+                <tr key={order.id}>
+                  <td>
+                    <span className="num" dir="ltr">#{order.id.slice(0, 8).toUpperCase()}</span>
+                  </td>
+                  <td>
+                    <Badge variant="neutral">{t(`order.status.${order.status}` as MessageKey)}</Badge>
+                  </td>
+                  <td className="num" dir="ltr">{formatPrice(order.total, order.currency)}</td>
+                  <td className="muted" dir="ltr">{order.created_at.slice(0, 10)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </AsyncBoundary>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- account */
+function CustomerAccount({
+  t,
+  user,
+  loyalty,
+  profileName,
+  setProfileName,
+  profileSaving,
+  onSaveProfile,
+}: {
+  t: (key: MessageKey, params?: Record<string, string | number>) => string;
+  user: { phone_e164: string; full_name?: string | null } | null | undefined;
+  loyalty: { points_balance: number; tier: { key: string; name: string } | null } | null;
+  profileName: string;
+  setProfileName: (name: string) => void;
+  profileSaving: boolean;
+  onSaveProfile: () => void;
+}) {
+  useEffect(() => {
+    if (user?.full_name) setProfileName(user.full_name);
+  }, [user, setProfileName]);
+
+  return (
+    <div>
+      <PageHead title={t("customer.accountTitle")} subtitle={t("customer.accountSub")} />
+      <div className="grid grid-2">
+        <Card>
+          <CardBody>
+            <div className="cluster-between" style={{ paddingBlock: "var(--s-3)" }}>
+              <span className="muted">{t("customer.phone")}</span>
+              <span className="num" dir="ltr">{user?.phone_e164 ?? t("common.none")}</span>
+            </div>
+            <Field label={t("customer.fullName")} htmlFor="customer-profile-name">
+              <Input
+                id="customer-profile-name"
+                value={profileName}
+                onChange={(e) => setProfileName(e.target.value)}
+              />
+            </Field>
+            <Button
+              variant="primary"
+              block
+              disabled={profileSaving}
+              onClick={onSaveProfile}
+            >
+              {profileSaving ? t("common.saving") : t("customer.save")}
+            </Button>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody>
+            <div className="cluster-between" style={{ paddingBlock: "var(--s-3)" }}>
+              <span className="muted">{t("customer.points")}</span>
+              <span className="num">{loyalty?.points_balance ?? 0}</span>
+            </div>
+            {loyalty?.tier ? (
+              <div className="cluster-between" style={{ paddingBlock: "var(--s-3)" }}>
+                <span className="muted">{t("customer.tier")}</span>
+                <span className="num">{loyalty.tier.name}</span>
+              </div>
+            ) : null}
+          </CardBody>
+        </Card>
+      </div>
+    </div>
+  );
+}
