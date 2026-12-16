@@ -1,11 +1,9 @@
-import { cookies } from "next/headers";
 import { isSameOriginRequest } from "@/app/lib/origin";
 import {
   ACCESS_COOKIE,
   ACCESS_MAX_AGE,
   REFRESH_COOKIE,
   REFRESH_MAX_AGE,
-  sessionCookieOptions,
 } from "@/app/lib/session-cookies";
 import {
   BackendUnavailableError,
@@ -95,8 +93,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const cookieStore = await cookies();
-  cookieStore.set(ACCESS_COOKIE, payload.access_token, sessionCookieOptions(ACCESS_MAX_AGE));
-  cookieStore.set(REFRESH_COOKIE, payload.refresh_token, sessionCookieOptions(REFRESH_MAX_AGE));
-  return Response.json({ authenticated: true });
+  const headers = new Headers({ "content-type": "application/json" });
+  headers.append(
+    "Set-Cookie",
+    `${ACCESS_COOKIE}=${payload.access_token}; Path=/; Max-Age=${ACCESS_MAX_AGE}; SameSite=Lax; HttpOnly`,
+  );
+  headers.append(
+    "Set-Cookie",
+    `${REFRESH_COOKIE}=${payload.refresh_token}; Path=/; Max-Age=${REFRESH_MAX_AGE}; SameSite=Lax; HttpOnly`,
+  );
+  return new Response(JSON.stringify({ authenticated: true }), {
+    status: 200,
+    headers,
+  });
 }

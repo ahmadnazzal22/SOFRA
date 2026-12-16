@@ -20,7 +20,7 @@ import {
   type MessageKey,
 } from "@/lib/i18n";
 
-const STORAGE_KEY = "sofra.partner.locale";
+const STORAGE_KEY = "sofra.locale";
 
 export type Translate = (
   key: MessageKey,

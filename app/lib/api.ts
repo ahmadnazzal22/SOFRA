@@ -42,6 +42,9 @@ export async function requestJson<T>(
       ...init,
       headers,
       cache: "no-store",
+      // Same-origin cookie auth: credentials must be included so the browser
+      // sends stored cookies on requests and stores Set-Cookie from login.
+      credentials: init?.credentials ?? "include",
     });
   } catch {
     // fetch rejects on network failure, where there is no HTTP status to read.

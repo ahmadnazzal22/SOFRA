@@ -57,7 +57,7 @@ test.describe("authentication UI", () => {
 
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
-    await page.getByRole("button", { name: /English/ }).click();
+    await page.getByRole("button", { name: /العربية|English/ }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");

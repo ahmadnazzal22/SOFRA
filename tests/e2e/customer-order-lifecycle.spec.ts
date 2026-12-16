@@ -81,6 +81,13 @@ async function trackOrder(page: import("@playwright/test").Page, ref: OrderRef) 
     await route.continue();
   });
   await signIn(page);
+  // First-entry gate: complete the welcome profile so it no longer blocks the UI.
+  const welcomeSheet = page.locator(".acct-sheet");
+  if (await welcomeSheet.isVisible()) {
+    await page.locator("#welcome-profile-name").fill("مستخدم اختبار");
+    await page.locator("form.acct-form button[type='submit']").click();
+    await expect(welcomeSheet).toBeHidden();
+  }
   await page.locator("#conversation-input").fill("وين طلبي؟");
   await page.locator("#conversation-input").press("Enter");
   // The turn finishes only after the live assistant call settles, so allow the
