@@ -150,6 +150,9 @@ def require_customer(user: User) -> None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="An authenticated customer account is required.",
+            # Machine-readable contract (see delivery_idempotency/courier_ops):
+            # clients localize from this code instead of rendering `detail`.
+            headers={"X-Sofra-Reason": "customer_account_required"},
         )
 
 

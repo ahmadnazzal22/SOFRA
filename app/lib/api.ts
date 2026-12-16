@@ -10,11 +10,18 @@ import {
 
 export class ApiError extends Error {
   readonly status: number;
+  readonly issues: { field: string; message: string }[];
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, issues: { field: string; message: string }[] = []) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.issues = issues;
+  }
+
+  /** True when the request never reached the server. */
+  get isNetworkError(): boolean {
+    return this.status === 0;
   }
 }
 

@@ -33,11 +33,6 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   // ZAP 10037: Next.js adds X-Powered-By by default; opt out (official config).
   poweredByHeader: false,
-  // Official App Router option: emit integrity hashes for Next's own scripts so
-  // script-src no longer needs 'unsafe-inline' (see dist/docs CSP guide).
-  experimental: {
-    sri: { algorithm: "sha384" },
-  },
   // ZAP 10038/10020/10021: one global rule matches every page and asset,
   // including '/' (see the documented '/:path*' zero-or-more matcher).
   async headers() {
@@ -65,6 +60,57 @@ const nextConfig: NextConfig = {
             : []),
         ],
       },
+      {
+        // The courier surface is a static Flutter web bundle served from
+        // public/courier. Its index.html has no inline script/style (the
+        // loader is the external flutter_bootstrap.js), so script-src needs
+        // no 'unsafe-inline'. CanvasKit compiles WebAssembly at startup,
+        // which requires 'wasm-unsafe-eval' — the narrow token that still
+        // blocks JS eval (flutter/flutter#127658). 'unsafe-inline' remains
+        // in style-src only: the Flutter engine injects <style> elements
+        // at runtime, which hashes/'unsafe-hashes' cannot cover
+        // (flutter/flutter#86553). Calls the loopback backend directly.
+        source: "/courier",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'wasm-unsafe-eval' blob:",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "img-src 'self' blob: data: https:",
+              "font-src 'self' data: https://fonts.gstatic.com",
+              "connect-src 'self' http://127.0.0.1:8002 https://*.openstreetmap.org https://fonts.gstatic.com",
+              "worker-src 'self' blob:",
+              "object-src 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
+              "frame-ancestors 'none'",
+            ].join("; "),
+          },
+        ],
+      },
+      {
+        source: "/courier/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'wasm-unsafe-eval' blob:",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "img-src 'self' blob: data: https:",
+              "font-src 'self' data: https://fonts.gstatic.com",
+              "connect-src 'self' http://127.0.0.1:8002 https://*.openstreetmap.org https://fonts.gstatic.com",
+              "worker-src 'self' blob:",
+              "object-src 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
+              "frame-ancestors 'none'",
+            ].join("; "),
+          },
+        ],
+      },
     ];
   },
   /* config options here */
@@ -77,6 +123,20 @@ const nextConfig: NextConfig = {
     return ["/restaurants", "/restaurants/:path*", "/assistant", "/cart", "/orders"].map(
       (source) => ({ source, destination: "/", permanent: false }),
     );
+  },
+  // The courier surface is the original Flutter app built for web
+  // (mobile/build/web, exposed at public/courier). Its entry document is
+  // served at /courier/ while its assets resolve under /courier/*.
+  async rewrites() {
+    const backend = (process.env.SOFRA_BACKEND_URL ?? "http://127.0.0.1:8002").replace(/\/+$/, "");
+    return [
+      { source: "/courier", destination: "/courier/index.html" },
+      { source: "/courier/", destination: "/courier/index.html" },
+      // The restored partner dashboard calls the backend with bearer tokens
+      // from the browser. Proxying its API prefix same-origin keeps the
+      // strict app CSP (connect-src 'self') intact in every deployment.
+      { source: "/partner-api/:path*", destination: `${backend}/:path*` },
+    ];
   },
   turbopack: {
     rules: {

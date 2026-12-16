@@ -78,6 +78,12 @@ let updated = 0;
 let removedUnsafeInline = false;
 
 for (const group of manifest.headers ?? []) {
+  // The courier surface is a static Flutter bundle, not framework HTML: its
+  // scoped CSP (inline loader styles, blob workers) must survive verbatim.
+  // Hash injection only applies to framework-owned documents.
+  if (group.source === "/courier" || group.source.startsWith("/courier/")) {
+    continue;
+  }
   for (const header of group.headers ?? []) {
     if (String(header.key).toLowerCase() !== "content-security-policy") continue;
     const directives = String(header.value)

@@ -252,6 +252,9 @@ class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    // Sign-in/MFA failures carry a specific, user-actionable message that
+    // must not be flattened into the generic session-expired text.
+    readonly preserveMessage = false,
   ) {
     super(message);
   }
@@ -301,6 +304,7 @@ async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
 
 function messageOf(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.preserveMessage) return error.message;
     if (error.status === 401) return "انتهت الجلسة. سجّل الدخول مجدداً.";
     if (error.status === 403) return ADMIN_ERROR_MESSAGES[error.message] ?? "حسابك لا يملك الصلاحية المطلوبة لهذا الإجراء.";
     return ADMIN_ERROR_MESSAGES[error.message] ?? error.message;
@@ -493,11 +497,18 @@ export default function AdminConsole() {
       .then(async () => {
         if (!active) return;
         setAuthenticated(true);
-        const result = await loadBrands();
-        if (active && result.length > 0) {
-          setSelectedBrand(result[0]);
-          const branchList = await api<Branch[]>(`/admin/brands/${result[0].id}/branches`);
-          if (active) setBranches(branchList);
+        try {
+          const result = await loadBrands();
+          if (active && result.length > 0) {
+            setSelectedBrand(result[0]);
+            const branchList = await api<Branch[]>(`/admin/brands/${result[0].id}/branches`);
+            if (active) setBranches(branchList);
+          }
+        } catch (error) {
+          // A valid session must not be discarded when the bootstrap
+          // catalog load fails (e.g. a partner whose brand list is
+          // scoped); surface the error inside the console instead.
+          if (active) setErrorMessage(messageOf(error));
         }
       })
       .catch(() => {
@@ -541,9 +552,9 @@ export default function AdminConsole() {
           ? String((payload as Record<string, unknown>).detail)
           : "";
         if (detail === "Invalid username or password.") {
-          throw new ApiError("اسم المستخدم أو كلمة المرور غير صحيحة.", response.status);
+          throw new ApiError("اسم المستخدم أو كلمة المرور غير صحيحة.", response.status, true);
         }
-        throw new ApiError(messageFromPayload(payload, response.status), response.status);
+        throw new ApiError(messageFromPayload(payload, response.status), response.status, true);
       }
       const mfa = readMfaChallenge(payload);
       if (mfa) {
@@ -564,7 +575,7 @@ export default function AdminConsole() {
       if (!challengeToken || isChallengeExpired(mfaExpiresAt)) {
         setChallengeToken(null);
         setMfaExpiresAt(null);
-        throw new ApiError("انتهت صلاحية رمز التحقق. سجّل الدخول من جديد.", 401);
+        throw new ApiError("انتهت صلاحية رمز التحقق. سجّل الدخول من جديد.", 401, true);
       }
       const response = await fetch("/api/session/mfa", {
         method: "POST",
@@ -572,7 +583,7 @@ export default function AdminConsole() {
         body: JSON.stringify({ challenge_token: challengeToken, code }),
       });
       const payload: unknown = await response.json();
-      if (!response.ok) throw new ApiError(messageFromPayload(payload, response.status), response.status);
+      if (!response.ok) throw new ApiError(messageFromPayload(payload, response.status), response.status, true);
       setChallengeToken(null);
       setMfaExpiresAt(null);
       await finishSignIn();

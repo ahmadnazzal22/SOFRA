@@ -13,7 +13,12 @@ import type { NextRequest } from "next/server";
 const ACCESS_COOKIE = "sofra_access";
 const REFRESH_COOKIE = "sofra_refresh";
 const PUBLIC_PATHS = ["/signin"];
-const MANAGE_PREFIX = "/manage";
+// Surfaces that own their sign-in form (admin username+MFA, partner
+// workspace). They render their shell signed-out like /manage always did;
+// the backend enforces real authorization on every BFF call.
+// The courier surface is the Flutter web build under /courier; it owns its
+// own sign-in (courier phone + password) the same way the shells above do.
+const SHELL_PREFIXES = ["/manage", "/admin", "/restaurant", "/courier"];
 
 /**
  * Next's redirect helper does not set Content-Type on the 307 body (ZAP 10019).
@@ -40,7 +45,9 @@ function safeNext(value: string | null, request: NextRequest): string {
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const isManage = pathname === MANAGE_PREFIX || pathname.startsWith(`${MANAGE_PREFIX}/`);
+  const isManageShell = SHELL_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
   const isPublic = PUBLIC_PATHS.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`),
   );
@@ -61,7 +68,7 @@ export function proxy(request: NextRequest) {
   // customer /signin (which expects only a customer account) made the admin
   // login unreachable. Real authorization is enforced by the backend on
   // every BFF call, so rendering the shell grants nothing.
-  if (isManage) {
+  if (isManageShell) {
     return NextResponse.next();
   }
 
@@ -84,6 +91,6 @@ export const config = {
   matcher: [
     // `/api` is public at the transport layer: each BFF route authenticates
     // itself. Everything else, including `/manage*`, gets the shell gate above.
-    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|gif|woff|woff2)$).*)",
+    "/((?!api|partner-api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|gif|woff|woff2)$).*)",
   ],
 };

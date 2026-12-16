@@ -6,8 +6,12 @@ import { expect, test } from "@playwright/test";
  * challenge screen -> TOTP code -> console. It runs only when the dedicated
  * test admin's credentials and TOTP seed are supplied, so the default suite is
  * unaffected and no secret is stored in the repository.
+ *
+ * /manage sign-in is username-based; the username input keeps the legacy
+ * `name="phone"` attribute. Supply it via SOFRA_ADMIN_USERNAME
+ * (SOFRA_ADMIN_PHONE is accepted as a legacy fallback).
  */
-const PHONE = process.env.SOFRA_ADMIN_PHONE;
+const USERNAME = process.env.SOFRA_ADMIN_USERNAME ?? process.env.SOFRA_ADMIN_PHONE;
 const PASSWORD = process.env.SOFRA_ADMIN_PASSWORD;
 const SECRET = process.env.SOFRA_MFA_SECRET;
 
@@ -37,12 +41,12 @@ function totp(secret: string): string {
 }
 
 test.describe("admin mfa", () => {
-  test.skip(!PHONE || !PASSWORD || !SECRET, "admin MFA credentials not provided");
+  test.skip(!USERNAME || !PASSWORD || !SECRET, "admin MFA credentials not provided");
 
   test("sign-in requires TOTP and reaches the console", async ({ page }) => {
     test.setTimeout(90_000);
     await page.goto("/manage");
-    await page.locator('input[name="phone"]').fill(PHONE!);
+    await page.locator('input[name="phone"]').fill(USERNAME!);
     await page.locator('input[name="password"]').fill(PASSWORD!);
     await page.locator('form button[type="submit"]').click();
 

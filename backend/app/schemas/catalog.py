@@ -512,3 +512,50 @@ def validate_exception_interval(
         raise ValueError("An open exception requires both opening and closing times.")
     if opens_at == closes_at:
         raise ValueError("Opening and closing times must differ.")
+
+
+# ---------------------------------------------------------------------------
+# Restaurant Partner surface: store / membership
+# (restored verbatim from the integration branch partner API)
+# ---------------------------------------------------------------------------
+
+
+class StoreSummaryResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    is_active: bool
+    role_key: str | None
+    role_name: str | None
+    branch_count: int
+    permissions: list[str]
+
+
+class BranchSummaryResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    city: str | None
+    district: str | None
+    review_status: str
+    address: str | None
+
+
+class StoreDetailResponse(StoreSummaryResponse):
+    created_at: datetime
+    branches: list[BranchSummaryResponse]
+
+
+class PermissionSetResponse(BaseModel):
+    store_id: uuid.UUID
+    role_key: str | None
+    role_name: str | None
+    permissions: list[str]
+
+
+class StaffMemberResponse(BaseModel):
+    membership_id: uuid.UUID
+    user_id: uuid.UUID
+    phone_e164: str
+    status: str
+    role_key: str
+    role_name: str
+    created_at: datetime

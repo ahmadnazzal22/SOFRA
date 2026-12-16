@@ -34,7 +34,7 @@ from app.models.catalog_sources import (
     SourceRestaurant,
 )
 from app.models.identity import User
-from app.models.stores import Store
+from app.models.stores import Store, StoreMembership
 from app.schemas.catalog import (
     BranchBrandUpdateRequest,
     BranchClosureUpdateRequest,
@@ -106,6 +106,38 @@ from app.services.store_provisioning import ProvisioningError, provision_store_r
 
 router = APIRouter(tags=["catalog"])
 admin_router = APIRouter(prefix="/admin", tags=["catalog administration"])
+
+
+def _brand_scope(
+    session: Session, user: User
+) -> tuple[list[uuid.UUID] | None, list[uuid.UUID]]:
+    """Brand visibility for the admin/partner console bootstrap.
+
+    Admins see every brand (``None``). Store staff see only the brands of
+    stores where they hold an active membership, scoped to those stores.
+    Anyone else (customers, couriers, staff without memberships) is denied.
+    Returns ``(brand_ids_or_None, store_ids_for_scoping)``.
+    """
+    if user.global_role is not None and user.global_role.key == "admin":
+        return None, []
+    store_ids = list(
+        session.scalars(
+            select(StoreMembership.store_id).where(
+                StoreMembership.user_id == user.id,
+                StoreMembership.status == "active",
+            )
+        ).all()
+    )
+    if not store_ids:
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+    brand_ids = list(
+        session.scalars(
+            select(Branch.brand_id)
+            .where(Branch.store_id.in_(store_ids))
+            .distinct()
+        ).all()
+    )
+    return brand_ids, store_ids
 
 
 class CatalogSourceDryRunRequest(BaseModel):
@@ -190,7 +222,17 @@ def _expanded_search_terms(query: str) -> list[str]:
             if variant and variant not in expanded:
                 expanded.append(variant)
     if not expanded and query.strip():
-        expanded.append(query.strip())
+        # Every token was dropped as filler (e.g. "وجبة" is a stopword, so
+        # search_terms returns []). Fall back to the normalized tokens
+        # first: rerank comparisons run against normalized text, so a raw
+        # "ة" token would never match the normalized "ه" spelling. Keep
+        # the raw query last for SQL matching against stored spellings.
+        for token in arabic_search.normalize_arabic(query).split():
+            if token not in expanded:
+                expanded.append(token)
+        raw = query.strip()
+        if raw not in expanded:
+            expanded.append(raw)
     return expanded[:32]
 
 
@@ -584,15 +626,16 @@ def create_brand(
 
 @admin_router.get("/brands", response_model=list[BrandResponse])
 def list_brands(
-    admin: User = Depends(get_admin_user),
+    user: User = Depends(get_current_user),
     session: Session = Depends(get_db),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
 ) -> list[BrandResponse]:
-    del admin
-    brands = session.scalars(
-        select(Brand).order_by(Brand.created_at.desc()).offset(offset).limit(limit)
-    )
+    brand_ids, _store_ids = _brand_scope(session, user)
+    query = select(Brand).order_by(Brand.created_at.desc())
+    if brand_ids is not None:
+        query = query.where(Brand.id.in_(brand_ids))
+    brands = session.scalars(query.offset(offset).limit(limit))
     return [BrandResponse.model_validate(row, from_attributes=True) for row in brands]
 
 
@@ -692,20 +735,23 @@ def create_branch(
 @admin_router.get("/brands/{brand_id}/branches", response_model=list[BranchResponse])
 def list_brand_branches(
     brand_id: uuid.UUID,
-    admin: User = Depends(get_admin_user),
+    user: User = Depends(get_current_user),
     session: Session = Depends(get_db),
 ) -> list[BranchResponse]:
-    del admin
+    brand_ids, store_ids = _brand_scope(session, user)
     if session.scalar(select(Brand.id).where(Brand.id == brand_id)) is None:
         raise HTTPException(status_code=404, detail="Brand not found.")
-    branches = list(
-        session.scalars(
-            select(Branch)
-            .options(joinedload(Branch.store))
-            .where(Branch.brand_id == brand_id)
-            .order_by(Branch.name, Branch.id)
-        )
+    if brand_ids is not None and brand_id not in brand_ids:
+        raise HTTPException(status_code=404, detail="Brand not found.")
+    branch_query = (
+        select(Branch)
+        .options(joinedload(Branch.store))
+        .where(Branch.brand_id == brand_id)
+        .order_by(Branch.name, Branch.id)
     )
+    if brand_ids is not None:
+        branch_query = branch_query.where(Branch.store_id.in_(store_ids))
+    branches = list(session.scalars(branch_query))
     coordinates = _branch_coordinates(session, [row.id for row in branches])
     return [
         _branch_response(session, row, coordinates=coordinates.get(row.id))
