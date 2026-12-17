@@ -3,6 +3,8 @@
 /// Availability (the item's own flag) and orderability (item availability plus
 /// the branch's open/accepting-orders state) are deliberately separate: a good
 /// item in a closed branch is visible but must never be added to an order.
+import '../../../core/bidi.dart';
+
 class CatalogSearchResult {
   const CatalogSearchResult({
     required this.brandId,
@@ -63,10 +65,7 @@ class CatalogSearchResult {
     return '';
   }
 
-  String get formattedPrice {
-    final amount = price.toStringAsFixed(3);
-    return currency == 'JOD' ? '$amount د.أ' : '$amount $currency';
-  }
+  String get formattedPrice => amountText(price.toString(), currency: currency);
 
   factory CatalogSearchResult.fromJson(Map<String, dynamic> json) {
     String requiredString(String key) {

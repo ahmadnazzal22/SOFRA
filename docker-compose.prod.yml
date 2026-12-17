@@ -1,0 +1,42 @@
+# Production compose override (M10).
+#
+# Not applied automatically: local development keeps using
+# docker-compose.yml (source mount + --reload). Use this file together with the
+# database definition:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#                  -f backend/docker-compose.db.yml up -d
+#
+# Differences from the development file:
+# - no source mount and no --reload (the image already runs uvicorn without it)
+# - secrets and the database URL are required, never defaulted
+# - the API waits for the database healthcheck before starting
+# - the published port is bound to loopback only; put a TLS-terminating reverse
+#   proxy (Caddy/Nginx/Traefik) in front of it in staging/production.
+
+services:
+  backend:
+    # uvicorn must not rewrite scope["client"] from X-Forwarded-For; the app
+    # enforces its own trusted-proxy boundary via AUTH_TRUSTED_PROXY_IPS.
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    volumes: []
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set}
+      AUTH_JWT_SIGNING_SECRET: ${AUTH_JWT_SIGNING_SECRET:?AUTH_JWT_SIGNING_SECRET must be set}
+      AUTH_OTP_HMAC_SECRET: ${AUTH_OTP_HMAC_SECRET:?AUTH_OTP_HMAC_SECRET must be set}
+      AUTH_MFA_ENCRYPTION_KEY: ${AUTH_MFA_ENCRYPTION_KEY:?AUTH_MFA_ENCRYPTION_KEY must be set}
+      # Set only when the TLS proxy really peers with this loopback-bound port.
+      # Leave empty to ignore all forwarded headers and use the socket peer.
+      AUTH_TRUSTED_PROXY_IPS: ${AUTH_TRUSTED_PROXY_IPS:-}
+      SOFRA_CORS_ORIGINS: ${SOFRA_CORS_ORIGINS:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

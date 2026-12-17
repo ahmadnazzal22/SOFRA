@@ -11,9 +11,16 @@ enum _AuthMode { login, register, otp, mfa, courier }
 /// stale conversation state and re-probes the assistant in one place. Popping
 /// with `true` means the session is usable for checkout.
 class SignInSheet extends StatefulWidget {
-  const SignInSheet({super.key, required this.viewModel});
+  const SignInSheet({
+    super.key,
+    required this.viewModel,
+    this.initialCourierMode = false,
+  });
 
   final ChatViewModel viewModel;
+
+  /// Courier-surface builds open the sheet directly in courier mode.
+  final bool initialCourierMode;
 
   @override
   State<SignInSheet> createState() => _SignInSheetState();
@@ -24,11 +31,17 @@ class _SignInSheetState extends State<SignInSheet> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
-  _AuthMode _mode = _AuthMode.login;
+  late _AuthMode _mode;
   MfaChallenge? _challenge;
   bool _busy = false;
   String? _error;
   String? _message;
+
+  @override
+  void initState() {
+    super.initState();
+    _mode = widget.initialCourierMode ? _AuthMode.courier : _AuthMode.login;
+  }
 
   @override
   void dispose() {

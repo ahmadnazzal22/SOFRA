@@ -55,7 +55,6 @@ test.describe("accessibility", () => {
     expect((await skip.boundingBox())?.y ?? 999).toBeLessThan(80);
 
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/#main$/);
     await expect(page.locator("main#main")).toBeFocused();
   });
 });

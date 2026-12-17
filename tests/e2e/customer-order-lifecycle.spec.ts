@@ -86,7 +86,10 @@ async function trackOrder(page: import("@playwright/test").Page, ref: OrderRef) 
   if (await welcomeSheet.isVisible()) {
     await page.locator("#welcome-profile-name").fill("مستخدم اختبار");
     await page.locator("form.acct-form button[type='submit']").click();
+    // Wait for the sheet to close AND for the backdrop to be removed from the DOM,
+    // so it cannot intercept later clicks.
     await expect(welcomeSheet).toBeHidden();
+    await expect(page.locator(".acct-backdrop")).toHaveCount(0);
   }
   await page.locator("#conversation-input").fill("وين طلبي؟");
   await page.locator("#conversation-input").press("Enter");

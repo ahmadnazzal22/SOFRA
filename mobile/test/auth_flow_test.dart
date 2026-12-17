@@ -180,21 +180,147 @@ void main() {
     expect(storage.value, isNull);
   });
 
-  test('restore ignores an already expired persisted session', () async {
+  test('a transient refresh failure keeps the session and can retry', () async {
+    var now = DateTime.utc(2026, 11, 25, 12, 0);
+    final storage = MemoryTokenStorage();
+    final session = SessionController(
+      storage: storage,
+      clock: () => now,
+      autoRefresh: false,
+    );
+    var failTransiently = true;
+    session.setRepository(
+      StubAuthRepository(
+        onRefresh: (token) async {
+          if (failTransiently) {
+            throw const AuthException(AuthFailure.connection);
+          }
+          return testSession('recovered');
+        },
+      ),
+    );
+    session.setSession(testSession('stale'));
+    now = now.add(const Duration(seconds: 119));
+
+    // Connection failure: no token this time, but the session (and its
+    // 72-hour refresh credential) must survive.
+    expect(await session.token(), isNull);
+    expect(session.isSignedIn, isTrue);
+    expect(storage.value, isNotNull);
+
+    failTransiently = false;
+    expect(await session.token(), 'recovered');
+    expect(session.session?.accessToken, 'recovered');
+  });
+
+  test('a rate-limited refresh failure keeps the session', () async {
+    var now = DateTime.utc(2026, 11, 25, 12, 0);
+    final storage = MemoryTokenStorage();
+    final session = SessionController(
+      storage: storage,
+      clock: () => now,
+      autoRefresh: false,
+    );
+    session.setRepository(
+      StubAuthRepository(
+        onRefresh: (token) async =>
+            throw const AuthException(AuthFailure.rateLimited, statusCode: 429),
+      ),
+    );
+    session.setSession(testSession('stale'));
+    now = now.add(const Duration(seconds: 119));
+
+    expect(await session.token(), isNull);
+    expect(session.isSignedIn, isTrue);
+    expect(storage.value, isNotNull);
+  });
+
+  test('restore keeps a session whose access token already expired', () async {
     final now = DateTime.utc(2026, 11, 25, 12, 0);
     final expired = testSession('expired').toStorage();
-    expired['expires_at'] = now.subtract(const Duration(seconds: 1)).toIso8601String();
+    expired['expires_at'] =
+        now.subtract(const Duration(seconds: 1)).toIso8601String();
     final storage = MemoryTokenStorage()..value = expired;
     final session = SessionController(
       storage: storage,
       clock: () => now,
       autoRefresh: false,
     );
+    final auth = StubAuthRepository(
+      onRefresh: (token) async => testSession('fresh'),
+    );
+    session.setRepository(auth);
 
     await session.restore();
 
+    // Access lapsed but the refresh credential is still valid: the session
+    // is kept and the first token read rotates it.
+    expect(session.isSignedIn, isTrue);
+    expect(await session.token(), 'fresh');
+    expect(auth.refreshes, 1);
+  });
+
+  test('restore drops the session when refresh is terminally rejected', () async {
+    final now = DateTime.utc(2026, 11, 25, 12, 0);
+    final expired = testSession('expired').toStorage();
+    expired['expires_at'] =
+        now.subtract(const Duration(seconds: 1)).toIso8601String();
+    final storage = MemoryTokenStorage()..value = expired;
+    final session = SessionController(
+      storage: storage,
+      clock: () => now,
+      autoRefresh: false,
+    );
+    session.setRepository(
+      StubAuthRepository(
+        onRefresh: (token) async =>
+            throw const AuthException(AuthFailure.invalidCredentials),
+      ),
+    );
+
+    await session.restore();
+    expect(await session.token(), isNull);
+
     expect(session.isSignedIn, isFalse);
     expect(storage.value, isNull);
+  });
+
+  test('me() unauthorized after a transient refresh failure keeps session', () async {
+    var now = DateTime.utc(2026, 11, 25, 12, 0);
+    final storage = MemoryTokenStorage();
+    final session = SessionController(
+      storage: storage,
+      clock: () => now,
+      autoRefresh: false,
+    );
+    final client = MockClient((request) async {
+      if (request.url.path == '/auth/refresh') {
+        throw http.ClientException('connection reset', request.url);
+      }
+      return _json({'detail': 'Unauthorized'}, 401);
+    });
+    final repository = HttpAuthRepository(
+      baseUrl: 'http://localhost:8000',
+      client: client,
+      session: session,
+    );
+    session.setSession(testSession('stale'));
+    now = now.add(const Duration(seconds: 119));
+
+    await expectLater(
+      repository.me(),
+      throwsA(
+        isA<AuthException>().having(
+          (e) => e.failure,
+          'failure',
+          AuthFailure.invalidCredentials,
+        ),
+      ),
+    );
+    // The refresh died in transit, not with a terminal 401: the session
+    // (and stored refresh credential) must survive for the next retry.
+    expect(session.isSignedIn, isTrue);
+    expect(storage.value, isNotNull);
   });
 
   test('view model drives register, OTP, MFA and server logout', () async {

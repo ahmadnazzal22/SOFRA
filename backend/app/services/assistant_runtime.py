@@ -3750,7 +3750,7 @@ def _restaurant_first_flow_reply(
     if reply.restaurant is not None and state is not None:
         state.selected_restaurant_id = str(reply.restaurant["id"])
         state.menu_displayed = flow.menu_displayed
-    return AssistantChatResponse(answer=reply.text, tools_used=[])
+    return AssistantChatResponse(answer=reply.text, tools_used=["search_catalog"], provider="deterministic", model=None)
 
 
 def run_assistant_turn(

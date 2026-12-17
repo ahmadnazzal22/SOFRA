@@ -20,9 +20,17 @@ String currencyLabel(String? currency) {
   return code.isEmpty || code == 'JOD' ? 'د.أ' : code;
 }
 
-/// A money amount exactly as the server returned it, never recomputed.
-String amountText(String amount, {String? currency}) =>
-    '${isolateLtr(amount)} ${currencyLabel(currency)}';
+/// A money amount for display. JOD amounts are shown at the product's
+/// two-decimal precision (the server serializes at 3dp); other currencies
+/// keep the server string untouched.
+String amountText(String amount, {String? currency}) {
+  final code = (currency ?? '').trim().toUpperCase();
+  final parsed = double.tryParse(amount);
+  final display = (code.isEmpty || code == 'JOD') && parsed != null
+      ? parsed.toStringAsFixed(2)
+      : amount;
+  return '${isolateLtr(display)} ${currencyLabel(currency)}';
+}
 
 /// A distance in metres, formatted the way the driver screen reads it.
 String distanceText(int metres) {

@@ -181,7 +181,9 @@ export function ConversationApp() {
   const router = useRouter();
   const { locale, t, toggle } = useLocale();
   const userName = session.user?.full_name?.trim() ?? "";
+  const [welcomeCompleted, setWelcomeCompleted] = useState(false);
   const needsProfile =
+    !welcomeCompleted &&
     session.user !== null &&
     (!session.user.full_name?.trim() || session.user.profile_completed === false);
   const [turns, setTurns] = useState<Turn[]>(() => [openingTurn(locale)]);
@@ -323,6 +325,7 @@ export function ConversationApp() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         setLocationOpen(false);
       }
     };
@@ -798,7 +801,7 @@ export function ConversationApp() {
                 user={session.user}
                 locale={locale}
                 onLogout={() => void logout()}
-                onProfileUpdated={() => void session.refresh()}
+                onProfileUpdated={async () => { await session.refresh(); }}
               />
             ) : null}
           </div>
@@ -1140,7 +1143,7 @@ export function ConversationApp() {
         <WelcomeProfile
           user={session.user}
           locale={locale}
-          onSaved={() => void session.refresh()}
+          onSaved={() => { setWelcomeCompleted(true); void session.refresh(); }}
           onLogout={() => void logout()}
         />
       ) : null}

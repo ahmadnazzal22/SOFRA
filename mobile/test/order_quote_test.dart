@@ -118,7 +118,7 @@ void main() {
 
     expect(find.textContaining('خصم العروض'), findsOneWidget);
     expect(find.textContaining('مسافة التوصيل 5.2 كم'), findsOneWidget);
-    expect(find.textContaining('10.500 د.أ'), findsOneWidget);
+    expect(find.textContaining('\u206610.50\u2069 د.أ'), findsOneWidget);
     expect(find.textContaining('تعديل وقود'), findsOneWidget);
     expect(find.textContaining('استبدال نقاط الولاء'), findsOneWidget);
   });

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/bidi.dart';
 import '../models/order_quote.dart';
 
 /// Arabic, RTL-first summary of a server quote.
@@ -36,7 +37,7 @@ class _CheckoutSummaryCardState extends State<CheckoutSummaryCard> {
 
   static double _num(String value) => double.tryParse(value) ?? 0;
 
-  String _money(String value) => '$value د.أ';
+  String _money(String value) => amountText(value);
 
   @override
   Widget build(BuildContext context) {

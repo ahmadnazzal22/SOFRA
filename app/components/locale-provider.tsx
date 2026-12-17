@@ -21,6 +21,7 @@ import {
 } from "@/lib/i18n";
 
 const STORAGE_KEY = "sofra.locale";
+const LOCALE_CHANGE = "sofra-locale-change";
 
 export type Translate = (
   key: MessageKey,
@@ -91,6 +92,25 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = locale;
     document.documentElement.dir = directionOf(locale);
   }, [locale]);
+
+  // Sync with app/lib/locale.tsx and other locale consumers via window events.
+  useEffect(() => {
+    const onChange = (event: CustomEvent<{ locale: Locale }>) => {
+      writeLocale(event.detail.locale);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY) {
+        const stored = event.newValue === "en" ? "en" : "ar";
+        writeLocale(stored);
+      }
+    };
+    window.addEventListener(LOCALE_CHANGE, onChange as EventListener);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(LOCALE_CHANGE, onChange as EventListener);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
 
   const setLocale = useCallback((next: Locale) => writeLocale(next), []);
   const toggleLocale = useCallback(

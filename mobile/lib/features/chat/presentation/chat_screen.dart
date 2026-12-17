@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/bidi.dart';
+
 import '../../auth/presentation/sign_in_sheet.dart';
 import '../../checkout/data/address_search.dart';
 import '../../checkout/data/delivery_location.dart';
@@ -17,13 +19,18 @@ import '../view_models/chat_view_model.dart';
 import '../../courier/data/courier_repository.dart';
 import '../../courier/presentation/courier_screen.dart';
 
-Future<bool?> _showSignIn(BuildContext context, ChatViewModel viewModel) {
+Future<bool?> _showSignIn(
+  BuildContext context,
+  ChatViewModel viewModel, {
+  bool courierMode = false,
+}) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: const Color(0xFFFFFCF6),
-    builder: (_) => SignInSheet(viewModel: viewModel),
+    builder: (_) =>
+        SignInSheet(viewModel: viewModel, initialCourierMode: courierMode),
   );
 }
 
@@ -87,12 +94,17 @@ class ChatScreen extends StatefulWidget {
     this.speechOutput,
     this.courierRepository,
     this.addressSearch,
+    this.courierSurface = false,
   });
 
   final SpeechInputAdapter? speechInput;
   final SpeechOutputAdapter? speechOutput;
   final CourierRepository? courierRepository;
   final AddressSearchRepository? addressSearch;
+
+  /// Courier-surface builds (SOFRA_SURFACE=courier) open the courier
+  /// sign-in directly and continue into the courier dashboard.
+  final bool courierSurface;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -113,6 +125,33 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _speechInput = widget.speechInput ?? PlatformSpeechInputAdapter();
     _speechOutput = widget.speechOutput ?? PlatformSpeechOutputAdapter();
+    if (widget.courierSurface) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_enterCourierSurface()),
+      );
+    }
+  }
+
+  Future<void> _enterCourierSurface() async {
+    // Session restore is asynchronous; give it a brief chance to land so a
+    // signed-in courier reload does not flash the sign-in sheet.
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (!mounted) return;
+    final viewModel = context.read<ChatViewModel>();
+    if (!viewModel.isSignedIn) {
+      final signedIn = await _showSignIn(
+        context,
+        viewModel,
+        courierMode: true,
+      );
+      if (signedIn != true || !mounted) return;
+    }
+    if (widget.courierRepository == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CourierScreen(repository: widget.courierRepository!),
+      ),
+    );
   }
 
   @override
@@ -1171,7 +1210,7 @@ class _DraftOrderSheetState extends State<DraftOrderSheet> {
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   Text(
-                    '${total.toStringAsFixed(3)} د.أ',
+                    amountText(total.toString()),
                     style: const TextStyle(
                       color: Color(0xFF31594D),
                       fontWeight: FontWeight.w800,

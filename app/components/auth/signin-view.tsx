@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Languages, Loader2, ShieldCheck } from "lucide-r
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, requestJson } from "@/app/lib/api";
-import { useLocale } from "@/app/lib/locale";
+import { useLocale, setLocale } from "@/app/lib/locale";
 import {
   isChallengeExpired,
   readMfaChallenge,
@@ -52,9 +52,15 @@ export function SignInView({
   googleStatus?: string;
 }) {
   const router = useRouter();
-  const { dir, t, toggle } = useLocale();
+  const { dir, t } = useLocale();
   const Forward = dir === "rtl" ? ArrowLeft : ArrowRight;
   const Backward = dir === "rtl" ? ArrowRight : ArrowLeft;
+  const toggleLocale = useCallback(() => {
+    const next = dir === "rtl" ? "en" : "ar";
+    setLocale(next);
+    document.documentElement.lang = next;
+    document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
+  }, [dir]);
   /**
    * `next` is resolved on submit rather than through useSearchParams: that hook
    * forces this whole form out of the prerendered HTML (the page shipped an
@@ -309,7 +315,7 @@ export function SignInView({
           <button
             type="button"
             className={s.langButton}
-            onClick={toggle}
+            onClick={toggleLocale}
             aria-label={`${t("lang.switch")} — ${t("lang.switchLabel")}`}
           >
             <Languages size={15} aria-hidden="true" />

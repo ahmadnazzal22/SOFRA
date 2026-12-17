@@ -31,7 +31,7 @@ export function useSession() {
       setError(
         caught instanceof Error ? caught.message : "تعذّر التحقق من الجلسة.",
       );
-      return null;
+      throw caught;
     } finally {
       setBusy(false);
     }

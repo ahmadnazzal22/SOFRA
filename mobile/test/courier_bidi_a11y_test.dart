@@ -180,13 +180,28 @@ void main() {
 
   test('numbers are isolated so the currency never jumps to the wrong side', () {
     expect(isolateLtr('2.750'), '\u20662.750\u2069');
-    expect(amountText('2.750'), '\u20662.750\u2069 د.أ');
+    expect(amountText('2.750'), '\u20662.75\u2069 د.أ');
     expect(amountText('12.000', currency: 'USD'), '\u206612.000\u2069 USD');
     expect(distanceText(850), '\u2066850\u2069 م');
     expect(distanceText(1500), '\u20661.5\u2069 كم');
     expect(minutesText(6), '\u20666\u2069 د');
     expect(countText(3, 'أصناف'), '\u20663\u2069 أصناف');
     expect(currencyLabel(null), 'د.أ');
+  });
+
+  test('amountText formats JOD at exactly two decimals regardless of input precision', () {
+    expect(amountText('0'), '\u20660.00\u2069 د.أ');
+    expect(amountText('15'), '\u206615.00\u2069 د.أ');
+    expect(amountText('15.0'), '\u206615.00\u2069 د.أ');
+    expect(amountText('15.000'), '\u206615.00\u2069 د.أ');
+    expect(amountText('15.005'), '\u206615.01\u2069 د.أ');
+    expect(amountText('999.999'), '\u20661000.00\u2069 د.أ');
+    expect(amountText('0.5'), '\u20660.50\u2069 د.أ');
+  });
+
+  test('amountText preserves non-JOD currency precision', () {
+    expect(amountText('12.000', currency: 'USD'), '\u206612.000\u2069 USD');
+    expect(amountText('7.5', currency: 'SAR'), '\u20667.5\u2069 SAR');
   });
 
   testWidgets('the driver screen renders right-to-left', (tester) async {

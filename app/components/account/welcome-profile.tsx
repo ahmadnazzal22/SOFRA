@@ -58,13 +58,14 @@ export function WelcomeProfile({
 }: {
   user: CustomerUser;
   locale: Locale;
-  onSaved: (updated: CustomerUser) => void;
+  onSaved: (updated: CustomerUser) => void | Promise<void>;
   onLogout: () => void;
 }) {
   const text = TEXT[locale];
   const [name, setName] = useState(user.full_name?.trim() ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [closed, setClosed] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
 
@@ -86,7 +87,10 @@ export function WelcomeProfile({
     setError("");
     try {
       const updated = await updateMyProfile(value);
-      onSaved(updated);
+      // Close immediately so the backdrop cannot intercept later clicks.
+      // Session refresh runs in the background to update the shell state.
+      setClosed(true);
+      void onSaved(updated);
     } catch {
       setError(text.error);
     } finally {
@@ -94,8 +98,13 @@ export function WelcomeProfile({
     }
   };
 
+  if (closed) return null;
+  // Do not re-render if the account is already complete (e.g. after session
+  // refresh updated the user but this component is still mounted).
+  if (user.full_name?.trim() && user.profile_completed) return null;
+
   return (
-    <div className="acct-backdrop" role="presentation">
+    <div className="acct-backdrop" role="presentation" style={{ pointerEvents: "none" }}>
       <div
         className="acct-sheet"
         role="dialog"

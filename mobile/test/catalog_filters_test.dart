@@ -73,7 +73,7 @@ void main() {
     expect(seen!.queryParameters['city'], 'عمان');
     expect(seen!.queryParameters['district'], 'الجبيهة');
     expect(seen!.queryParameters['browse'], 'true');
-    expect(seen!.queryParameters['max_price'], '7.500');
+    expect(seen!.queryParameters['max_price'], '7.50');
     expect(seen!.queryParameters['price_currency'], 'JOD');
     expect(seen!.queryParameters['limit'], '40');
   });
@@ -122,7 +122,7 @@ void main() {
 
     expect(results.map((row) => row.itemId), ['i1', 'i2']);
     expect(results.first.price, 0);
-    expect(results.first.formattedPrice, '0.000 د.أ');
+    expect(results.first.formattedPrice, '\u20660.00\u2069 د.أ');
     expect(results.first.canAdd, isTrue);
     expect(results.last.price, 0);
     expect(results.last.canAdd, isFalse);

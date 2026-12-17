@@ -314,4 +314,30 @@ void main() {
     expect(model.isPolling, isTrue);
     model.stopPolling();
   });
+
+  test('a customer-account rejection is localized, never the English detail', () async {
+    // SOFRA-016: a courier session opening the customer orders tab gets a
+    // 403 with reason customer_account_required. The chat view model
+    // renders ApiException.detail verbatim, so the repository must
+    // localize it before it reaches the screen.
+    final client = MockClient((request) async {
+      return http.Response(
+        jsonEncode({'detail': 'An authenticated customer account is required.'}),
+        403,
+        headers: const {
+          'content-type': 'application/json; charset=utf-8',
+          'x-sofra-reason': 'customer_account_required',
+        },
+      );
+    });
+    final model = _model(client);
+    addTearDown(model.dispose);
+
+    await model.loadOrders();
+
+    expect(model.orderError, isNotNull);
+    expect(model.orderError, isNot(contains('customer account')));
+    expect(model.orderError, contains('حسابات العملاء'));
+    expect(model.orders, isEmpty);
+  });
 }

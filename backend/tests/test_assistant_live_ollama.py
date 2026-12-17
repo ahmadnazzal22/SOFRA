@@ -104,7 +104,8 @@ def test_unreachable_provider_returns_a_stable_error(http_env, monkeypatch) -> N
         )
         headers = _auth(login.json()["access_token"])
         response = client.post(
-            "/assistant/chat", json={"message": "شو عندكم من أكل؟"}, headers=headers
+            "/assistant/chat",
+            json={"message": "احكيلي نكتة خفيفة قصيرة"}, headers=headers
         )
         assert response.status_code == 502
         assert "provider could not complete" in response.json()["detail"]
@@ -140,7 +141,8 @@ def test_unresponsive_provider_times_out(http_env, monkeypatch) -> None:
         headers = _auth(login.json()["access_token"])
         started = time.perf_counter()
         response = client.post(
-            "/assistant/chat", json={"message": "شو عندكم من أكل؟"}, headers=headers
+            "/assistant/chat",
+            json={"message": "احكيلي نكتة خفيفة قصيرة"}, headers=headers
         )
         elapsed = time.perf_counter() - started
         assert response.status_code == 502
@@ -159,14 +161,16 @@ def test_retry_after_an_outage_succeeds_without_restart(http_env, live_adapter) 
     )
     try:
         failed = client.post(
-            "/assistant/chat", json={"message": "شو عندكم من أكل؟"}, headers=headers
+            "/assistant/chat",
+            json={"message": "احكيلي نكتة خفيفة قصيرة"}, headers=headers
         )
         assert failed.status_code == 502
     finally:
         app.state.assistant_model_adapter = previous
 
     retried = client.post(
-        "/assistant/chat", json={"message": "شو عندكم من أكل؟"}, headers=headers
+        "/assistant/chat",
+        json={"message": "احكيلي نكتة خفيفة قصيرة"}, headers=headers
     )
     assert retried.status_code == 200, retried.text
     assert retried.json()["provider"] == "ollama"

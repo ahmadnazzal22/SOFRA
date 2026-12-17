@@ -227,7 +227,9 @@ class FlutterSecureTokenStorage implements TokenStorage {
 /// * Access tokens expire after 120s. [token] refreshes ~15s before expiry and
 ///   a timer proactively rotates the token while the app is alive.
 /// * Concurrent callers share one refresh future, so a burst of 401s cannot
-///   rotate the token twice. Failed refreshes invalidate and notify listeners.
+///   rotate the token twice. Only a terminal 401 rejection invalidates the
+///   session; transient failures (connection/timeout/429/5xx) keep the
+///   session and retry on a bounded timer.
 class SessionController extends ChangeNotifier {
   SessionController({
     AuthRepository? repository,
@@ -249,6 +251,14 @@ class SessionController extends ChangeNotifier {
   final DateTime Function() _now;
   final Duration _refreshLeadTime;
   final bool _autoRefresh;
+
+  /// Consecutive transient refresh failures (connection/timeout/429/5xx).
+  /// Reset on every successful rotation; bounded so a dead backend cannot
+  /// spin the timer forever. The session itself is kept: only a terminal
+  /// rejection (401) may discard the 72-hour refresh credential.
+  int _transientRefreshRetries = 0;
+  static const int _maxTransientRefreshRetries = 15;
+  static const Duration _transientRefreshRetryDelay = Duration(seconds: 20);
 
   AuthSession? _session;
   DateTime? _expiresAt;
@@ -286,12 +296,9 @@ class SessionController extends ChangeNotifier {
       final expiresAt = savedAt is String
           ? DateTime.tryParse(savedAt)
           : _now().add(Duration(seconds: restored.expiresIn));
-      if (expiresAt != null && !expiresAt.isAfter(_now())) {
-        // An expired token can never be used; drop it instead of leaving stale
-        // credentials in secure storage for later launches.
-        await clearStorage();
-        return;
-      }
+      // An expired access token is not a dead session: the refresh token
+      // lives far longer (72h server-side) than the 120s access token.
+      // Keep the session; token()/_armRefresh refreshes on first use.
       _apply(restored, expiresAt: expiresAt, notify: false);
       notifyListeners();
     } catch (_) {
@@ -306,6 +313,7 @@ class SessionController extends ChangeNotifier {
 
   void _apply(AuthSession? session, {DateTime? expiresAt, required bool notify}) {
     _session = session;
+    if (session != null) _transientRefreshRetries = 0;
     _expiresAt = session == null
         ? null
         : expiresAt ?? _now().add(Duration(seconds: session.expiresIn));
@@ -328,11 +336,39 @@ class SessionController extends ChangeNotifier {
     _refreshTimer = null;
     if (!_autoRefresh || _session == null || _expiresAt == null) return;
     final delay = _expiresAt!.difference(_now()) - _refreshLeadTime;
-    if (delay <= Duration.zero) return;
+    if (delay <= Duration.zero) {
+      // Already inside the refresh window (e.g. restored after the 120s
+      // access token lapsed): rotate now instead of leaving a dead token.
+      _refreshTimer = Timer(Duration.zero, () {
+        unawaited(token(forceRefresh: true).catchError((_) async => null));
+      });
+      return;
+    }
     _refreshTimer = Timer(delay, () {
       unawaited(token(forceRefresh: true).catchError((_) async => null));
     });
   }
+
+  /// Schedules a bounded retry after a transient refresh failure. The
+  /// session is deliberately kept: a dropped connection or a 429 must not
+  /// discard a still-valid 72-hour refresh credential.
+  void _armRefreshRetry() {
+    _refreshTimer?.cancel();
+    _refreshTimer = null;
+    if (!_autoRefresh || _session == null) return;
+    if (_transientRefreshRetries >= _maxTransientRefreshRetries) return;
+    _transientRefreshRetries++;
+    _refreshTimer = Timer(_transientRefreshRetryDelay, () {
+      unawaited(token(forceRefresh: true).catchError((_) async => null));
+    });
+  }
+
+  /// Only a terminal rejection (401: unknown/revoked/reused refresh token)
+  /// may discard the session. Connection, timeout, rate-limit and 5xx
+  /// failures are transient and must be retried, not punished with logout.
+  bool _isTerminalRefreshFailure(AuthException failure) =>
+      failure.statusCode == 401 ||
+      failure.failure == AuthFailure.invalidCredentials;
 
   /// Invalidates local state (and storage) after a failed refresh or a 401.
   void invalidate({bool notify = true}) {
@@ -373,11 +409,15 @@ class SessionController extends ChangeNotifier {
       final next = await future;
       _apply(next, notify: true);
       return next.accessToken;
-    } on AuthException {
-      invalidate();
+    } on AuthException catch (failure) {
+      if (_isTerminalRefreshFailure(failure)) {
+        invalidate();
+      } else {
+        _armRefreshRetry();
+      }
       return null;
     } catch (_) {
-      invalidate();
+      _armRefreshRetry();
       return null;
     } finally {
       _refreshInFlight = null;
@@ -632,7 +672,9 @@ class HttpAuthRepository implements AuthRepository {
     try {
       return AuthProfile.fromJson(await _api.getJson('/auth/me'));
     } on ApiException catch (error) {
-      if (error.failure == ApiFailure.unauthorized) _session.invalidate();
+      // No direct invalidate here: ApiClient already force-refreshed once.
+      // A terminal refresh rejection invalidates inside SessionController;
+      // a transient refresh failure must keep the session for retry.
       throw _map(error);
     } on FormatException {
       throw const AuthException(AuthFailure.http);

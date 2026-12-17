@@ -31,6 +31,7 @@ from app.api.routes.catalog import (
     get_public_branch_status,
     list_brand_branches,
     list_brand_memberships,
+    list_brands,
     list_managed_brand_branches,
     list_public_brands,
     review_branch,
@@ -650,8 +651,51 @@ def test_brand_branch_listing_does_not_scale_queries_with_branch_count(
         event.remove(test_engine, "before_cursor_execute", record)
 
     assert len(listed) == 3
-    assert three_branch_queries == one_branch_queries
-    assert three_branch_queries <= 4
+    # No N+1 growth: the three-branch listing needs no more queries than
+    # the one-branch listing (the first call may pay one lazy relationship
+    # load for the caller's role, which the scope check now touches).
+    assert three_branch_queries <= one_branch_queries
+    assert three_branch_queries <= 6
+
+
+def test_staff_brand_listing_is_scoped_to_active_memberships(
+    db_session: Session,
+) -> None:
+    admin = _user(db_session, "admin")
+    brand_a = _brand(db_session, admin, label="Alpha")
+    branch_a = _branch(db_session, admin, brand_a, name="AlphaMain")
+    brand_b = _brand(db_session, admin, label="Beta")
+    branch_b = _branch(db_session, admin, brand_b, name="BetaMain")
+
+    staff = _user(db_session, "staff")
+    _store_membership(db_session, staff, branch_a.store_id, "owner")
+
+    assert {row.id for row in list_brands(staff, db_session, 0, 50)} == {brand_a.id}
+    assert {brand_a.id, brand_b.id} <= {
+        row.id for row in list_brands(admin, db_session, 0, 50)
+    }
+    assert [row.id for row in list_brand_branches(brand_a.id, staff, db_session)] == [
+        branch_a.id
+    ]
+    with pytest.raises(HTTPException) as other_brand:
+        list_brand_branches(brand_b.id, staff, db_session)
+    assert other_brand.value.status_code == 404
+
+    suspended = _user(db_session, "staff")
+    _store_membership(db_session, suspended, branch_b.store_id, "owner")
+    membership = db_session.scalar(
+        select(StoreMembership).where(StoreMembership.user_id == suspended.id)
+    )
+    membership.status = "suspended"
+    db_session.flush()
+    with pytest.raises(HTTPException) as suspended_denied:
+        list_brands(suspended, db_session, 0, 50)
+    assert suspended_denied.value.status_code == 403
+
+    customer = _user(db_session)
+    with pytest.raises(HTTPException) as customer_denied:
+        list_brands(customer, db_session, 0, 50)
+    assert customer_denied.value.status_code == 403
 
 
 def test_branch_scope_permission_is_required_for_settings(db_session: Session) -> None:

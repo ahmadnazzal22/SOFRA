@@ -49,7 +49,7 @@ class CatalogSearchFilters {
       'district': district!.trim(),
     if (browse == true) 'browse': 'true',
     if (maxPrice != null && maxPrice! > 0)
-      'max_price': maxPrice!.toStringAsFixed(3),
+      'max_price': maxPrice!.toStringAsFixed(2),
     'price_currency': priceCurrency,
     if (limit != null) 'limit': '$limit',
   };

@@ -6,17 +6,16 @@ export type Locale = "ar" | "en";
 
 const KEY = "sofra.locale";
 const listeners = new Set<() => void>();
-let clientLocale: Locale | null = null;
+const LOCALE_CHANGE = "sofra-locale-change";
 
 function read(): Locale {
-  if (clientLocale) return clientLocale;
   try {
     const stored = window.localStorage.getItem(KEY);
-    clientLocale = stored === "en" ? "en" : "ar";
+    if (stored === "en" || stored === "ar") return stored;
   } catch {
-    clientLocale = "ar";
+    /* storage unavailable */
   }
-  return clientLocale;
+  return "ar";
 }
 
 function subscribe(listener: () => void) {
@@ -30,21 +29,39 @@ function applyDocument(locale: Locale) {
   root.dir = locale === "ar" ? "rtl" : "ltr";
 }
 
+function notify(locale: Locale) {
+  applyDocument(locale);
+  listeners.forEach((listener) => listener());
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(LOCALE_CHANGE, { detail: { locale } }));
+  }
+}
+
 /** Current locale outside React (error translation in the fetch client). */
 export function currentLocale(): Locale {
-  if (clientLocale) return clientLocale;
   return read();
 }
 
 export function setLocale(locale: Locale) {
-  clientLocale = locale;
   try {
     window.localStorage.setItem(KEY, locale);
   } catch {
     // Language preference just won't persist.
   }
-  if (typeof document !== "undefined") applyDocument(locale);
-  listeners.forEach((listener) => listener());
+  notify(locale);
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === KEY) {
+      const stored = event.newValue === "en" ? "en" : "ar";
+      notify(stored);
+    }
+  });
+  window.addEventListener(LOCALE_CHANGE, (event) => {
+    const locale = (event as CustomEvent<{ locale: Locale }>).detail.locale;
+    applyDocument(locale);
+  });
 }
 
 const AR = {

@@ -6,8 +6,13 @@ import '../../checkout/models/order_record.dart';
 import '../view_models/courier_view_model.dart';
 
 String walletAmountText(String value, {String? currency}) {
-  final cur = currency ?? 'JOD';
-  return '$value $cur';
+  final cur = (currency ?? '').trim().toUpperCase();
+  final code = cur.isEmpty ? 'JOD' : cur;
+  // Backend money serializes at 3dp; the product rule is 2dp display for JOD.
+  final parsed = double.tryParse(value);
+  final amount =
+      code == 'JOD' && parsed != null ? parsed.toStringAsFixed(2) : value;
+  return '$amount $code';
 }
 
 class CourierDashboardStrip extends StatelessWidget {
@@ -48,8 +53,14 @@ class CourierDashboardStrip extends StatelessWidget {
             child: _MetricCard(
               icon: Icons.account_balance_wallet_outlined,
               label: 'الكاش',
-              value:
-                  wallet?.balance ?? model.availability?.wallet.balance ?? '—',
+              value: wallet != null
+                  ? walletAmountText(wallet.balance, currency: wallet.currency)
+                  : model.availability?.wallet.balance != null
+                      ? walletAmountText(
+                          model.availability!.wallet.balance,
+                          currency: model.availability!.wallet.currency,
+                        )
+                      : '—',
             ),
           ),
         ],

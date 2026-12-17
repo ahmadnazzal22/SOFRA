@@ -19,7 +19,14 @@ import 'features/courier/data/courier_repository.dart';
 
 const String _apiBaseUrl = String.fromEnvironment(
   'SOFRA_API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:8000',
+  defaultValue: 'http://10.0.2.2:8002',
+);
+
+/// Build-time surface selector: 'customer' (default) keeps the chat-first
+/// app; 'courier' opens courier sign-in directly for the courier web build.
+const String _surface = String.fromEnvironment(
+  'SOFRA_SURFACE',
+  defaultValue: 'customer',
 );
 
 /// Simulation builds may opt into the fixed Zarqa test point explicitly. The
@@ -138,6 +145,7 @@ class SofraApp extends StatelessWidget {
         home: ChatScreen(
           speechInput: speechInput,
           speechOutput: speechOutput,
+          courierSurface: _surface == 'courier',
           courierRepository: courierRepository ??
               CourierRepository(baseUrl: _apiBaseUrl, token: tokenProvider),
           addressSearch: addressSearchRepository ??
