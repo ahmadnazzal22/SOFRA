@@ -78,11 +78,7 @@ def run_migrations_online() -> None:
     schema = _target_schema()
     if connection is not None:
         if schema:
-            connection.execute(text(f'SET search_path TO "{schema}", public'))
-            # Close the implicit transaction this SET opened so Alembic owns (and
-            # commits) the migration transaction instead of rolling it back on
-            # connection close.
-            connection.commit()
+            connection.execute(text(f'SET LOCAL search_path TO "{schema}", public'))
         _configure(connection=connection)
         with context.begin_transaction():
             context.run_migrations()
