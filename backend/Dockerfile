@@ -41,4 +41,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 # before the application's own trusted-proxy boundary can inspect the raw peer.
 # Configure AUTH_TRUSTED_PROXY_IPS instead so X-Forwarded-For is honoured only
 # from an explicitly trusted proxy (see app/core/client_ip.py).
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Bootstrap: run Alembic migrations against the approved test database,
+# then start Uvicorn. Secrets are injected at run time and never baked in.
+CMD ["sh", "-c", "python -m app.db.run_migrations && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

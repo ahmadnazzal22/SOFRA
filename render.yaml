@@ -19,14 +19,18 @@ services:
       - key: TEST_DATABASE_URL
         sync: false
       - key: SOFRA_TEST_DATABASE_NAME
-        value: neondb
+        value: sofra_test
       # Test-orders guard pins (identifiers, not secrets): with a
       # non-canonical test DB name the guard fails closed unless the
       # session's neon.project_id / neon.branch_id GUCs match these.
       - key: SOFRA_TEST_NEON_PROJECT_ID
-        value: hidden-lab-39733896
+        value: shiny-haze-64305107
       - key: SOFRA_TEST_NEON_BRANCH_ID
-        value: br-late-lab-bd3c4rmo
+        value: br-dark-cloud-belnx5ue
+      - key: SOFRA_DB_SCHEMA
+        value: sofra_core
+      - key: SOFRA_MIGRATION_DATABASE
+        value: sofra_test
       - key: AUTH_JWT_SIGNING_SECRET
         sync: false
       - key: AUTH_OTP_HMAC_SECRET
