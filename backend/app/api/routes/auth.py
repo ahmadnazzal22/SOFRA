@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -39,6 +40,8 @@ from app.schemas.auth import (
     ResendOtpRequest,
     ResetPasswordRequest,
     StaffLoginRequest,
+    TestOtpRetrieveRequest,
+    TestOtpRetrieveResponse,
     TokenResponse,
     UserResponse,
     VerifyPhoneRequest,
@@ -70,6 +73,8 @@ from app.services.auth import (
     verify_admin_mfa,
     verify_phone,
 )
+from app.services.otp import TestOtpProvider
+from app.services.phone import normalize_phone
 from app.services.google_accounts import (
     GoogleAccountUnavailable as GoogleLoginAccountUnavailable,
 )
@@ -273,6 +278,59 @@ def resend_otp(
         raise HTTPException(status_code=422, detail="Invalid request.") from exc
     _send_otp(session, request_result, dispatcher)
     return {"detail": "If eligible, a verification code was sent."}
+
+
+@router.post("/test/otp", response_model=TestOtpRetrieveResponse, include_in_schema=False)
+def retrieve_test_otp(
+    body: TestOtpRetrieveRequest,
+    request: Request,
+    session: Session = Depends(get_db),
+    settings: AuthSettings = Depends(get_auth_settings),
+) -> TestOtpRetrieveResponse:
+    """Retrieve a test OTP code (test deployment only).
+
+    Only available when SOFRA_ENVIRONMENT=test with verified Neon project/branch/database.
+    Requires the SOFRA_TEST_OTP_API_KEY environment variable to be set and provided
+    via the X-Test-API-Key header.
+    """
+    # Verify test environment
+    if not TestOtpProvider._is_test_environment():
+        raise HTTPException(status_code=404, detail="Not found")
+
+    # Verify test API key
+    test_api_key = os.getenv("SOFRA_TEST_OTP_API_KEY")
+    if not test_api_key:
+        raise HTTPException(status_code=503, detail="Test OTP retrieval not configured")
+
+    provided_key = request.headers.get("X-Test-API-Key")
+    if not provided_key or provided_key != test_api_key:
+        raise HTTPException(status_code=401, detail="Invalid test API key")
+
+    try:
+        phone_e164 = normalize_phone(body.phone)
+    except InvalidPhoneNumber as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=[
+                {
+                    "type": "value_error",
+                    "loc": ["body", "phone"],
+                    "msg": "Phone number must be a valid international "
+                    "E.164 number.",
+                }
+            ],
+        ) from exc
+    entry = TestOtpProvider.retrieve_otp(phone_e164, body.purpose)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="No valid OTP found for this phone and purpose")
+
+    code, expires_at = entry
+    return TestOtpRetrieveResponse(
+        code=code,
+        expires_at=expires_at,
+        phone_e164=phone_e164,
+        purpose=body.purpose,
+    )
 
 
 @router.post("/login", response_model=TokenResponse | MfaChallengeResponse)

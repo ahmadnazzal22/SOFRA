@@ -56,7 +56,12 @@ import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
-from app.services.otp import DeliveryResult, DisabledOtpProvider, OtpDeliveryError
+from app.services.otp import (
+    DeliveryResult,
+    DisabledOtpProvider,
+    OtpDeliveryError,
+    TestOtpProvider,
+)
 
 
 @dataclass(frozen=True)
@@ -575,13 +580,17 @@ def _shared_options() -> dict[str, float | int]:
 
 
 def providers_from_environment() -> tuple[
-    WahaOtpProvider | DisabledOtpProvider,
+    WahaOtpProvider | DisabledOtpProvider | TestOtpProvider,
     TwilioSmsProvider | DisabledOtpProvider,
 ]:
     """Build the WAHA WhatsApp and SMS providers from the environment.
 
     WAHA is the only WhatsApp provider. Missing credentials or disabled flags
     yield disabled providers so delivery fails closed (no fake success).
+
+    In the isolated test deployment (SOFRA_ENVIRONMENT=test with verified
+    Neon project/branch/database), the TestOtpProvider is used as the primary
+    channel. It stores OTPs for retrieval via the protected test-only endpoint.
     """
     if _env_flag("SOFRA_OTP_CONSOLE"):
         if os.getenv("SOFRA_ENV", "").strip().lower() != "development":
@@ -589,6 +598,10 @@ def providers_from_environment() -> tuple[
                 "SOFRA_OTP_CONSOLE is allowed only when SOFRA_ENV=development."
             )
         return ConsoleOtpProvider(), DisabledOtpProvider()  # type: ignore[return-value]
+
+    # Test deployment: use TestOtpProvider as primary channel.
+    if TestOtpProvider._is_test_environment():
+        return TestOtpProvider(), DisabledOtpProvider()
 
     whatsapp: WahaOtpProvider | DisabledOtpProvider
     sms: TwilioSmsProvider | DisabledOtpProvider

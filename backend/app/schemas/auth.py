@@ -227,6 +227,22 @@ class GoogleNonceResponse(BaseModel):
     nonce: str = Field(min_length=32, max_length=256)
 
 
+class TestOtpRetrieveRequest(BaseModel):
+    """Request to retrieve a test OTP (test deployment only)."""
+
+    phone: str = Field(min_length=8, max_length=24)
+    purpose: Literal["registration", "password_reset", "phone_change", "invitation_acceptance"] = "registration"
+
+
+class TestOtpRetrieveResponse(BaseModel):
+    """Response containing the test OTP code and expiry."""
+
+    code: str = Field(pattern=r"^[0-9]{6}$")
+    expires_at: datetime
+    phone_e164: str
+    purpose: str
+
+
 # Resolve ForwardRefs for all Pydantic models in this module so OpenAPI
 # generation works with Pydantic v2 and `uuid.UUID` field types.
 _current_module = _sys.modules[__name__]

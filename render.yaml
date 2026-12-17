@@ -37,6 +37,8 @@ services:
         sync: false
       - key: AUTH_MFA_ENCRYPTION_KEY
         sync: false
+      - key: SOFRA_TEST_OTP_API_KEY
+        sync: false
       - key: SOFRA_CORS_ORIGINS
         value: https://ahmadnazzal22.github.io
       - key: SOFRA_ENVIRONMENT
