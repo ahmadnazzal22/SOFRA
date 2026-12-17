@@ -288,14 +288,18 @@ def ready():
         # Import lazily so tests that disable the application DB are unaffected.
         from sqlalchemy import create_engine
 
+        # Pass the SQLAlchemy URL object directly: str(url) masks the password
+        # ("***"), which breaks PostgreSQL authentication with psycopg 3.
         engine = create_engine(
-            str(url), pool_pre_ping=True, connect_args={"connect_timeout": 3}
+            url, pool_pre_ping=True, connect_args={"connect_timeout": 3}
         )
-        with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
-        engine.dispose()
-        READY_STATE.set(1)
-        return {"status": "ready", "database": "ok"}
+        try:
+            with engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+            READY_STATE.set(1)
+            return {"status": "ready", "database": "ok"}
+        finally:
+            engine.dispose()
     except Exception as exc:  # pragma: no cover - depends on environment
         READY_STATE.set(0)
         logging.getLogger(__name__).warning("readiness check failed", exc_info=exc)
