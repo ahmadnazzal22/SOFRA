@@ -15,6 +15,8 @@ RUN npm ci
 COPY app ./app
 COPY public ./public
 COPY scripts ./scripts
+COPY components ./components
+COPY lib ./lib
 COPY next.config.ts tsconfig.json proxy.ts ./
 RUN npm run build
 
