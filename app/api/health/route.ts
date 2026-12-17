@@ -1,14 +1,7 @@
-/** Liveness probe for the customer frontend (deploy healthchecks). */
-import { verifyBackendConnectivity } from "@/app/lib/backend";
-
+/** Public liveness probe for the customer frontend (deploy healthchecks). */
 export async function GET() {
-  const backend = await verifyBackendConnectivity();
-  return Response.json({
-    status: "ok",
-    backend: {
-      configured_url: backend.url,
-      reachable: backend.ok,
-      error: backend.error,
-    },
-  });
+  return Response.json(
+    { status: "ok" },
+    { headers: { "cache-control": "no-store" } }
+  );
 }

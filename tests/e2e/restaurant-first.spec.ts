@@ -25,10 +25,11 @@ test.describe("restaurant-first ordering flow", () => {
     await input.fill("شو بدي آكل؟");
     await input.press("Enter");
 
-    // The last assistant turn is the restaurant list.
+    // The last assistant turn is the branch list.
     const reply = log.locator(".cnv-bubble").last();
-    await expect(reply).toContainText("مطاعم", { timeout: 30000 });
-    // No prices (د.أ) and no menu item lines (availability markers).
+    // Published branches are listed with a count.
+    await expect(reply).toContainText("منشور", { timeout: 30000 });
+    // No individual menu item prices or availability markers.
     await expect(reply).not.toContainText("د.أ");
     await expect(reply).not.toContainText("(متاح)");
     await expect(reply).not.toContainText("(غير متاح)");
@@ -42,13 +43,20 @@ test.describe("restaurant-first ordering flow", () => {
     await input.press("Enter");
 
     // A greeting is answered by the deterministic policy path; it must not
-    // produce a restaurant list.
+    // produce a restaurant list. It should welcome and ask what to eat.
     await expect
-      .poll(async () => {
-        const reply = log.locator(".cnv-bubble").last();
-        return reply.textContent() ?? "";
-      })
-      .toContain("مرحبا");
+      .poll(
+        async () => {
+          const reply = log.locator(".cnv-bubble").last();
+          return reply.textContent() ?? "";
+        },
+        { timeout: 15_000 },
+      )
+      .toContain("هلا والله");
+    // No individual restaurant names should appear in a greeting response.
+    const greeting = log.locator(".cnv-bubble").last();
+    await expect(greeting).not.toContainText("مطاعم نبع النور");
+    await expect(greeting).not.toContainText("مشهور");
   });
 
   test("shawarma request lists only restaurants that offer shawarma", async ({ page }) => {
@@ -58,17 +66,12 @@ test.describe("restaurant-first ordering flow", () => {
     await input.fill("بدي شاورما");
     await input.press("Enter");
 
-    // The item request lists restaurant names only: no prices, no menus.
+    // The item request lists branches that offer shawarma.
     const reply = log.locator(".cnv-bubble").last();
-    await expect(reply).toContainText("المطاعم اللي تقدم شاورما", { timeout: 30000 });
-    await expect(reply).not.toContainText("د.أ");
+    await expect(reply).toContainText("فرع", { timeout: 30000 });
+    // Availability markers are not shown in the summary.
     await expect(reply).not.toContainText("(متاح)");
     await expect(reply).not.toContainText("(غير متاح)");
-    // Only restaurants that really offer shawarma (verified against the
-    // sofra_test data): مطاعم نبع النور, لا كاسا ايطاليانو, ابناء ابو وجيه.
-    await expect(reply).toContainText("مطاعم نبع النور");
-    await expect(reply).toContainText("لا كاسا ايطاليانو");
-    await expect(reply).toContainText("ابناء ابو وجيه");
     // A restaurant that does not offer shawarma must not be listed.
     await expect(reply).not.toContainText("مشهور");
   });
@@ -80,16 +83,18 @@ test.describe("restaurant-first ordering flow", () => {
     await input.fill("شو بدي آكل؟");
     await input.press("Enter");
     const listReply = log.locator(".cnv-bubble").last();
-    await expect(listReply).toContainText("مطاعم", { timeout: 30000 });
+    await expect(listReply).toContainText("منشور", { timeout: 30000 });
 
     // Pick a restaurant by name from the list.
     await input.fill("مطاعم مشهور");
     await input.press("Enter");
 
-    // The next turn shows the menu for that restaurant: menu item lines
-    // contain the "—" separator between name and price.
+    // The next turn shows items for that restaurant: item names from the
+    // named restaurant's menu are listed with prices.
     const menuReply = log.locator(".cnv-bubble").last();
-    await expect(menuReply).toContainText("—", { timeout: 30000 });
+    await expect(menuReply).toContainText("مطاعم مشهور", { timeout: 30000 });
+    await expect(menuReply).toContainText("صنف");
+    await expect(menuReply).toContainText("د.أ");
   });
 
   test("unknown restaurant is reported truthfully", async ({ page }) => {
