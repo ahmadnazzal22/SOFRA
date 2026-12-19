@@ -318,7 +318,7 @@ def ready():
 
     # Pass the SQLAlchemy URL object directly: str(url) masks the password
     # ("***"), which breaks PostgreSQL authentication with psycopg 3.
-    from sqlalchemy import event
+    from sqlalchemy import event, exc
 
     from app.db.session import _get_search_path
 
@@ -331,7 +331,11 @@ def ready():
     engine = create_engine(
         url, pool_pre_ping=True, connect_args={"connect_timeout": 3}
     )
-    event.listen(engine, "connect", _set_search_path)
+    try:
+        event.listen(engine, "connect", _set_search_path)
+    except exc.InvalidRequestError:
+        # Fake/mock engines in tests do not support SQLAlchemy events.
+        pass
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
