@@ -16,10 +16,18 @@ from typing import NoReturn
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 
 from app.core.config import get_database_url
 from app.db.migration_target import resolve_migration_target
+from app.db.session import _get_search_path
+
+
+def _set_search_path(dbapi_connection, connection_record):
+    search_path = _get_search_path()
+    cursor = dbapi_connection.cursor()
+    cursor.execute(f"SET search_path TO {search_path}")
+    cursor.close()
 
 
 def _fail(message: str) -> NoReturn:
@@ -106,6 +114,7 @@ def main() -> None:
         pool_pre_ping=True,
         connect_args={"connect_timeout": 10},
     )
+    event.listen(engine, "connect", _set_search_path)
     with engine.begin() as connection:
         _verify_user(connection)
         _verify_schema(connection)

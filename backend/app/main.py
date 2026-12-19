@@ -279,34 +279,76 @@ def health():
 
 @app.get("/ready")
 def ready():
-    """Readiness probe: verifies the database can be reached."""
+    """Readiness probe: verifies the database that API requests use can be reached.
+
+    In test environment (SOFRA_ENVIRONMENT=test), API requests route to
+    TEST_DATABASE_URL via get_test_session_factory(). In production, they use
+    DATABASE_URL via get_session_factory(). This probe mirrors that logic.
+    """
     if os.getenv("SOFRA_TESTING") == "1":
         READY_STATE.set(1)
         return {"status": "ready", "database": "skipped_in_tests"}
-    try:
-        url = get_database_url()
-        # Import lazily so tests that disable the application DB are unaffected.
-        from sqlalchemy import create_engine
 
-        # Pass the SQLAlchemy URL object directly: str(url) masks the password
-        # ("***"), which breaks PostgreSQL authentication with psycopg 3.
-        engine = create_engine(
-            url, pool_pre_ping=True, connect_args={"connect_timeout": 3}
+    # Import lazily so tests that disable the application DB are unaffected.
+    from sqlalchemy import create_engine
+
+    # Determine which database URL the API actually uses and verify connectivity.
+    # Configuration errors (invalid URL, wrong database, etc.) return 503.
+    try:
+        use_test_db = os.getenv("SOFRA_ENVIRONMENT") == "test"
+        if use_test_db:
+            from app.core.config import get_test_database_url
+
+            url = get_test_database_url()
+            db_label = "test_database"
+        else:
+            url = get_database_url()
+            db_label = "database"
+    except RuntimeError as exc:
+        # Configuration error (invalid URL format, wrong database name, etc.)
+        READY_STATE.set(0)
+        logging.getLogger(__name__).warning(
+            "readiness configuration error: %s",
+            type(exc).__name__,
         )
-        try:
-            with engine.connect() as connection:
-                connection.execute(text("SELECT 1"))
-            READY_STATE.set(1)
-            return {"status": "ready", "database": "ok"}
-        finally:
-            engine.dispose()
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "database": "misconfigured"},
+        )
+
+    # Pass the SQLAlchemy URL object directly: str(url) masks the password
+    # ("***"), which breaks PostgreSQL authentication with psycopg 3.
+    from sqlalchemy import event
+
+    from app.db.session import _get_search_path
+
+    def _set_search_path(dbapi_connection, connection_record):
+        search_path = _get_search_path()
+        cursor = dbapi_connection.cursor()
+        cursor.execute(f"SET search_path TO {search_path}")
+        cursor.close()
+
+    engine = create_engine(
+        url, pool_pre_ping=True, connect_args={"connect_timeout": 3}
+    )
+    event.listen(engine, "connect", _set_search_path)
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        READY_STATE.set(1)
+        return {"status": "ready", db_label: "ok"}
     except Exception as exc:  # pragma: no cover - depends on environment
         READY_STATE.set(0)
-        logging.getLogger(__name__).warning("readiness check failed", exc_info=exc)
+        logging.getLogger(__name__).warning(
+            "readiness connection failed: %s",
+            type(exc).__name__,
+        )
         # The driver message can name internal hosts; the probe reports state only.
         return JSONResponse(
-            status_code=503, content={"status": "not_ready", "database": "unreachable"}
+            status_code=503, content={"status": "not_ready", db_label: "unreachable"}
         )
+    finally:
+        engine.dispose()
 
 
 @app.get("/metrics")
