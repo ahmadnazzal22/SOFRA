@@ -242,6 +242,11 @@ def register(
                 }
             ],
         ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Registration is not available in this environment.",
+        ) from exc
     _send_otp(session, request_result, dispatcher)
     return {"detail": "If registration is available, a verification code was sent."}
 
