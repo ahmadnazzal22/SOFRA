@@ -538,7 +538,7 @@ export default function AdminConsole() {
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const username = String(form.get("phone") ?? "");
+    const username = String(form.get("username") ?? "");
     const password = String(form.get("password") ?? "");
     await perform(async () => {
       const response = await fetch("/api/session/login", {
@@ -795,7 +795,7 @@ export default function AdminConsole() {
           ) : (
             <form className={styles.formStack} onSubmit={signIn}>
               <label>اسم المستخدم
-                <input name="phone" type="text" autoComplete="username" placeholder="sofra.admin" required />
+                <input name="username" type="text" autoComplete="username" placeholder="sofra.admin" required />
               </label>
               <label>كلمة المرور
                 <input name="password" type="password" autoComplete="current-password" required />
