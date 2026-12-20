@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys as _sys
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -25,8 +26,33 @@ class ResendOtpRequest(BaseModel):
 class LoginRequest(BaseModel):
     phone: str = Field(min_length=8, max_length=24)
     password: str = Field(min_length=1, max_length=256)
+
+
+class StaffLoginRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class GoogleLoginRequest(BaseModel):
+    """Web-only exchange of a verified Google ID token for SOFRA tokens."""
+
+    id_token: str = Field(min_length=100, max_length=8192)
+    nonce: str = Field(min_length=16, max_length=256)
+
+
 class RefreshRequest(BaseModel):
-    refresh_token: str = Field(min_length=32, max_length=256)
+    refresh_token: str = Field(max_length=256)
+
+
+class LogoutRequest(BaseModel):
+    """Optional body for ``POST /auth/logout`` (M11-4).
+
+    Supplying the refresh token lets a client revoke its session after the
+    120-second access token has expired. Without it, logout keeps requiring a
+    valid access token.
+    """
+
+    refresh_token: str | None = Field(default=None, min_length=32, max_length=256)
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -51,6 +77,32 @@ class AcceptInvitationRequest(BaseModel):
     password: str | None = Field(default=None, min_length=12, max_length=256)
 
 
+class MfaLoginRequest(BaseModel):
+    challenge_token: str = Field(min_length=32, max_length=128)
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class AdminMfaEnrollmentRequestBody(BaseModel):
+    target_user_id: uuid.UUID
+    replaces_existing: bool = False
+
+
+class AdminMfaEnrollmentResponse(BaseModel):
+    request_id: uuid.UUID
+    provisioning_uri: str
+    expires_at: datetime
+
+
+class AdminMfaReplacementActivationRequest(BaseModel):
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class MfaChallengeResponse(BaseModel):
+    requires_mfa: Literal[True] = True
+    challenge_token: str
+    expires_in: Literal[300] = 300
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
@@ -59,14 +111,25 @@ class TokenResponse(BaseModel):
     session_id: uuid.UUID
 
 
+class MeProfileUpdateRequest(BaseModel):
+    """Customer-chosen display name (the onboarding step that precedes chat)."""
+
+    full_name: str | None = Field(default=None, min_length=1, max_length=120)
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    phone_e164: str
+    phone_e164: str | None
     status: str
     phone_verified_at: datetime | None
+    full_name: str | None = None
+    profile_completed: bool = True
+    email: str | None = None
+    email_verified_at: datetime | None = None
     global_role: str | None
+    username: str | None = None
 
 
 class InvitationCreateRequest(BaseModel):
@@ -133,65 +196,60 @@ class MembershipResponse(BaseModel):
     created_at: datetime
 
 
+class StoreRoleAdminResponse(BaseModel):
+    id: uuid.UUID
+    store_id: uuid.UUID
+    key: str
+    name: str
+    is_active: bool
+    permission_keys: list[str] = Field(default_factory=list)
+
+
+class StoreMembershipAdminResponse(BaseModel):
+    id: uuid.UUID
+    store_id: uuid.UUID
+    user_id: uuid.UUID
+    phone_e164: str
+    store_role_id: uuid.UUID
+    store_role_key: str
+    store_role_name: str
+    status: str
+    created_at: datetime
+
+
 class PermissionAssignmentRequest(BaseModel):
     permission_ids: list[uuid.UUID] = Field(max_length=100)
 
 
-class StaffLoginRequest(BaseModel):
-    username: str = Field(min_length=1, max_length=64)
-    password: str = Field(min_length=1, max_length=256)
+class GoogleNonceResponse(BaseModel):
+    """Server-issued nonce returned to the BFF for Google ID Token binding."""
+
+    nonce: str = Field(min_length=32, max_length=256)
 
 
-class MfaVerifyRequest(BaseModel):
-    challenge_id: uuid.UUID
-    token: str = Field(min_length=1, max_length=128)
+class TestOtpRetrieveRequest(BaseModel):
+    """Request to retrieve a test OTP (test deployment only)."""
+
+    phone: str = Field(min_length=8, max_length=24)
+    purpose: Literal["registration", "password_reset", "phone_change", "invitation_acceptance"] = "registration"
 
 
-class StaffLoginResponse(BaseModel):
-    kind: Literal["tokens", "mfa_required"]
-    access_token: str | None = None
-    refresh_token: str | None = None
-    expires_in: int | None = None
-    session_id: uuid.UUID | None = None
-    challenge_id: uuid.UUID | None = None
-    challenge_token: str | None = None
+class TestOtpRetrieveResponse(BaseModel):
+    """Response containing the test OTP code and expiry."""
+
+    code: str = Field(pattern=r"^[0-9]{6}$")
+    expires_at: datetime
+    phone_e164: str
+    purpose: str
 
 
-class AdminUserCreateRequest(BaseModel):
-    username: str = Field(min_length=1, max_length=64)
-    email: str = Field(min_length=1, max_length=320)
-    password: str = Field(min_length=12, max_length=256)
-    role_key: Literal["courier", "staff", "admin"]
-    store_id: uuid.UUID | None = None
-    store_role_id: uuid.UUID | None = None
-    full_name: str | None = Field(default=None, max_length=120)
-
-
-class AdminUserResponse(BaseModel):
-    id: uuid.UUID
-    username: str | None
-    role_key: str | None
-    status: str
-
-
-class ProvisionAdminRequest(BaseModel):
-    username: str = Field(min_length=1, max_length=64)
-    email: str = Field(min_length=1, max_length=320)
-    password: str = Field(min_length=12, max_length=256)
-
-
-class ProvisionAdminResponse(BaseModel):
-    id: uuid.UUID
-    username: str | None
-    status: str
-
-
-class AdminPasswordResetRequest(BaseModel):
-    new_password: str = Field(min_length=12, max_length=256)
-
-
-class AdminPasswordResetResponse(BaseModel):
-    id: uuid.UUID
-    username: str | None
-    status: str
-    sessions_revoked: int
+# Resolve ForwardRefs for all Pydantic models in this module so OpenAPI
+# generation works with Pydantic v2 and `uuid.UUID` field types.
+_current_module = _sys.modules[__name__]
+for _name in dir(_current_module):
+    _obj = getattr(_current_module, _name)
+    if isinstance(_obj, type) and issubclass(_obj, BaseModel) and _obj is not BaseModel:
+        try:
+            _obj.model_rebuild(force=True)
+        except Exception:
+            pass

@@ -1,0 +1,46 @@
+/* Typographic wordmark v2: Alexandria for the Arabic name, a coral diamond,
+   and a mint Latin companion. Colour is inherited so it works on any surface. */
+
+.wm-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+  min-inline-size: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+
+.wm-wordmark:hover { opacity: 0.85; }
+
+.wm-name {
+  font-family: var(--font-display-family);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.wm-rule {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 2px;
+  background: var(--primary);
+  rotate: 45deg;
+  box-shadow: 0 0 0 3px rgba(255, 92, 57, 0.16);
+  align-self: center;
+}
+
+.wm-latin {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  color: var(--accent);
+  align-self: center;
+  direction: ltr;
+}
+
+@media (max-width: 420px) {
+  .wm-latin { display: none; }
+}

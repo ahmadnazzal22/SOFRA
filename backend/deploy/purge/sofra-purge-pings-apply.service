@@ -1,0 +1,24 @@
+[Unit]
+Description=SOFRA location-ping purge (DELETES expired rows)
+Documentation=file:/opt/sofra/backend/docs/delivery_tracking_operations.md
+Wants=network-online.target
+After=network-online.target
+OnFailure=sofra-purge-alert.service
+
+[Service]
+Type=oneshot
+# Two locks in front of a destructive job: this unit runs only after the
+# operator creates the opt-in marker file, and the script itself refuses to
+# delete unless --confirm-database matches the connected database. Removing the
+# marker pauses deletion without touching data or the unit files.
+ConditionPathExists=/etc/sofra/purge-apply.enabled
+User=sofra
+Group=sofra
+WorkingDirectory=/opt/sofra/backend
+EnvironmentFile=/etc/sofra/purge.env
+# SOFRA_PURGE_DATABASE must name the database this deployment is connected to;
+# the script refuses to delete anything when the name does not match.
+ExecStart=/opt/sofra/backend/.venv/bin/python -m scripts.purge_location_pings --apply --confirm-database ${SOFRA_PURGE_DATABASE} --json
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=idle

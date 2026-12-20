@@ -1,0 +1,4 @@
+# Deterministic line endings on every platform: Windows checkouts (GitHub
+# Actions windows-latest) otherwise convert to CRLF, which breaks Ruff's
+# isort comparison (I001 false positives) and other text tooling.
+* text=auto eol=lf

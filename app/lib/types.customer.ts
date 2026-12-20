@@ -1,0 +1,247 @@
+/** Types mirroring the backend's public catalog and order contracts. */
+
+export type Branch = {
+  id: string;
+  store_id: string;
+  brand_id: string;
+  name: string;
+  address: string | null;
+  timezone_name: string;
+  latitude: number | null;
+  longitude: number | null;
+  review_status: string;
+  is_active: boolean;
+  city: string | null;
+  district: string | null;
+  contact_label: string | null;
+  is_test_data: boolean;
+  test_data_retired: boolean;
+  data_verification_status: string;
+  location_source: string | null;
+  test_service_status: "unknown" | "open" | "closed" | "unavailable" | string;
+  delivery_radius_m: number | null;
+  delivery_fee: string | null;
+  delivery_policy_source: string | null;
+};
+
+export type PublicItem = {
+  id: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  price: string;
+  currency: string;
+  is_available: boolean;
+  is_test_data: boolean;
+};
+
+export type PublicCategory = {
+  id: string;
+  name: string;
+  items: PublicItem[];
+};
+
+export type PublicMenu = {
+  id: string;
+  name: string;
+  categories: PublicCategory[];
+};
+
+export type OpeningHour = {
+  id: string;
+  branch_id: string;
+  day_of_week: number;
+  opens_at: string;
+  closes_at: string;
+  is_active: boolean;
+  source: string;
+  verification_status: string;
+};
+
+export type SearchResult = {
+  brand_id: string;
+  brand_name: string;
+  branch_id: string;
+  branch_name: string;
+  address: string | null;
+  branch_city: string | null;
+  branch_district: string | null;
+  timezone_name: string;
+  is_test_data: boolean;
+  branch_service_status: string;
+  delivery_radius_m: number | null;
+  delivery_fee: string | null;
+  delivery_fee_currency: string | null;
+  delivery_available: boolean | null;
+  menu_id: string;
+  menu_name: string;
+  category_id: string;
+  category_name: string;
+  item_id: string;
+  item_name: string;
+  description: string | null;
+  image_url: string | null;
+  price: string;
+  currency: string;
+  is_available: boolean;
+  distance_m: number | null;
+};
+
+export type SearchResponse = {
+  query: string;
+  results: SearchResult[];
+};
+
+export type DeliveryLocation = {
+  latitude: number;
+  longitude: number;
+  label: string;
+};
+
+/**
+ * The signed-in customer as `/auth/me` returns it. Profile fields are optional
+ * so an older backend that only returns the identity fields still type-checks;
+ * the UI treats a missing name as an incomplete profile.
+ */
+export type CustomerUser = {
+  id: string;
+  phone_e164: string;
+  phone_verified_at: string | null;
+  global_role: string | null;
+  full_name?: string | null;
+  profile_completed?: boolean;
+  email?: string | null;
+  email_verified_at?: string | null;
+};
+
+/** `/loyalty/account` — the real points balance, never estimated in the UI. */
+export type LoyaltyAccount = {
+  customer_id: string;
+  points_balance: number;
+  lifetime_points: number;
+  expiring_soon_points: number;
+  tier: { key: string; name: string } | null;
+  next_tier: { key: string; name: string } | null;
+  points_to_next_tier: number | null;
+  min_redeem_points: number;
+  redemption_value_per_point: string;
+  points_expiry_days: number;
+};
+
+/**
+ * Counts derived from the customer's real orders. `successful` is delivered
+ * only; `failed` is delivery_failed or rejected. Cancelled and in-flight orders
+ * are neither, and are reported separately.
+ */
+export type OrderSummary = {
+  total: number;
+  successful: number;
+  failed: number;
+  active: number;
+  cancelled: number;
+  byStatus: Record<string, number>;
+};
+
+export type AppliedPromotion = {
+  promotion_id: string;
+  name: string;
+  code: string | null;
+  discount_amount: string;
+  delivery_discount: string;
+};
+
+export type DeliveryBreakdown = {
+  currency: string;
+  distance_m: number;
+  distance_km: string;
+  distance_basis: string;
+  base_fee: string;
+  included_distance_m: number;
+  chargeable_distance_m: number;
+  per_km_fee: string;
+  distance_charge: string;
+  fuel_adjustment: string;
+  zone_name: string | null;
+  zone_multiplier: string;
+  zone_adjustment: string;
+  subtotal_before_clamp: string;
+  min_fee: string;
+  max_fee: string | null;
+  total_fee: string;
+  free_delivery_applied: boolean;
+  clamped: boolean;
+  notes: string[];
+};
+
+export type OrderQuote = {
+  branch_id: string;
+  currency: string;
+  subtotal: string;
+  delivery_fee: string;
+  total: string;
+  delivery_fee_source: string;
+  is_test_order: boolean;
+  items: Array<{
+    item_id: string;
+    item_name: string;
+    quantity: number;
+    unit_price: string;
+    currency: string;
+    line_total: string;
+    discount_amount?: string;
+  }>;
+  promotion_discount?: string;
+  delivery_discount?: string;
+  loyalty_discount?: string;
+  discount_total?: string;
+  loyalty_points_redeemed?: number;
+  delivery_distance_m?: number | null;
+  delivery_breakdown?: DeliveryBreakdown | null;
+  applied_promotions?: AppliedPromotion[];
+  loyalty_points_balance?: number | null;
+  max_redeemable_points?: number | null;
+  quote_fingerprint?: string | null;
+  issued_at?: string | null;
+  expires_at?: string | null;
+};
+
+export type CustomerOrderStatus =
+  | "pending"
+  | "accepted"
+  | "preparing"
+  | "ready"
+  | "out_for_delivery"
+  | "delivered"
+  | "delivery_failed"
+  | "rejected"
+  | "cancelled";
+
+export type CustomerOrder = {
+  id: string;
+  status: CustomerOrderStatus;
+  payment_status: string;
+  currency: string;
+  subtotal: string;
+  delivery_fee: string;
+  total: string;
+  delivery_fee_source: string;
+  is_test_order: boolean;
+  cancel_request_status: string | null;
+  cancel_request_by?: string | null;
+  cancel_request_reason?: string | null;
+  created_at: string;
+  items: OrderQuote["items"];
+  events: Array<{
+    id: string;
+    actor_user_id: string;
+    actor_type: string;
+    actor_name?: string | null;
+    actor_phone?: string | null;
+    actor_label?: string | null;
+    event_type: string;
+    previous_status: string | null;
+    new_status: string;
+    reason: string | null;
+    created_at: string;
+  }>;
+};

@@ -12,7 +12,22 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated / third-party trees that are not application source. Without
+    // these, a bare `eslint` run linted quality/node_modules and the Flutter
+    // build output (95k findings) and the gate was meaningless.
+    "quality/**",
+    "mobile/**",
+    "test-results/**",
+    "playwright-report/**",
+    ".worktrees/**",
+    "backend/**",
+    "lint.json",
   ]),
+  {
+    // Node helper/probe scripts are CommonJS; require() is correct there.
+    files: ["**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
 ]);
 
 export default eslintConfig;

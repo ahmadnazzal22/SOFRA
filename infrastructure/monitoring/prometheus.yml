@@ -1,0 +1,33 @@
+# Local Prometheus configuration for SOFRA Phase 4.
+#
+# No hosted monitoring account is involved: run Prometheus locally with
+#   prometheus --config.file=infrastructure/monitoring/prometheus.yml
+# and the two scrape targets below read the API the developer already runs.
+#
+# Alert delivery is intentionally not configured here. Alertmanager is wired in
+# alertmanager.example.yml; add a real receiver only when an owner supplies the
+# notification channel (Slack webhook, email relay, ...).
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: local
+
+rule_files:
+  - alerts/sofra.rules.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - localhost:9093
+
+scrape_configs:
+  - job_name: sofra-api
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - localhost:8000
+        labels:
+          service: sofra-api

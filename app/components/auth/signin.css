@@ -1,0 +1,378 @@
+/* ==========================================================================
+   SOFRA sign-in v2 — the lobby of the Midnight Kitchen.
+
+   A dark, editorial two-room layout: the brand room is an ink panel with
+   oversized Arabic type, a dish ticker and the host; the form room is a
+   glass card. On phones the brand compresses to a header strip.
+   ========================================================================== */
+
+.auth-page {
+  min-block-size: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  align-items: stretch;
+  gap: clamp(14px, 1.6vw, 22px);
+  padding: clamp(14px, 2vw, 26px);
+  max-inline-size: 1240px;
+  margin-inline: auto;
+}
+
+/* ------------------------------------------------------------- brand room */
+
+.auth-pitch {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(20px, 4vh, 40px);
+  padding: clamp(24px, 3vw, 44px);
+  border-radius: var(--r-xl);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgba(255, 92, 57, 0.2), transparent 58%),
+    radial-gradient(80% 70% at 0% 100%, rgba(53, 214, 160, 0.16), transparent 60%),
+    linear-gradient(165deg, #121a20 0%, #0b1013 62%, #080b0d 100%);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+}
+
+.auth-pitch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.55;
+  background-image: radial-gradient(circle at 1px 1px, rgba(243, 239, 230, 0.12) 1px, transparent 0);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 80%);
+}
+
+.auth-pitch::after {
+  content: "سُفرة";
+  position: absolute;
+  inset-block-end: -0.3em;
+  inset-inline-start: -0.1em;
+  z-index: -1;
+  font-family: var(--font-display-family);
+  font-size: clamp(10rem, 24vw, 22rem);
+  font-weight: 700;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(53, 214, 160, 0.16);
+  pointer-events: none;
+}
+
+.auth-pitch .wm-wordmark { color: var(--ink); }
+.auth-pitch .wm-latin { color: rgba(243, 239, 230, 0.6); }
+.auth-pitch .wm-rule { background: var(--primary); box-shadow: 0 0 0 3px rgba(255, 92, 57, 0.22); }
+
+.auth-pitchBody {
+  display: grid;
+  gap: 18px;
+  max-inline-size: 34rem;
+}
+
+.auth-pitchTitle {
+  font-family: var(--font-display-family);
+  font-size: clamp(2.1rem, 1.3rem + 3vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.auth-pitchAccent {
+  color: var(--primary);
+  position: relative;
+  white-space: nowrap;
+}
+
+.auth-pitchAccent::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -0.12em;
+  block-size: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
+.auth-pitchText {
+  max-inline-size: 42ch;
+  color: var(--ink-muted);
+  font-size: clamp(0.95rem, 0.9rem + 0.2vw, 1.05rem);
+  line-height: 1.95;
+}
+
+.auth-pitchList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 4px;
+}
+
+.auth-pitchList li {
+  position: relative;
+  padding: 8px 14px 8px 30px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: rgba(243, 239, 230, 0.04);
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+[dir="rtl"] .auth-pitchList li { padding: 8px 30px 8px 14px; }
+
+.auth-pitchList li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 13px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(53, 214, 160, 0.12);
+}
+
+.auth-pitchMascot {
+  inline-size: clamp(120px, 16vw, 190px);
+  margin-block-start: auto;
+  filter: drop-shadow(0 26px 38px rgba(0, 0, 0, 0.55));
+}
+
+.auth-pitchMascot .cnv-mascot { max-inline-size: none; }
+
+.auth-pitchFine {
+  color: rgba(243, 239, 230, 0.4);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+
+/* -------------------------------------------------------------- form room */
+
+.auth-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: clamp(24px, 4vw, 52px) clamp(20px, 3.4vw, 44px);
+  border-radius: var(--r-xl);
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(17, 23, 28, 0.88), rgba(10, 14, 17, 0.88));
+  backdrop-filter: blur(14px);
+}
+
+.auth-panelTop {
+  position: absolute;
+  inset-block-start: clamp(16px, 2.4vw, 24px);
+  inset-inline: clamp(16px, 2.4vw, 24px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.auth-mobileBrand { display: none; }
+
+.auth-langButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-inline-start: auto;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-tint);
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.auth-langButton:hover { background: #1c2831; border-color: var(--line-strong); }
+
+.auth-card {
+  inline-size: min(410px, 100%);
+  display: grid;
+  gap: 22px;
+  animation: sofra-rise var(--slow) var(--ease);
+}
+
+.auth-cardHead { display: grid; gap: 8px; }
+
+.auth-cardTitle {
+  font-size: clamp(1.7rem, 1.3rem + 1.2vw, 2.2rem);
+  letter-spacing: 0;
+}
+
+.auth-cardSub { color: var(--ink-muted); font-size: 0.9375rem; line-height: 1.85; }
+
+/* messages */
+.auth-notice,
+.auth-error {
+  display: block;
+  padding: 12px 15px;
+  border-radius: var(--r-sm);
+  font-size: 0.875rem;
+  line-height: 1.7;
+  border: 1px solid transparent;
+}
+
+.auth-notice {
+  background: var(--accent-soft);
+  border-color: rgba(53, 214, 160, 0.25);
+  color: #7ef0c8;
+}
+
+.auth-error {
+  background: var(--danger-soft);
+  border-color: rgba(255, 107, 107, 0.28);
+  color: var(--danger);
+}
+
+/* Non-secret Google diagnostic identifier, shown as a second line. */
+.auth-errorCode {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.auth-form { display: grid; gap: 16px; }
+
+.auth-field { display: grid; gap: 8px; }
+
+.auth-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.auth-input {
+  inline-size: 100%;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font-size: 1rem;
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.auth-input::placeholder { color: var(--ink-muted); opacity: 0.7; }
+.auth-input:hover { border-color: rgba(53, 214, 160, 0.3); }
+.auth-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.auth-input[aria-invalid="true"] { border-color: var(--danger); }
+.auth-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 4px var(--danger-soft); }
+
+.auth-codeInput {
+  text-align: center;
+  letter-spacing: 0.5em;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding-inline: 12px;
+}
+
+/* social */
+.auth-social { display: grid; gap: 14px; }
+
+.auth-social::before {
+  content: "";
+  display: block;
+  block-size: 1px;
+  background: var(--line);
+  margin-block-end: 4px;
+}
+
+.auth-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  inline-size: 100%;
+  padding: 13px 18px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-tint);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  box-shadow: var(--shadow-sm);
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.auth-google:hover { background: #1c2831; border-color: rgba(53, 214, 160, 0.4); transform: translateY(-1px); }
+.auth-googleIcon { inline-size: 18px; block-size: 18px; }
+
+/* links & secondary actions */
+.auth-actions { display: flex; align-items: center; justify-content: center; }
+.auth-codeActions { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+
+.auth-linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: var(--r-xs);
+}
+
+.auth-linkButton:hover { color: #7ef0c8; text-decoration: underline; text-underline-offset: 4px; }
+.auth-linkButton:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.auth-fine { color: var(--ink-muted); font-size: 0.75rem; text-align: center; line-height: 1.8; }
+
+.auth-spin { animation: sofra-spin 800ms linear infinite; }
+
+/* --------------------------------------------------------------- responsive */
+
+@media (max-width: 900px) {
+  .auth-page { grid-template-columns: 1fr; padding: 12px; }
+  .auth-pitch {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: var(--r-lg);
+  }
+  .auth-pitch::after { font-size: 7rem; inset-block-end: -0.5em; }
+  .auth-pitchBody { gap: 0; }
+  .auth-pitchTitle { font-size: 1.35rem; line-height: 1.3; }
+  .auth-pitchText,
+  .auth-pitchList,
+  .auth-pitchFine { display: none; }
+  .auth-pitchMascot { inline-size: 74px; margin: 0; flex: none; }
+  .auth-pitch > .wm-wordmark { display: none; }
+  .auth-panel {
+    min-block-size: auto;
+    flex: 1;
+    justify-content: flex-start;
+    padding-block-start: clamp(64px, 9vh, 96px);
+    border-radius: var(--r-lg);
+  }
+  .auth-mobileBrand { display: inline-flex; }
+  .auth-card { inline-size: min(440px, 100%); }
+}
+
+@media (max-width: 420px) {
+  .auth-cardTitle { font-size: 1.55rem; }
+  .auth-panel { padding-inline: 18px; }
+  .auth-pitchTitle { font-size: 1.15rem; }
+  .auth-pitchMascot { inline-size: 58px; }
+}

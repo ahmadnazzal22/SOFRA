@@ -1,0 +1,9 @@
+[Unit]
+Description=SOFRA purge failure alert
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/sofra/purge.env
+# Posts to SOFRA_ALERT_WEBHOOK when configured, and always writes a journal
+# error so any log-based alerting picks it up.
+ExecStart=/bin/sh -c 'logger -t sofra-purge -p user.err "purge unit failed on $(hostname)"; if [ -n "${SOFRA_ALERT_WEBHOOK:-}" ]; then curl -fsS -m 10 -H "content-type: application/json" -d "{\"text\":\"SOFRA location purge failed on $(hostname); check journalctl -u sofra-purge-pings\"}" "$SOFRA_ALERT_WEBHOOK" || true; fi'

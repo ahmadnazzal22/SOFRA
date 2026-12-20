@@ -1,0 +1,174 @@
+/* Design-review surface styles.
+ *
+ * app/preview/page.tsx imports this file, so it must exist for the production
+ * build. The page renders the real mascot and kitchen components inside a
+ * static demo shell; these rules only lay that shell out. */
+
+.cnv-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+
+.cnv-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.cnv-preview-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--muted, #6b7280);
+}
+
+.cnv-preview-title {
+  margin: 0 0 8px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.cnv-preview-sub {
+  max-width: 60ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--muted, #6b7280);
+}
+
+.cnv-preview-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cnv-preview-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.cnv-preview-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 14px;
+}
+
+.cnv-preview-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cnv-preview-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cnv-preview-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cnv-preview-button.is-active {
+  border-color: currentColor;
+  font-weight: 600;
+}
+
+.cnv-preview-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.cnv-preview-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 16px;
+}
+
+.cnv-preview-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted, #6b7280);
+}
+
+.cnv-preview-reopen {
+  align-self: flex-start;
+  padding: 8px 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cnv-preview-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 16px;
+}
+
+.cnv-preview-notes h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.cnv-preview-notes ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cnv-preview-notes li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.cnv-preview-fine {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted, #6b7280);
+}

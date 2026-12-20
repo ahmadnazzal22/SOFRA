@@ -1,0 +1,230 @@
+# Unit tests for infrastructure/monitoring/alerts/sofra.rules.yml.
+#
+#   promtool test rules infrastructure/monitoring/tests/sofra.rules.test.yml
+#
+# These tests evaluate the real rule expressions against synthetic series. No
+# Alertmanager, receiver, account or network access is involved, so they can run
+# anywhere: https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/
+
+rule_files:
+  - ../alerts/sofra.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: API down fires after two minutes and stays silent before that
+    interval: 1m
+    input_series:
+      - series: 'up{job="sofra-api",instance="localhost:8000"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: SOFRAApiDown
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: SOFRAApiDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service: sofra-api
+              runbook: sofraapidown
+              job: sofra-api
+              instance: localhost:8000
+            exp_annotations:
+              summary: "SOFRA API is not responding to scrapes"
+              description: "Prometheus has failed to scrape localhost:8000 for 2 minutes. Customers cannot place orders while the API is down."
+              runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofraapidown"
+
+  - name: error rate above 5 percent fires, a healthy rate does not
+    interval: 1m
+    input_series:
+      - series: 'sofra_http_requests_total{job="sofra-api",route="/orders",status_code="500"}'
+        values: '0+10x20'
+      - series: 'sofra_http_requests_total{job="sofra-api",route="/orders",status_code="200"}'
+        values: '0+90x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: SOFRAApiErrorRateHigh
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: SOFRAApiErrorRateHigh
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service: sofra-api
+              runbook: sofraapierrorratehigh
+            exp_annotations:
+              summary: "More than 5% of SOFRA requests are failing"
+              description: "Server-error ratio over the last 5 minutes is 10% (threshold 5%) and has persisted for 10 minutes."
+              runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofraapierrorratehigh"
+
+  - name: database readiness failure fires for a single instance
+    interval: 1m
+    input_series:
+      - series: 'sofra_ready{job="sofra-api",instance="localhost:8000"}'
+        values: '0x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: SOFRADatabaseNotReady
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: SOFRADatabaseNotReady
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service: sofra-database
+              runbook: sofradatabasenotready
+              job: sofra-api
+              instance: localhost:8000
+            exp_annotations:
+              summary: "SOFRA API cannot reach PostgreSQL"
+              description: "/ready has reported not-ready for 3 minutes. The API is serving but cannot read or write orders."
+              runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofradatabasenotready"
+
+  - name: a failed backup after the last success fires
+    interval: 1m
+    input_series:
+      - series: 'sofra_backup_last_success_timestamp_seconds'
+        values: '100x12'
+      - series: 'sofra_backup_last_failure_timestamp_seconds'
+        values: '200x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: SOFRABackupFailed
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: SOFRABackupFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service: sofra-backups
+              runbook: sofrabackupfailed
+            exp_annotations:
+              summary: "The newest SOFRA backup attempt failed"
+              description: "The last attempt failed after the last success, so no verified backup covers the most recent data. Check the job log, fix the cause, then run the backup manually and verify it."
+              runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofrabackupfailed"
+
+  - name: p95 latency above the budget fires
+    interval: 1m
+    input_series:
+      - series: 'sofra_http_request_duration_seconds_bucket{job="sofra-api",route="/orders",le="0.5"}'
+        values: '0+0x20'
+      - series: 'sofra_http_request_duration_seconds_bucket{job="sofra-api",route="/orders",le="1"}'
+        values: '0+0x20'
+      - series: 'sofra_http_request_duration_seconds_bucket{job="sofra-api",route="/orders",le="2.5"}'
+        values: '0+600x20'
+      - series: 'sofra_http_request_duration_seconds_bucket{job="sofra-api",route="/orders",le="+Inf"}'
+        values: '0+600x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: SOFRAApiLatencyP95High
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: SOFRAApiLatencyP95High
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: sofra-api
+              runbook: sofraapilatencyp95high
+            exp_annotations:
+              summary: "SOFRA p95 latency is above 1.5s"
+              description: "95th percentile request duration has been above the 1.5s budget over the last 5 minutes, for 10 minutes."
+              runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofraapilatencyp95high"
+
+  - name: readiness flapping and readiness errors fire
+    interval: 1m
+    input_series:
+      - series: 'sofra_ready{job="sofra-api",instance="localhost:8000"}'
+        values: '1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0'
+      - series: 'sofra_http_requests_total{job="sofra-api",route="/ready",status_code="503"}'
+        values: '0+1x40'
+      - series: 'sofra_http_requests_total{job="sofra-api",route="/ready",status_code="200"}'
+        values: '0+120x40'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: SOFRADatabaseReadinessFlapping
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: sofra-database
+              runbook: sofradatabasereadinessflapping
+              job: sofra-api
+              instance: localhost:8000
+            exp_annotations:
+              summary: "SOFRA readiness is flapping"
+              description: "Readiness changed at least 4 times in 15 minutes, which usually means an unstable connection pool or a restarting database."
+              runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofradatabasereadinessflapping"
+      - eval_time: 20m
+        alertname: SOFRADatabaseReadinessErrors
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: sofra-database
+              runbook: sofradatabasereadinesserrors
+              job: sofra-api
+              route: /ready
+              status_code: "503"
+            exp_annotations:
+              summary: "SOFRA readiness endpoint is returning 503"
+              description: "The readiness probe returned 503 at least once in the last 10 minutes; external load balancers will remove the instance."
+              runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofradatabasereadinesserrors"
+
+  - name: a stale backup fires after 26 hours
+    interval: 1m
+    input_series:
+      - series: 'sofra_backup_last_success_timestamp_seconds'
+        values: '0x1700'
+      - series: 'sofra_backup_last_failure_timestamp_seconds'
+        values: '0x1700'
+    alert_rule_test:
+      - eval_time: 1650m
+        alertname: SOFRABackupStale
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service: sofra-backups
+              runbook: sofrabackupstale
+            exp_annotations:
+              summary: "Last SOFRA backup is more than 26 hours old"
+              description: "The newest successful backup is more than 26 hours old. The daily schedule has probably stopped."
+              runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofrabackupstale"
+
+  - name: a missing backup metric fires the never-reported alert
+    interval: 10m
+    input_series:
+      - series: 'sofra_ready{job="sofra-api",instance="localhost:8000"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: SOFRABackupNeverReported
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service: sofra-backups
+              runbook: sofrabackupneverreported
+            exp_annotations:
+              summary: "No successful SOFRA backup has ever been reported"
+              description: "The backup job has not published a success metric. Either the job never ran or SOFRA_BACKUP_METRICS_DIR is not mounted where the API can read it."
+              runbook_url: "infrastructure/monitoring/RUNBOOK.md#sofrabackupneverreported"
+
+  - name: a healthy backup never raises a backup alert
+    interval: 1m
+    input_series:
+      - series: 'sofra_backup_last_success_timestamp_seconds'
+        values: '200x12'
+      - series: 'sofra_backup_last_failure_timestamp_seconds'
+        values: '100x12'
+      - series: 'sofra_backup_last_bytes'
+        values: '52428800x12'
+      - series: 'sofra_ready{job="sofra-api",instance="localhost:8000"}'
+        values: '1x12'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: SOFRABackupFailed
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: SOFRABackupArchiveTooSmall
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: SOFRADatabaseNotReady
+        exp_alerts: []

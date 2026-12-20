@@ -1,0 +1,40 @@
+# Alertmanager example for SOFRA — placeholders only.
+#
+# This file deliberately contains no real endpoint, token or address. Copy it to
+# alertmanager.yml and fill a receiver only after the owner chooses a channel.
+# Until then alerts stay visible in Prometheus and Alertmanager's own UI, which
+# is enough to exercise the rules locally without notifying anyone.
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: local-log
+  group_by: [alertname, service]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: local-log
+      repeat_interval: 1h
+    - matchers: [service="sofra-backups"]
+      receiver: local-log
+
+inhibit_rules:
+  # If the API is down, its error-rate and latency alerts are noise.
+  - source_matchers: [alertname="SOFRAApiDown"]
+    target_matchers: [service="sofra-api"]
+    equal: [service]
+
+receivers:
+  # A no-op receiver: alerts are recorded by Alertmanager but nothing is sent.
+  - name: local-log
+
+  # Example of what a real channel would look like. Keep secrets in an
+  # environment file or a secret store, never in this repository.
+  # - name: team-slack
+  #   slack_configs:
+  #     - api_url: ${SLACK_WEBHOOK_URL}
+  #       channel: "#sofra-alerts"
+  #       send_resolved: true

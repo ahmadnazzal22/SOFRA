@@ -1,0 +1,51 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    "security:minimumReleaseAgeNpm"
+  ],
+  "timezone": "Asia/Amman",
+  "schedule": ["after 10pm every weekday", "every weekend"],
+  "labels": ["dependencies", "quality-gate"],
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 1,
+  "rebaseWhen": "conflicted",
+  "rangeStrategy": "bump",
+  "separateMajorMinor": true,
+  "separateMinorPatch": true,
+  "separateMultipleMajor": true,
+  "automerge": false,
+  "platformAutomerge": false,
+  "osvVulnerabilityAlerts": true,
+  "dependencyDashboardApproval": true,
+  "packageRules": [
+    {
+      "description": "Production dependency updates are isolated from dev tooling.",
+      "matchDepTypes": ["dependencies"],
+      "groupName": "production dependencies",
+      "labels": ["production-dependencies"]
+    },
+    {
+      "description": "Dev dependency updates are isolated and never auto-merged.",
+      "matchDepTypes": ["devDependencies"],
+      "groupName": "dev dependencies",
+      "labels": ["dev-dependencies"],
+      "automerge": false
+    },
+    {
+      "description": "Security updates are surfaced separately with the highest priority.",
+      "matchDepTypes": ["dependencies", "devDependencies"],
+      "isVulnerabilityAlert": true,
+      "labels": ["security", "quality-gate"],
+      "automerge": false
+    },
+    {
+      "description": "Major upgrades require dashboard approval; CI status checks are enforced outside Renovate.",
+      "matchUpdateTypes": ["major"],
+      "labels": ["major-upgrade", "quality-gate"],
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    }
+  ]
+}

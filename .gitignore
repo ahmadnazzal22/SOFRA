@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/playwright-report
+/test-results
 
 # next.js
 /.next/
@@ -24,6 +26,14 @@
 .DS_Store
 *.pem
 
+# database dumps and their checksums (backups live outside the repo)
+*.dump
+*.dump.sha256
+
+# local temp/scratch files that may contain unclassified content
+*.tmp
+backend/token.tmp
+
 # debug
 npm-debug.log*
 yarn-debug.log*
@@ -33,6 +43,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!backend/.env.example
+!deploy/production/.env.production.example
+!deploy/waha-external/.env.example
 
 # vercel
 .vercel
@@ -43,8 +56,22 @@ next-env.d.ts
 
 # python virtual environments and tool caches
 .venv/
+.venv-sim/
 .pytest_cache/
 .ruff_cache/
 __pycache__/
 *.pyc
 *.pyo
+
+# local Phase 9 quality tooling artifacts
+/quality/.venv/
+/quality/node_modules/
+/quality/cache/
+/quality/reports/
+/quality/tools/
+
+
+# local-only test material: E2E credentials, secrets, scratch
+.env.test.local
+.env.mfa.local
+.neon

@@ -1,0 +1,3 @@
+{$WAHA_PUBLIC_DOMAIN} {
+    reverse_proxy waha:3000
+}

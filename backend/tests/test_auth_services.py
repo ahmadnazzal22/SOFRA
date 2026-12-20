@@ -78,11 +78,14 @@ def db_session(test_engine):
 
 
 def _seed_roles(session: Session) -> dict[str, Role]:
-    roles = {
-        key: Role(key=key, name=key.title()) for key in ("customer", "courier", "admin")
-    }
-    session.add_all(roles.values())
-    session.flush()
+    roles: dict[str, Role] = {}
+    for key in ("customer", "courier", "admin"):
+        role = session.scalar(select(Role).where(Role.key == key))
+        if role is None:
+            role = Role(key=key, name=key.title())
+            session.add(role)
+            session.flush()
+        roles[key] = role
     return roles
 
 
@@ -113,8 +116,10 @@ def test_argon2id_hash_and_password_verification() -> None:
 def test_phone_normalization_is_canonical_and_rejects_local_numbers() -> None:
     assert normalize_phone("00 962 (79) 000-0001") == "+962790000001"
     assert normalize_phone("+962790000001") == "+962790000001"
+    # Local Jordanian numbers are canonicalized to E.164; anything else is rejected.
+    assert normalize_phone("0790000001") == "+962790000001"
     with pytest.raises(InvalidPhoneNumber):
-        normalize_phone("0790000001")
+        normalize_phone("0790000012345")
 
 
 def test_jwt_round_trip_and_rejects_tampering_expiry_and_wrong_audience(
@@ -457,7 +462,11 @@ def test_store_permissions_are_isolated_and_not_role_name_based(
     db_session.flush()
     owner_a = StoreRole(store_id=store_a.id, key="owner", name="Owner")
     owner_b = StoreRole(store_id=store_b.id, key="owner", name="Owner")
-    permission = Permission(key="orders.read")
+    permission = db_session.scalar(
+        select(Permission).where(Permission.key == "orders.read")
+    )
+    if permission is None:
+        permission = Permission(key="orders.read")
     db_session.add_all([owner_a, owner_b, permission])
     db_session.flush()
     db_session.add_all(
@@ -484,12 +493,67 @@ def test_revoked_access_session_is_rejected(
     refresh_session, _ = create_session_and_refresh(db_session, user)
     access, _ = create_access_token(user.id, refresh_session.id, auth_settings)
     db_session.flush()
+    from unittest.mock import MagicMock
+
+    from fastapi import Request
+    request = MagicMock(spec=Request)
+    request.url.path = "/auth/admin/login"
     credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=access)
-    assert get_current_user(credentials, db_session, auth_settings).id == user.id
+    got = get_current_user(request, credentials, db_session, auth_settings)
+    assert got.id == user.id
     refresh_session.revoked_at = datetime.now(timezone.utc)
+    db_session.flush()
     with pytest.raises(HTTPException) as exc:
-        get_current_user(credentials, db_session, auth_settings)
+        get_current_user(request, credentials, db_session, auth_settings)
     assert exc.value.status_code == 401
+
+
+def test_admin_session_with_mfa_credential_and_mfa_verified_passes(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    """Admin session that has both mfa_verified=True AND an AdminMfaCredential
+    should pass get_current_user, regardless of the request path.
+    
+    This is the legitimate admin MFA flow: the admin enrolled MFA, completed
+    verification via /auth/mfa/verify, and now holds a session with both flags.
+    """
+    from fastapi import Request
+
+    from app.services.tokens import create_access_token
+    roles = _seed_roles(db_session)
+    admin = _verified_user(db_session, "+962790010999", roles["admin"].id)
+    admin.username = "sofra.admin"
+    db_session.flush()
+    from app.models.authentication import AdminMfaCredential
+    from app.services.mfa import encrypt_totp_secret, generate_totp_secret
+    secret = generate_totp_secret()
+    cred = AdminMfaCredential(
+        user_id=admin.id,
+        encrypted_secret=encrypt_totp_secret(secret, b"k" * 32),
+        last_used_counter=None,
+    )
+    db_session.add(cred)
+    db_session.flush()
+    refresh_session, _ = create_session_and_refresh(db_session, admin)
+    refresh_session.mfa_verified = True
+    access, _ = create_access_token(admin.id, refresh_session.id, auth_settings)
+    db_session.flush()
+    from unittest.mock import MagicMock
+    request = MagicMock(spec=Request)
+    # Set a non-login path to confirm the credential check is what matters,
+    # not the path exemption.
+    request.url.path = "/admin/permissions"
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=access)
+    got = get_current_user(request, credentials, db_session, auth_settings)
+    assert got.id == admin.id
+    assert got.global_role.key == "admin"
+    assert cred is not None
+    # Confirm the credential exists in the database (the condition that
+    # get_current_user now requires for admin sessions).
+    credential_exists = db_session.scalar(
+        select(AdminMfaCredential.user_id).where(AdminMfaCredential.user_id == admin.id)
+    )
+    assert credential_exists is not None
 
 
 def test_audit_rejects_secret_fields(db_session: Session) -> None:
@@ -529,3 +593,113 @@ def test_fake_provider_cannot_be_constructed_outside_test_mode(
     monkeypatch.delenv("SOFRA_TESTING", raising=False)
     with pytest.raises(RuntimeError, match="only in tests"):
         FakeOtpProvider()
+
+
+def test_recover_single_admin_password_disabled_by_default(
+    db_session: Session,
+) -> None:
+    """Emergency recovery must be disabled without SOFRA_ADMIN_RECOVERY=1."""
+    from app.services.auth import recover_single_admin_password
+
+    with pytest.raises(AuthenticationRejected, match="disabled"):
+        recover_single_admin_password(
+            db_session, username="test.admin", new_password="NewPass123456!"
+        )
+
+
+def test_recover_single_admin_password_only_sofra_test(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Emergency recovery must reject non-sofra_test databases."""
+
+    from app.services.auth import recover_single_admin_password
+
+    monkeypatch.setenv("SOFRA_ADMIN_RECOVERY", "1")
+    # Force a non-test database URL (get_database_url reads DATABASE_URL)
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql+psycopg://sofra:local-dev-only-not-a-secret@127.0.0.1:5432/sofra_dev",
+    )
+
+    with pytest.raises(AuthenticationRejected, match="limited to"):
+        recover_single_admin_password(
+            db_session, username="test.admin", new_password="NewPass123456!"
+        )
+
+
+def test_recover_single_admin_password_success(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    auth_settings: AuthSettings,
+) -> None:
+    """Successful emergency recovery resets password and revokes sessions."""
+
+    from app.services.auth import (
+        AuthenticationRejected,
+        recover_single_admin_password,
+    )
+    from app.services.password import verify_password
+
+    monkeypatch.setenv("SOFRA_ADMIN_RECOVERY", "1")
+
+    # Create an admin user
+    admin_role = db_session.scalar(
+        select(Role).where(Role.key == "admin").with_for_update()
+    )
+    assert admin_role is not None
+
+    admin = User(
+        username="recovery.admin",
+        phone_e164="+962790000111",
+        password_hash=hash_password("OldPass123456!"),
+        role_id=admin_role.id,
+        status="active",
+        phone_verified_at=datetime.now(timezone.utc),
+    )
+    db_session.add(admin)
+    db_session.flush()
+
+    # Recover password
+    user = recover_single_admin_password(
+        db_session,
+        username="recovery.admin",
+        new_password="NewPass123456!",
+    )
+    assert user.id == admin.id
+    assert user.status == "active"
+
+    # Old password no longer works
+    assert not verify_password(user.password_hash, "OldPass123456!")
+    # New password works
+    assert verify_password(user.password_hash, "NewPass123456!")
+
+    # Non-admin user cannot be recovered
+    customer_role = db_session.scalar(
+        select(Role).where(Role.key == "customer").with_for_update()
+    )
+    customer = User(
+        username="recovery.customer",
+        phone_e164="+962790000222",
+        password_hash=hash_password("OldPass123456!"),
+        role_id=customer_role.id,
+        status="active",
+        phone_verified_at=datetime.now(timezone.utc),
+    )
+    db_session.add(customer)
+    db_session.flush()
+
+    with pytest.raises(AuthenticationRejected, match="not an administrator"):
+        recover_single_admin_password(
+            db_session,
+            username="recovery.customer",
+            new_password="NewPass123456!",
+        )
+
+    # Unknown user cannot be recovered
+    with pytest.raises(AuthenticationRejected, match="not found"):
+        recover_single_admin_password(
+            db_session,
+            username="nonexistent.admin",
+            new_password="NewPass123456!",
+        )

@@ -1,232 +1,111 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import hmac
 import secrets
-import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Literal
+import struct
+import time
+from urllib.parse import quote, urlencode
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from app.models.authentication import (
-    AdminMfaCredential,
-    AdminMfaEnrollmentRequest,
-    AdminMfaLoginChallenge,
-)
-from app.services.audit import record_event
-
-_MFA_CODE_LENGTH = 6
-_MFA_CHALLENGE_TTL_MINUTES = 10
-_MFA_ENROLLMENT_TTL_HOURS = 24
+TOTP_PERIOD_SECONDS = 30
+TOTP_DIGITS = 6
+TOTP_WINDOW_STEPS = 1
+_ENVELOPE_VERSION = b"\x01"
+_ENVELOPE_AAD = b"sofra-admin-mfa-v1"
 
 
-class MfaError(ValueError):
+class MfaCryptoError(ValueError):
     pass
 
 
-class MfaNotEnrolled(MfaError):
-    pass
+def generate_totp_secret() -> str:
+    return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
 
 
-class InvalidMfaToken(MfaError):
-    pass
+def _decode_secret(secret: str) -> bytes:
+    if not secret or any(
+        char not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567" for char in secret
+    ):
+        raise ValueError("Invalid TOTP secret.")
+    try:
+        return base64.b32decode(secret + "=" * (-len(secret) % 8), casefold=False)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("Invalid TOTP secret.") from exc
 
 
-class MfaRateLimited(MfaError):
-    pass
+def totp_code(secret: str, *, timestamp: float | None = None) -> str:
+    instant = time.time() if timestamp is None else timestamp
+    counter = int(instant // TOTP_PERIOD_SECONDS)
+    if counter < 0:
+        raise ValueError("TOTP timestamp must not be before the Unix epoch.")
+    digest = hmac.new(
+        _decode_secret(secret), struct.pack(">Q", counter), hashlib.sha1
+    ).digest()
+    offset = digest[-1] & 0x0F
+    value = struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF
+    return f"{value % (10**TOTP_DIGITS):0{TOTP_DIGITS}d}"
 
 
-def _hash_token(token: str) -> str:
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
-def is_mfa_enrolled(session: Session, user_id: uuid.UUID) -> bool:
-    return (
-        session.scalar(
-            select(AdminMfaCredential.user_id).where(
-                AdminMfaCredential.user_id == user_id
-            )
-        )
-        is not None
-    )
-
-
-def activate_mfa(
-    session: Session,
+def verify_totp(
+    secret: str,
+    code: str,
     *,
-    user_id: uuid.UUID,
-    encrypted_secret: bytes,
-    actor_user_id: uuid.UUID | None = None,
-    now: datetime | None = None,
-) -> AdminMfaCredential:
-    instant = now or datetime.now(timezone.utc)
-    credential = session.scalar(
-        select(AdminMfaCredential).where(AdminMfaCredential.user_id == user_id)
-    )
-    if credential is not None:
-        raise MfaError("MFA is already enrolled for this user.")
-    credential = AdminMfaCredential(
-        user_id=user_id,
-        encrypted_secret=encrypted_secret,
-        enabled_at=instant,
-    )
-    session.add(credential)
-    session.flush()
-    record_event(
-        session,
-        "admin.mfa.activated",
-        actor_user_id=actor_user_id or user_id,
-        subject_user_id=user_id,
-        details={"enabled_at": instant.isoformat()},
-    )
-    return credential
+    timestamp: float | None = None,
+    last_counter: int | None = None,
+) -> int | None:
+    if len(code) != TOTP_DIGITS or not code.isascii() or not code.isdigit():
+        return None
+    instant = time.time() if timestamp is None else timestamp
+    current_counter = int(instant // TOTP_PERIOD_SECONDS)
+    for counter in range(
+        current_counter - TOTP_WINDOW_STEPS, current_counter + TOTP_WINDOW_STEPS + 1
+    ):
+        if counter < 0 or (last_counter is not None and counter <= last_counter):
+            continue
+        candidate = totp_code(secret, timestamp=counter * TOTP_PERIOD_SECONDS)
+        if hmac.compare_digest(candidate, code):
+            return counter
+    return None
 
 
-def create_enrollment_request(
-    session: Session,
-    *,
-    user_id: uuid.UUID,
-    requested_by_user_id: uuid.UUID,
-    encrypted_secret: bytes,
-    replaces_existing: bool = False,
-    now: datetime | None = None,
-) -> AdminMfaEnrollmentRequest:
-    instant = now or datetime.now(timezone.utc)
-    existing = session.scalar(
-        select(AdminMfaEnrollmentRequest).where(
-            AdminMfaEnrollmentRequest.user_id == user_id,
-            AdminMfaEnrollmentRequest.activated_at.is_(None),
-            AdminMfaEnrollmentRequest.expires_at > instant,
-        )
-    )
-    if existing is not None:
-        raise MfaError("An enrollment request is already pending.")
-    request = AdminMfaEnrollmentRequest(
-        user_id=user_id,
-        requested_by_user_id=requested_by_user_id,
-        encrypted_secret=encrypted_secret,
-        replaces_existing=replaces_existing,
-        requested_at=instant,
-        expires_at=instant + timedelta(hours=_MFA_ENROLLMENT_TTL_HOURS),
-    )
-    session.add(request)
-    session.flush()
-    record_event(
-        session,
-        "admin.mfa.enrollment_requested",
-        actor_user_id=requested_by_user_id,
-        subject_user_id=user_id,
-        details={"enrollment_request_id": str(request.id)},
-    )
-    return request
+def encrypt_totp_secret(secret: str, key: bytes) -> bytes:
+    if len(key) != 32:
+        raise MfaCryptoError("The MFA encryption key must be exactly 32 bytes.")
+    try:
+        plaintext = secret.encode("ascii")
+    except UnicodeEncodeError as exc:
+        raise MfaCryptoError("Invalid TOTP secret.") from exc
+    nonce = secrets.token_bytes(12)
+    ciphertext = AESGCM(key).encrypt(nonce, plaintext, _ENVELOPE_AAD)
+    return _ENVELOPE_VERSION + nonce + ciphertext
 
 
-def approve_enrollment(
-    session: Session,
-    *,
-    enrollment_request_id: uuid.UUID,
-    approver_user_id: uuid.UUID,
-    now: datetime | None = None,
-) -> AdminMfaEnrollmentRequest:
-    instant = now or datetime.now(timezone.utc)
-    request = session.scalar(
-        select(AdminMfaEnrollmentRequest).where(
-            AdminMfaEnrollmentRequest.id == enrollment_request_id
-        )
-    )
-    if request is None:
-        raise MfaError("Enrollment request not found.")
-    if request.activated_at is not None or request.approved_at is not None:
-        raise MfaError("Enrollment request already decided.")
-    if request.expires_at <= instant:
-        raise MfaError("Enrollment request has expired.")
-    request.approved_by_user_id = approver_user_id
-    request.approved_at = instant
-    request.activated_at = instant
-    session.flush()
-    record_event(
-        session,
-        "admin.mfa.enrollment_approved",
-        actor_user_id=approver_user_id,
-        subject_user_id=request.user_id,
-        details={"enrollment_request_id": str(request.id)},
-    )
-    return request
+def decrypt_totp_secret(envelope: bytes, key: bytes) -> str:
+    if len(key) != 32 or len(envelope) < 1 + 12 + 16:
+        raise MfaCryptoError("Invalid MFA ciphertext or encryption key.")
+    if envelope[:1] != _ENVELOPE_VERSION:
+        raise MfaCryptoError("Unsupported MFA ciphertext version.")
+    try:
+        plaintext = AESGCM(key).decrypt(envelope[1:13], envelope[13:], _ENVELOPE_AAD)
+        return plaintext.decode("ascii")
+    except (InvalidTag, UnicodeDecodeError, ValueError) as exc:
+        raise MfaCryptoError("MFA ciphertext authentication failed.") from exc
 
 
-def create_login_challenge(
-    session: Session,
-    *,
-    user_id: uuid.UUID,
-    purpose: Literal["login", "enrollment"] = "login",
-    now: datetime | None = None,
-) -> tuple[AdminMfaLoginChallenge, str]:
-    instant = now or datetime.now(timezone.utc)
-    challenge = AdminMfaLoginChallenge(
-        user_id=user_id,
-        token_hash=_hash_token(secrets.token_urlsafe(32)),
-        purpose=purpose,
-        created_at=instant,
-        expires_at=instant + timedelta(minutes=_MFA_CHALLENGE_TTL_MINUTES),
+def provisioning_uri(secret: str, account_name: str, *, issuer: str = "SOFRA") -> str:
+    label = quote(f"{issuer}:{account_name}", safe="")
+    query = urlencode(
+        {
+            "secret": secret,
+            "issuer": issuer,
+            "algorithm": "SHA1",
+            "digits": str(TOTP_DIGITS),
+            "period": str(TOTP_PERIOD_SECONDS),
+        }
     )
-    session.add(challenge)
-    session.flush()
-    raw_token = secrets.token_urlsafe(32)
-    # The stored hash must match the token delivered to the admin's second channel.
-    challenge.token_hash = _hash_token(raw_token)
-    session.flush()
-    record_event(
-        session,
-        "admin.mfa.login_challenge_created",
-        actor_user_id=user_id,
-        subject_user_id=user_id,
-        details={"challenge_id": str(challenge.id), "purpose": purpose},
-    )
-    return challenge, raw_token
-
-
-def verify_login_challenge(
-    session: Session,
-    *,
-    challenge_id: uuid.UUID,
-    token: str,
-    now: datetime | None = None,
-) -> AdminMfaLoginChallenge:
-    instant = now or datetime.now(timezone.utc)
-    challenge = session.scalar(
-        select(AdminMfaLoginChallenge)
-        .where(
-            AdminMfaLoginChallenge.id == challenge_id,
-            AdminMfaLoginChallenge.consumed_at.is_(None),
-            AdminMfaLoginChallenge.purpose == "login",
-        )
-        .with_for_update()
-    )
-    if challenge is None:
-        raise InvalidMfaToken("The MFA challenge is invalid or expired.")
-    if challenge.blocked_until is not None and challenge.blocked_until > instant:
-        raise MfaRateLimited("MFA challenges are temporarily delayed.")
-    if challenge.expires_at <= instant:
-        raise InvalidMfaToken("The MFA challenge is invalid or expired.")
-    valid = hmac.compare_digest(challenge.token_hash, _hash_token(token))
-    if not valid:
-        challenge.failed_attempts += 1
-        backoff_seconds = min(2 ** min(challenge.failed_attempts, 10), 3600)
-        challenge.blocked_until = instant + timedelta(seconds=backoff_seconds)
-        session.flush()
-        session.commit()
-        raise InvalidMfaToken("The MFA token is invalid.")
-    challenge.consumed_at = instant
-    challenge.failed_attempts = 0
-    challenge.blocked_until = None
-    session.flush()
-    record_event(
-        session,
-        "admin.mfa.login_challenge_verified",
-        actor_user_id=challenge.user_id,
-        subject_user_id=challenge.user_id,
-        details={"challenge_id": str(challenge.id)},
-    )
-    return challenge
+    return f"otpauth://totp/{label}?{query}"

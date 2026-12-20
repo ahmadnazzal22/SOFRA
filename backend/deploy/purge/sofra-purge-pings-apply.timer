@@ -1,0 +1,13 @@
+[Unit]
+Description=Weekly SOFRA location-ping purge (deletes; enable only after owner approval)
+
+[Timer]
+OnCalendar=Sun *-*-* 03:30:00
+RandomizedDelaySec=30min
+Persistent=true
+Unit=sofra-purge-pings-apply.service
+
+# Deliberately no [Install] section: `systemctl enable` cannot arm deletion.
+# Arming is two explicit steps an operator takes on purpose — create
+# /etc/sofra/purge-apply.enabled, then start the timer by hand
+# (`systemctl start sofra-purge-pings-apply.timer`).

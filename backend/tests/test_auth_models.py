@@ -49,6 +49,15 @@ def _user(phone: str = "+962790000001", role_id=None) -> models.User:
     )
 
 
+def _role(session: Session, key: str) -> models.Role:
+    role = session.scalar(select(models.Role).where(models.Role.key == key))
+    if role is None:
+        role = models.Role(key=key, name=key.title())
+        session.add(role)
+        session.flush()
+    return role
+
+
 def test_all_auth_models_are_registered_and_mappers_configure() -> None:
     configure_mappers()
     assert EXPECTED_TABLES <= set(Base.metadata.tables)
@@ -133,7 +142,11 @@ def test_membership_role_must_belong_to_same_store(db_session: Session) -> None:
 
 def test_store_role_and_permission_links_are_relational(db_session: Session) -> None:
     store = models.Store(name="Store")
-    permission = models.Permission(key="orders.read")
+    permission = db_session.scalar(
+        select(models.Permission).where(models.Permission.key == "orders.read")
+    )
+    if permission is None:
+        permission = models.Permission(key="orders.read")
     db_session.add_all([store, permission])
     db_session.flush()
     role = models.StoreRole(store_id=store.id, key="order_staff", name="Order Staff")
@@ -210,10 +223,10 @@ def test_invitation_scope_expiry_and_terminal_state_constraints(
     db_session: Session,
 ) -> None:
     now = datetime.now(timezone.utc)
-    admin_role = models.Role(key="admin", name="Admin")
+    admin_role = _role(db_session, "admin")
     admin = _user("+962790000005")
     store = models.Store(name="Invited Store")
-    db_session.add_all([admin_role, admin, store])
+    db_session.add_all([admin, store])
     db_session.flush()
     invite = models.AccountInvitation(
         phone_e164="+962790000006",
@@ -355,8 +368,8 @@ def test_terminal_auth_records_are_immutable(db_session: Session) -> None:
 def test_accepted_invitation_cannot_be_reopened(db_session: Session) -> None:
     now = datetime.now(timezone.utc)
     inviter = _user("+962790000009")
-    role = models.Role(key="courier", name="Courier")
-    db_session.add_all([inviter, role])
+    role = _role(db_session, "courier")
+    db_session.add(inviter)
     db_session.flush()
     invitation = models.AccountInvitation(
         phone_e164="+962790000010",

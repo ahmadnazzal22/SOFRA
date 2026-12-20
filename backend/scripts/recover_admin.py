@@ -3,6 +3,13 @@
 This script is NOT exposed via HTTP. It must be executed directly on the
 application host. It only targets the 'sofra_test' database and requires
 explicit environment opt-in flags.
+
+Usage:
+    SOFRA_ADMIN_RECOVERY=1 \
+    TEST_DATABASE_URL="postgresql+psycopg://sofra:...@127.0.0.1:5432/sofra_test" \
+    python scripts/recover_admin.py --username test.admin --password <new-password>
+
+The password is not echoed in output or logs. MFA enrollment is preserved.
 """
 
 from __future__ import annotations
@@ -34,7 +41,7 @@ def main() -> int:
     parser.add_argument(
         "--password",
         required=True,
-        help="New password for the administrator (not echoed).",
+        help="New password for the administrator.",
     )
     args = parser.parse_args()
 

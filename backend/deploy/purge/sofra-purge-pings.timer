@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly SOFRA location-ping purge report (dry run)
+
+[Timer]
+OnCalendar=Mon *-*-* 03:30:00
+RandomizedDelaySec=15min
+Persistent=true
+Unit=sofra-purge-pings.service
+
+[Install]
+WantedBy=timers.target

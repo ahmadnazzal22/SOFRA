@@ -1,0 +1,67 @@
+services:
+  waha:
+    image: devlikeapro/waha:gows-2026.10.1
+    container_name: sofra-waha-external
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Amman
+      - WAHA_BASE_URL=https://${WAHA_PUBLIC_DOMAIN}
+      - WHATSAPP_HOOK_URL=${SOFRA_WHATSAPP_WEBHOOK_URL}
+      - WHATSAPP_HOOK_EVENTS=message,message.ack,session.status
+      - WHATSAPP_HOOK_HMAC_KEY=${WAHA_WEBHOOK_HMAC_KEY}
+    volumes:
+      - sofra-waha-external-sessions:/app/.sessions
+      - sofra-waha-external-media:/tmp/whatsapp-files
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-H", "X-Api-Key: ${WAHA_API_KEY}", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks:
+      - waha
+
+  caddy:
+    image: caddy:2
+    container_name: sofra-waha-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks:
+      - waha
+
+networks:
+  waha:
+
+volumes:
+  sofra-waha-external-sessions:
+    name: sofra-waha-external-sessions
+  sofra-waha-external-media:
+    name: sofra-waha-external-media
+  caddy_data:
+    name: sofra-waha-caddy-data
+  caddy_config:
+    name: sofra-waha-caddy-config

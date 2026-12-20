@@ -1,0 +1,13 @@
+# Production reverse proxy for SOFRA (Caddy, automatic HTTPS).
+# Copy to your Caddyfile, replace the domain, and reload: caddy reload.
+# The public origin serves ONLY the Next.js frontend (which talks to the
+# backend server-side through its BFF). The FastAPI backend itself stays
+# loopback-only (see docker-compose.prod.yml) and is never exposed directly.
+
+sofra.example.com {
+	reverse_proxy 127.0.0.1:3102
+
+	header {
+		-Server
+	}
+}

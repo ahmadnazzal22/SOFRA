@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>SOFRA</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #111318; color: #f3ede0; }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 40px; margin: 0 0 8px; letter-spacing: .02em; }
+  .rule { width: 72px; height: 4px; background: #d6a85f; border-radius: 2px; margin: 14px 0 22px; }
+  p.lead { font-size: 18px; line-height: 1.6; color: #b9bdc7; max-width: 640px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 32px; }
+  .card { background: #1a1e26; border: 1px solid #2a2f3a; border-radius: 16px; padding: 22px; }
+  .card h2 { margin: 0 0 8px; font-size: 19px; }
+  .card p { margin: 0 0 14px; color: #b9bdc7; line-height: 1.55; font-size: 15px; }
+  .badge { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px; margin-bottom: 12px; }
+  .live { background: #174c3c; color: #d9f2e4; }
+  .server { background: #2a2f3a; color: #d6a85f; }
+  a.btn { display: inline-block; background: #d6a85f; color: #111318; font-weight: 600; text-decoration: none; padding: 10px 18px; border-radius: 10px; }
+  a.btn.disabled { background: #2a2f3a; color: #8a8f98; pointer-events: none; }
+  footer { margin-top: 40px; color: #8a8f98; font-size: 14px; }
+  footer a { color: #d6a85f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SOFRA</h1>
+  <div class="rule"></div>
+  <p class="lead">Conversation-first food ordering for Zarqa, Jordan — customers order through chat, couriers deliver with live GPS tracking, and operators run catalog, orders, finance, and loyalty from a secured admin console.</p>
+  <div class="grid">
+    <section class="card">
+      <span class="badge live">Live here</span>
+      <h2>SOFRA mobile app (customer &amp; courier)</h2>
+      <p>The Flutter web build of the SOFRA mobile application: the customer conversation opens first, and courier accounts continue into offers, pickup, live GPS reporting, delivery, and failure flows after sign-in. Live data requires the SOFRA backend (see the status note below).</p>
+      <a class="btn" href="app/">Open mobile app</a>
+    </section>
+    <section class="card">
+      <span class="badge live">Live here</span>
+      <h2>Customer web interface</h2>
+      <p>The original Next.js customer platform (conversation ordering, sign-in, orders, loyalty) exported for static hosting. Live data flows when a SOFRA server is connected; API-dependent states fail honestly with no fabricated data.</p>
+      <a class="btn" href="customer/">Open customer interface</a>
+    </section>
+    <section class="card">
+      <span class="badge live">Live here</span>
+      <h2>Admin management interface</h2>
+      <p>The original admin console (users, orders, finance, catalog) statically exported. Operator actions require the connected server and an MFA-enrolled admin account.</p>
+      <a class="btn" href="admin/manage/">Open admin interface</a>
+    </section>
+    <section class="card">
+      <span class="badge live">Live here</span>
+      <h2>Restaurant management interface</h2>
+      <p>The original partner workspace (branches, menus, pricing, availability) from the same Next.js application, statically exported. Live operations require a connected server and branch-staff session.</p>
+      <a class="btn" href="restaurant/manage/">Open restaurant interface</a>
+    </section>
+    <section class="card">
+      <span class="badge live">Live here</span>
+      <h2>Courier web interface</h2>
+      <p>The courier web build of the original Flutter courier application: offers, pickup, GPS reporting, delivery, and failure flows after courier sign-in. Live trip operations require a connected server and courier account.</p>
+      <a class="btn" href="courier/">Open courier interface</a>
+    </section>
+  </div>
+  <footer>
+    Production deployment, configuration, and rollback procedures:
+    <a href="https://github.com/ahmadnazzal22/SOFRA/blob/master/docs/PRODUCTION_RUNBOOK.md">PRODUCTION_RUNBOOK.md</a>
+  </footer>
+</main>
+</body>
+</html>

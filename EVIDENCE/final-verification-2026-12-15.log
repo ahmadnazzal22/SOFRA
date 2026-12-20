@@ -1,0 +1,71 @@
+SOFRA final verification evidence - 2026-12-15T06:45:23
+Project: C:\dev\SOFRA | Frontend: http://127.0.0.1:3102 | Backend: http://127.0.0.1:8002 | DB: sofra_test
+Build/TypeScript from session (post HEAD-relay restore): npx tsc --noEmit -> TSC_EXIT=0 ; npm run build -> BUILD_EXIT=0
+
+=== PLAYWRIGHT_FULL ===
+$ npx playwright test --reporter=list  (cwd=C:\dev\SOFRA)
+  ok 43 tests\e2e\navigation.spec.ts:5:3 › navigation and deep links › a signed-out deep link resolves to sign-in and then the conversation (1.7s)
+  ok 44 tests\e2e\navigation.spec.ts:24:3 › navigation and deep links › an external next parameter is ignored after sign-in (2.0s)
+  ok 45 tests\e2e\navigation.spec.ts:36:3 › navigation and deep links › retired entry points redirect to the conversation (3.2s)
+  ok 46 tests\e2e\responsive.spec.ts:12:3 › responsive layout › the conversation stays inside every viewport without horizontal overflow (4.9s)
+  ok 47 tests\e2e\responsive.spec.ts:31:3 › responsive layout › the sign-in card fits a 320px phone (984ms)
+  ok 48 tests\e2e\restaurant-first.spec.ts:21:3 › restaurant-first ordering flow › generic food request lists restaurants only (4.7s)
+  ok 49 tests\e2e\restaurant-first.spec.ts:37:3 › restaurant-first ordering flow › greeting is not treated as a food request (3.7s)
+  ok 50 tests\e2e\restaurant-first.spec.ts:54:3 › restaurant-first ordering flow › shawarma request lists only restaurants that offer shawarma (7.0s)
+  ok 51 tests\e2e\restaurant-first.spec.ts:76:3 › restaurant-first ordering flow › naming a restaurant shows that restaurant's menu (6.4s)
+  ok 52 tests\e2e\restaurant-first.spec.ts:95:3 › restaurant-first ordering flow › unknown restaurant is reported truthfully (4.1s)
+  ok 53 tests\e2e\security-headers.spec.ts:19:3 › security headers are present on / (101ms)
+  ok 54 tests\e2e\security-headers.spec.ts:19:3 › security headers are present on /signin (24ms)
+  ok 55 tests\e2e\security-headers.spec.ts:19:3 › security headers are present on /manage (32ms)
+  ok 56 tests\e2e\security-headers.spec.ts:19:3 › security headers are present on /manage/finance (30ms)
+  ok 57 tests\e2e\security-headers.spec.ts:19:3 › security headers are present on /manage/pricing (25ms)
+  ok 58 tests\e2e\security-headers.spec.ts:45:1 › unauthenticated '/' redirect carries an explicit plain-text Content-Type (16ms)
+  ok 59 tests\e2e\security-headers.spec.ts:53:1 › browser navigation keeps strict CSP headers without violations (2.2s)
+PROBE_BACKEND________________={"answer":"أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• حلويات — 1.720 د.أ — دوناتري — فرع تجريبي 1\n• حلويات عربية — 24.000 د.أ — حلويات إبراهيم القاضي — فرع تجريبي 1\n• مشكل حلويات سوبر بالفستق الحلبي علبة نابلس — 13.500 د.أ — حلويات إبراهيم القاضي — فرع تجريبي 1\n• مشكل حلويات بالفستق الحلبي — 18.000 د.أ — حلويات إبراهيم القاضي — فرع تجريبي 1\n• مشكل حلويات بالفستق الحلبي 500 جم — 11.000 د.أ — حلويات إبراهيم القاضي — فرع تجريبي 1","tools_used":["search_catalog"],"provider":"deterministic","model":null,"answer_source":"policy"}
+PROBE_BACKEND_________________={"answer":"أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• مشروبات — 0.550 د.أ — فايرفلاي زرقاء — فرع تجريبي 1\n• المشروبات — 0.400 د.أ — أصحاب السعادة — فرع تجريبي 1\n• المشروبات — 0.500 د.أ — ابناء ابو وجيه — فرع تجريبي 1","tools_used":["search_catalog"],"provider":"deterministic","model":null,"answer_source":"policy"}
+PROBE_BACKEND____________50___={"answer":"أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• تتبيلة دقة 50 جم — 0.200 د.أ — أصحاب السعادة — فرع تجريبي 1","tools_used":["search_catalog"],"provider":"deterministic","model":null,"answer_source":"policy"}
+PROBE_BACKEND_________________5={"answer":"أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• بروستد دجاج 16 قطعة — 16.000 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بوستد دجاج 8 قطع — 8.000 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• سدر صغير أوزي دجاجة — 8.500 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• سدر صغير بخاري دجاجة — 8.500 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• سدر صغير كبسة دجاجة — 8.500 د.أ — ابناء ابو وجيه — فرع تجريبي 1","tools_used":["search_catalog"],"provider":"deterministic","model":null,"answer_source":"policy"}
+  ok 60 tests\e2e\ui_probe.spec.ts:11:3 › ui probe › backend direct answers (27.8s)
+
+  3 skipped
+  57 passed (2.7m)
+EXIT=0
+
+=== FRONTEND_LINT ===
+$ npm run lint  (cwd=C:\dev\SOFRA)
+> eslint
+
+
+C:\dev\SOFRA\docs\audit\browser-audit.mjs
+  150:5   warning  Unused eslint-disable directive (no problems were reported from 'no-undef')
+  227:26  warning  'locale' is defined but never used                                           @typescript-eslint/no-unused-vars
+  233:7   warning  'localeInitArg' is assigned a value but never used                           @typescript-eslint/no-unused-vars
+  270:7   warning  'storage' is assigned a value but never used                                 @typescript-eslint/no-unused-vars
+
+✖ 4 problems (0 errors, 4 warnings)
+  0 errors and 1 warning potentially fixable with the `--fix` option.
+
+EXIT=0
+
+=== TYPESCRIPT ===
+$ npx tsc --noEmit  (cwd=C:\dev\SOFRA)
+EXIT=0
+
+=== BACKEND_MFA_PYTEST ===
+$ C:\dev\SOFRA\backend\.venv\Scripts\python.exe -m pytest tests/test_mfa_security.py tests/test_mfa_lifecycle.py -q  (cwd=C:\dev\SOFRA\backend)
+    if asyncio.iscoroutinefunction(func):
+
+.venv\Lib\site-packages\langsmith\_internal\_beta_decorator.py:92: 17 warnings
+  C:\dev\SOFRA\backend\.venv\Lib\site-packages\langsmith\_internal\_beta_decorator.py:92: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if asyncio.iscoroutinefunction(func):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+22 passed, 621 warnings in 32.15s
+EXIT=0
+
+=== FLUTTER_ANALYZE ===
+$ flutter analyze  (cwd=C:\dev\SOFRA\mobile)
+Analyzing mobile...                                             
+No issues found! (ran in 53.2s)
+EXIT=0
+

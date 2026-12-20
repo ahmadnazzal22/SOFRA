@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import os
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
-from typing import Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -15,11 +13,18 @@ from app.core.auth_settings import AuthSettings
 from app.models.authentication import PhoneVerificationCode
 from app.models.identity import Role, User
 from app.services.audit import record_event
-from app.services.mfa import (
-    InvalidMfaToken,
-    create_login_challenge,
-    is_mfa_enrolled,
-    verify_login_challenge,
+from app.services.login_rate_limit import (
+    enforce_login_rate_limit,
+    login_audit_details,
+)
+from app.services.mfa_auth import (
+    MfaLoginChallenge,
+    MfaLoginRateLimited,
+    MfaLoginRejected,
+    MfaSessionTokens,
+    create_admin_enrollment_login_challenge,
+    create_admin_login_challenge,
+    verify_admin_login_challenge,
 )
 from app.services.otp import issue_otp, verify_otp
 from app.services.password import hash_password, password_needs_rehash, verify_password
@@ -44,14 +49,6 @@ class TokenPair:
     refresh_token: str
     expires_at: int
     session_id: uuid.UUID
-
-
-@dataclass(frozen=True)
-class StaffLoginResult:
-    kind: Literal["tokens", "mfa_required"]
-    pair: TokenPair | None = None
-    challenge_id: uuid.UUID | None = None
-    challenge_token: str | None = None
 
 
 @dataclass(frozen=True)
@@ -127,7 +124,15 @@ def request_otp(
 
 
 def mark_otp_channel(session: Session, record_id: uuid.UUID, channel: str) -> None:
-    record = session.get(PhoneVerificationCode, record_id, with_for_update=True)
+    # Locked, non-stale read (same rationale as consume_failed_delivery):
+    # an explicit SELECT ... FOR UPDATE with populate_existing replaces
+    # session.get(), which would hand back a cached row without locking.
+    record = session.scalar(
+        select(PhoneVerificationCode)
+        .where(PhoneVerificationCode.id == record_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if record is None or record.consumed_at is not None:
         return
     record.channel = channel
@@ -173,36 +178,64 @@ def login(
     phone: str,
     password: str,
     settings: AuthSettings,
-) -> TokenPair:
+    *,
+    client_ip: str | None = None,
+    user_agent: str | None = None,
+) -> TokenPair | MfaLoginChallenge:
     phone_e164 = normalize_phone(phone)
+    # M2: throttle before any credential work (no DB lookup, no Argon2), so a
+    # blocked caller learns nothing about the account and costs no hashing.
+    enforce_login_rate_limit(
+        session, phone_e164=phone_e164, settings=settings, client_ip=client_ip
+    )
+    audit_context = login_audit_details(
+        phone_e164, settings, client_ip=client_ip, user_agent=user_agent
+    )
     user = session.scalar(
         select(User).where(User.phone_e164 == phone_e164).with_for_update()
     )
     if user is None:
         verify_password(_dummy_password_hash(), password)
         record_event(
-            session, "auth.login.failed", details={"reason": "invalid_credentials"}
+            session,
+            "auth.login.failed",
+            details={"reason": "invalid_credentials", **audit_context},
         )
         session.commit()
         raise AuthenticationRejected("Invalid phone number or password.")
     valid = verify_password(user.password_hash, password)
-    if (
-        not valid
-        or user.status != "active"
-        or user.phone_verified_at is None
-        or user.global_role is None
-        or user.global_role.key != "customer"
-    ):
+    if not valid or user.status != "active" or user.phone_verified_at is None:
         record_event(
             session,
             "auth.login.failed",
             subject_user_id=user.id,
-            details={"reason": "invalid_credentials"},
+            details={"reason": "invalid_credentials", **audit_context},
         )
         session.commit()
         raise AuthenticationRejected("Invalid phone number or password.")
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
+    if user.global_role is not None and user.global_role.key == "admin":
+        try:
+            return create_admin_login_challenge(session, user.id)
+        except MfaLoginRateLimited:
+            raise
+        except MfaLoginRejected:
+            try:
+                return create_admin_enrollment_login_challenge(session, user.id)
+            except MfaLoginRateLimited:
+                raise
+            except MfaLoginRejected as exc:
+                record_event(
+                    session,
+                    "auth.mfa.login.unavailable",
+                    subject_user_id=user.id,
+                    details={"reason": "mfa_enrollment_unavailable"},
+                )
+                session.commit()
+                raise AuthenticationRejected(
+                    "Administrator MFA is unavailable."
+                ) from exc
     refresh_session, refresh_token = create_session_and_refresh(session, user)
     access_token, expires_at = create_access_token(
         user.id, refresh_session.id, settings
@@ -212,243 +245,92 @@ def login(
         "auth.login.succeeded",
         actor_user_id=user.id,
         subject_user_id=user.id,
-        details={"session_id": str(refresh_session.id)},
+        details={"session_id": str(refresh_session.id), **audit_context},
     )
     return TokenPair(access_token, refresh_token, expires_at, refresh_session.id)
 
 
-def _authenticate_staff(
-    session: Session, username: str, password: str, settings: AuthSettings
-) -> User:
-    login_key = username.strip().lower()
-    dummy = _dummy_password_hash()
+
+def login_with_username(
+    session: Session,
+    username: str,
+    password: str,
+    settings: AuthSettings,
+    *,
+    client_ip: str | None = None,
+    user_agent: str | None = None,
+) -> TokenPair:
+    """Courier login by admin-created username. No self-registration, no OTP.
+
+    Only active users whose global role is ``courier`` may use this path.
+    Admins still go through MFA on the phone path; staff/admin accounts
+    created here keep their existing phone+password (plus MFA for admins).
+    """
+    name = (username or "").strip().lower()
+    # Reuse the same throttle key space with a namespaced key so username
+    # attempts do not lock the phone path (and vice versa).
+    throttle_key = f"username:{name}"
+    enforce_login_rate_limit(
+        session, phone_e164=throttle_key, settings=settings, client_ip=client_ip
+    )
+    audit_context = login_audit_details(
+        throttle_key, settings, client_ip=client_ip, user_agent=user_agent
+    )
+    from sqlalchemy import func as _func
+
     user = session.scalar(
-        select(User)
-        .where(func.lower(User.username) == login_key, User.username.is_not(None))
-        .with_for_update()
+        select(User).where(_func.lower(User.username) == name).with_for_update()
     )
     if user is None:
-        verify_password(dummy, password)
+        verify_password(_dummy_password_hash(), password)
         record_event(
             session,
-            "auth.staff.login.failed",
-            details={"reason": "invalid_credentials"},
+            "auth.courier_login.failed",
+            details={"reason": "invalid_credentials", **audit_context},
         )
         session.commit()
         raise AuthenticationRejected("Invalid username or password.")
+    role_key = user.global_role.key if user.global_role is not None else None
     valid = verify_password(user.password_hash, password)
-    if not valid or user.status != "active":
+    # Admin-created staff are phone-verified at creation. A username alone is
+    # not enough for privileged roles other than courier.
+    has_verified = user.phone_verified_at is not None or (
+        role_key == "courier" and user.status == "active"
+    )
+    if not valid or user.status != "active" or role_key != "courier" or not has_verified:
         record_event(
             session,
-            "auth.staff.login.failed",
+            "auth.courier_login.failed",
             subject_user_id=user.id,
-            details={"reason": "invalid_credentials"},
+            details={"reason": "invalid_credentials", **audit_context},
         )
         session.commit()
         raise AuthenticationRejected("Invalid username or password.")
-    return user
-
-
-def login_staff(
-    session: Session,
-    username: str,
-    password: str,
-    settings: AuthSettings,
-) -> StaffLoginResult:
-    user = _authenticate_staff(session, username, password, settings)
-    if user.global_role is not None and user.global_role.key == "admin":
-        if is_mfa_enrolled(session, user.id):
-            challenge, raw_token = create_login_challenge(
-                session, user_id=user.id, purpose="login"
-            )
-            return StaffLoginResult(
-                kind="mfa_required",
-                challenge_id=challenge.id,
-                challenge_token=raw_token,
-            )
+    if password_needs_rehash(user.password_hash):
+        user.password_hash = hash_password(password)
     refresh_session, refresh_token = create_session_and_refresh(session, user)
     access_token, expires_at = create_access_token(
         user.id, refresh_session.id, settings
     )
     record_event(
         session,
-        "auth.staff.login.succeeded",
+        "auth.courier_login.succeeded",
         actor_user_id=user.id,
         subject_user_id=user.id,
-        details={"session_id": str(refresh_session.id)},
-    )
-    return StaffLoginResult(kind="tokens", pair=TokenPair(
-        access_token, refresh_token, expires_at, refresh_session.id
-    ))
-
-
-def verify_staff_mfa(
-    session: Session,
-    challenge_id: uuid.UUID,
-    token: str,
-    settings: AuthSettings,
-) -> TokenPair:
-    challenge = verify_login_challenge(session, challenge_id=challenge_id, token=token)
-    user = session.get(User, challenge.user_id)
-    if user is None or user.status != "active":
-        raise InvalidMfaToken("The account is unavailable.")
-    refresh_session, refresh_token = create_session_and_refresh(session, user)
-    access_token, expires_at = create_access_token(
-        user.id, refresh_session.id, settings
-    )
-    record_event(
-        session,
-        "auth.staff.mfa.login.succeeded",
-        actor_user_id=user.id,
-        subject_user_id=user.id,
-        details={"session_id": str(refresh_session.id)},
+        details={"session_id": str(refresh_session.id), **audit_context},
     )
     return TokenPair(access_token, refresh_token, expires_at, refresh_session.id)
 
 
-def _ensure_base_roles(session: Session) -> dict[str, Role]:
-    roles: dict[str, Role] = {}
-    for key, name in (
-        ("customer", "Customer"),
-        ("courier", "Courier"),
-        ("admin", "Administrator"),
-        ("staff", "Staff"),
-    ):
-        role = session.scalar(select(Role).where(Role.key == key))
-        if role is None:
-            role = Role(key=key, name=name)
-            session.add(role)
-            session.flush()
-        roles[key] = role
-    return roles
-
-
-def create_initial_admin(
-    session: Session,
-    username: str,
-    email: str,
-    password: str,
-) -> User:
-    roles = _ensure_base_roles(session)
-    admin_role = roles["admin"]
-    existing_admin = session.scalar(
-        select(User).join(Role, Role.id == User.role_id).where(Role.key == "admin")
+def verify_admin_mfa(
+    session: Session, challenge_token: str, code: str, settings: AuthSettings
+) -> TokenPair:
+    result: MfaSessionTokens = verify_admin_login_challenge(
+        session, challenge_token, code, settings
     )
-    if existing_admin is not None:
-        raise ValueError("Initial provisioning is closed: an administrator exists.")
-    login_key = username.strip().lower()
-    if not login_key:
-        raise ValueError("Username is required.")
-    email_key = email.strip().lower()
-    if not email_key:
-        raise ValueError("Email is required.")
-    if session.scalar(select(User.id).where(func.lower(User.username) == login_key)):
-        raise ValueError("Username is already taken.")
-    if session.scalar(select(User.id).where(func.lower(User.email) == email_key)):
-        raise ValueError("Email is already taken.")
-    try:
-        password_hash = hash_password(password)
-    except ValueError as exc:
-        raise ValueError("Invalid password.") from exc
-    user = User(
-        username=login_key,
-        email=email_key,
-        password_hash=password_hash,
-        role_id=admin_role.id,
-        status="active",
+    return TokenPair(
+        result.access_token, result.refresh_token, result.expires_at, result.session_id
     )
-    session.add(user)
-    session.flush()
-    record_event(
-        session,
-        "auth.admin.initial_provisioned",
-        subject_user_id=user.id,
-        details={"username": login_key},
-    )
-    return user
-
-
-def reset_admin_password(
-    session: Session,
-    *,
-    actor_user_id: uuid.UUID,
-    target_user_id: uuid.UUID,
-    new_password: str,
-) -> User:
-    actor = session.get(User, actor_user_id)
-    if actor is None or actor.status != "active":
-        raise AuthenticationRejected("Unauthorized.")
-    actor_role = session.get(Role, actor.role_id) if actor.role_id else None
-    if actor_role is None or actor_role.key != "admin":
-        raise AuthenticationRejected("Only an administrator can reset credentials.")
-    target = session.get(User, target_user_id)
-    if target is None or target.status != "active":
-        raise AuthenticationRejected("Target account not found.")
-    target_role = session.get(Role, target.role_id) if target.role_id else None
-    if target_role is None or target_role.key != "admin":
-        raise AuthenticationRejected("Target is not an administrator.")
-    if target_user_id == actor_user_id:
-        raise AuthenticationRejected(
-            "Use the staff login flow to change your own password."
-        )
-    try:
-        password_hash = hash_password(new_password)
-    except ValueError as exc:
-        raise ValueError("Invalid password.") from exc
-    target.password_hash = password_hash
-    revoked = revoke_all_sessions(session, target_user_id, "admin_password_reset")
-    session.flush()
-    record_event(
-        session,
-        "auth.admin.password.reset",
-        actor_user_id=actor_user_id,
-        subject_user_id=target_user_id,
-        details={"sessions_revoked": revoked},
-    )
-    return target
-
-
-def recover_single_admin_password(
-    session: Session,
-    *,
-    username: str,
-    new_password: str,
-) -> User:
-    if os.getenv("SOFRA_EMERGENCY_ADMIN_RECOVERY") != "1":
-        raise AuthenticationRejected("Emergency admin recovery is disabled.")
-    database_url = os.getenv("TEST_DATABASE_URL", "")
-    if "sofra_test" not in database_url:
-        raise AuthenticationRejected(
-            "Emergency admin recovery is limited to 'sofra_test'."
-        )
-
-    login_key = username.strip().lower()
-    target = session.scalar(
-        select(User)
-        .join(Role, Role.id == User.role_id)
-        .where(func.lower(User.username) == login_key, Role.key == "admin")
-    )
-    if target is None:
-        raise AuthenticationRejected("Target administrator not found.")
-    if target.status != "active":
-        raise AuthenticationRejected("Target administrator is not active.")
-
-    try:
-        password_hash = hash_password(new_password)
-    except ValueError as exc:
-        raise ValueError("Invalid password.") from exc
-    target.password_hash = password_hash
-    revoked = revoke_all_sessions(
-        session, target.id, "admin_emergency_password_recovery"
-    )
-    session.flush()
-    record_event(
-        session,
-        "auth.admin.emergency_password_recovery",
-        subject_user_id=target.id,
-        details={"sessions_revoked": revoked},
-    )
-    return target
 
 
 def refresh(session: Session, refresh_token: str, settings: AuthSettings) -> TokenPair:
@@ -492,3 +374,52 @@ def reset_password(
         subject_user_id=user.id,
         details={"sessions_revoked": revoked},
     )
+
+
+def recover_single_admin_password(
+    session: Session,
+    *,
+    username: str,
+    new_password: str,
+) -> User:
+    """Emergency CLI-only admin password recovery for sofra_test.
+
+    Resets an administrator's password by username, revokes all sessions,
+    and preserves MFA enrollment. Requires SOFRA_ADMIN_RECOVERY=1 and a
+    TEST_DATABASE_URL targeting sofra_test.
+    """
+    import os
+
+    if os.getenv("SOFRA_ADMIN_RECOVERY") != "1":
+        raise AuthenticationRejected("Emergency admin recovery is disabled.")
+    from app.core.config import get_database_url
+
+    database_url = get_database_url()
+    if database_url.database != "sofra_test":
+        raise AuthenticationRejected(
+            "Emergency admin recovery is limited to 'sofra_test'."
+        )
+
+    name = (username or "").strip().lower()
+    target = session.scalar(
+        select(User).where(func.lower(User.username) == name).with_for_update()
+    )
+    if target is None or target.role_id is None:
+        raise AuthenticationRejected("Target administrator not found.")
+    from app.models.identity import Role
+
+    role = session.get(Role, target.role_id)
+    if role is None or role.key != "admin":
+        raise AuthenticationRejected("Target is not an administrator.")
+    if target.status != "active":
+        raise AuthenticationRejected("Target administrator is not active.")
+
+    target.password_hash = hash_password(new_password)
+    revoked = revoke_all_sessions(session, target.id, "admin_emergency_password_recovery")
+    record_event(
+        session,
+        "auth.admin.emergency_password_recovery",
+        subject_user_id=target.id,
+        details={"sessions_revoked": revoked},
+    )
+    return target

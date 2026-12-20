@@ -1,0 +1,97 @@
+# SOFRA database infrastructure (new, isolated stack).
+#
+# This file intentionally does NOT reuse the legacy backend/docker-compose.db.yml
+# project, volume, or port configuration. All state lives in the dedicated named
+# volume `sofra_infra_pgdata`; stopping/starting the runtime never removes it.
+name: sofra-database-infra
+
+services:
+  db:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sofra/postgres:18-postgis3.7-pgvector0.8.7-pgcron1.6.8
+    container_name: sofra-infra-postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: sofra_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/sofra_admin_password
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      PGHOST: /var/run/postgresql
+    secrets:
+      - sofra_admin_password
+      - sofra_app_dev_password
+      - sofra_app_test_password
+      - sofra_migrations_password
+      - sofra_monitor_password
+    ports:
+      # 55432 is inside a Windows/WSL excluded TCP range on this host.
+      - "127.0.0.1:55620:5432"
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements,pg_cron
+      - -c
+      - compute_query_id=on
+      - -c
+      - timezone=UTC
+      - -c
+      - log_timezone=UTC
+      - -c
+      - pg_stat_statements.max=10000
+      - -c
+      - pg_stat_statements.track=top
+      - -c
+      - cron.database_name=postgres
+      - -c
+      - cron.use_background_workers=on
+      - -c
+      - cron.log_run=on
+      - -c
+      - max_worker_processes=20
+      - -c
+      - max_connections=100
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - client_min_messages=warning
+      - -c
+      - log_min_duration_statement=1000
+    volumes:
+      # PostgreSQL 18 images store major-versioned data below this parent
+      # directory; mounting the parent preserves pg_upgrade compatibility.
+      - sofra_infra_pgdata:/var/lib/postgresql
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - ${SOFRA_BACKUP_DIR}:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sofra_admin -d postgres -h /var/run/postgresql"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 30s
+
+secrets:
+  sofra_admin_password:
+    file: ./secrets/sofra_admin_password.txt
+  sofra_app_dev_password:
+    file: ./secrets/sofra_app_dev_password.txt
+  sofra_app_test_password:
+    file: ./secrets/sofra_app_test_password.txt
+  sofra_migrations_password:
+    file: ./secrets/sofra_migrations_password.txt
+  sofra_monitor_password:
+    file: ./secrets/sofra_monitor_password.txt
+
+volumes:
+  sofra_infra_pgdata:
+    name: sofra_infra_pgdata
