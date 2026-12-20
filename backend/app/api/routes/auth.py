@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -14,10 +15,15 @@ from app.schemas.auth import (
     ForgotPasswordRequest,
     InvitationOtpRequest,
     LoginRequest,
+    MfaVerifyRequest,
+    ProvisionAdminRequest,
+    ProvisionAdminResponse,
     RefreshRequest,
     RegisterRequest,
     ResendOtpRequest,
     ResetPasswordRequest,
+    StaffLoginRequest,
+    StaffLoginResponse,
     TokenResponse,
     UserResponse,
     VerifyPhoneRequest,
@@ -26,19 +32,23 @@ from app.services.auth import (
     AuthenticationRejected,
     OtpRequest,
     TokenPair,
+    create_initial_admin,
     login,
+    login_staff,
     mark_otp_channel,
     refresh,
     register_customer,
     request_otp,
     reset_password,
     verify_phone,
+    verify_staff_mfa,
 )
 from app.services.invitations import (
     InvitationRejected,
     accept_invitation,
     request_invitation_otp,
 )
+from app.services.mfa import InvalidMfaToken, MfaRateLimited
 from app.services.otp import (
     InvalidOtp,
     OtpDeliveryError,
@@ -71,7 +81,7 @@ def _send_otp(
         consume_failed_delivery(session, record_id)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="No phone verification provider is configured.",
+            detail=str(exc),
         ) from exc
     mark_otp_channel(session, record_id, channel)
     session.commit()
@@ -158,6 +168,78 @@ def login_route(
         raise HTTPException(
             status_code=401, detail="Invalid phone number or password."
         ) from exc
+
+
+@router.post("/staff/login", response_model=StaffLoginResponse)
+def staff_login_route(
+    body: StaffLoginRequest,
+    session: Session = Depends(get_db),
+    settings: AuthSettings = Depends(get_auth_settings),
+) -> StaffLoginResponse:
+    try:
+        result = login_staff(
+            session, body.username, body.password, settings
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=401, detail="Invalid username or password."
+        ) from exc
+    if result.kind == "mfa_required":
+        payload: dict[str, object] = {
+            "kind": "mfa_required",
+            "challenge_id": result.challenge_id,
+        }
+        if os.getenv("SOFRA_TESTING") == "1":
+            payload["challenge_token"] = result.challenge_token
+        return StaffLoginResponse(**payload)
+    pair = result.pair
+    assert pair is not None
+    return StaffLoginResponse(
+        kind="tokens",
+        access_token=pair.access_token,
+        refresh_token=pair.refresh_token,
+        expires_in=120,
+        session_id=pair.session_id,
+    )
+
+
+@router.post("/staff/mfa-verify", response_model=StaffLoginResponse)
+def staff_mfa_verify_route(
+    body: MfaVerifyRequest,
+    session: Session = Depends(get_db),
+    settings: AuthSettings = Depends(get_auth_settings),
+) -> StaffLoginResponse:
+    try:
+        pair = verify_staff_mfa(session, body.challenge_id, body.token, settings)
+    except MfaRateLimited as exc:
+        raise HTTPException(status_code=429, detail="Please try again later.") from exc
+    except (InvalidMfaToken, ValueError) as exc:
+        raise HTTPException(
+            status_code=400, detail="MFA verification failed."
+        ) from exc
+    return StaffLoginResponse(
+        kind="tokens",
+        access_token=pair.access_token,
+        refresh_token=pair.refresh_token,
+        expires_in=120,
+        session_id=pair.session_id,
+    )
+
+
+@router.post("/admin/provision", response_model=ProvisionAdminResponse, status_code=201)
+def provision_initial_admin(
+    body: ProvisionAdminRequest,
+    session: Session = Depends(get_db),
+) -> ProvisionAdminResponse:
+    try:
+        user = create_initial_admin(session, body.username, body.email, body.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return ProvisionAdminResponse(
+        id=user.id,
+        username=user.username,
+        status=user.status,
+    )
 
 
 @router.post("/refresh", response_model=TokenResponse)

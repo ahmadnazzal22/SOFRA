@@ -25,8 +25,6 @@ class ResendOtpRequest(BaseModel):
 class LoginRequest(BaseModel):
     phone: str = Field(min_length=8, max_length=24)
     password: str = Field(min_length=1, max_length=256)
-
-
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=32, max_length=256)
 
@@ -137,3 +135,63 @@ class MembershipResponse(BaseModel):
 
 class PermissionAssignmentRequest(BaseModel):
     permission_ids: list[uuid.UUID] = Field(max_length=100)
+
+
+class StaffLoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class MfaVerifyRequest(BaseModel):
+    challenge_id: uuid.UUID
+    token: str = Field(min_length=1, max_length=128)
+
+
+class StaffLoginResponse(BaseModel):
+    kind: Literal["tokens", "mfa_required"]
+    access_token: str | None = None
+    refresh_token: str | None = None
+    expires_in: int | None = None
+    session_id: uuid.UUID | None = None
+    challenge_id: uuid.UUID | None = None
+    challenge_token: str | None = None
+
+
+class AdminUserCreateRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    email: str = Field(min_length=1, max_length=320)
+    password: str = Field(min_length=12, max_length=256)
+    role_key: Literal["courier", "staff", "admin"]
+    store_id: uuid.UUID | None = None
+    store_role_id: uuid.UUID | None = None
+    full_name: str | None = Field(default=None, max_length=120)
+
+
+class AdminUserResponse(BaseModel):
+    id: uuid.UUID
+    username: str | None
+    role_key: str | None
+    status: str
+
+
+class ProvisionAdminRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    email: str = Field(min_length=1, max_length=320)
+    password: str = Field(min_length=12, max_length=256)
+
+
+class ProvisionAdminResponse(BaseModel):
+    id: uuid.UUID
+    username: str | None
+    status: str
+
+
+class AdminPasswordResetRequest(BaseModel):
+    new_password: str = Field(min_length=12, max_length=256)
+
+
+class AdminPasswordResetResponse(BaseModel):
+    id: uuid.UUID
+    username: str | None
+    status: str
+    sessions_revoked: int

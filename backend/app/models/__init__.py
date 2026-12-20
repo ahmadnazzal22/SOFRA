@@ -2,6 +2,9 @@
 
 from app.models.authentication import (
     AccountInvitation,
+    AdminMfaCredential,
+    AdminMfaEnrollmentRequest,
+    AdminMfaLoginChallenge,
     AuthAuditLog,
     PhoneVerificationCode,
     PhoneVerificationLimit,
@@ -13,6 +16,9 @@ from app.models.stores import Store, StoreMembership, StoreRole, StoreRolePermis
 
 __all__ = [
     "AccountInvitation",
+    "AdminMfaCredential",
+    "AdminMfaEnrollmentRequest",
+    "AdminMfaLoginChallenge",
     "AuthAuditLog",
     "Permission",
     "PhoneVerificationCode",

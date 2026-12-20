@@ -2,16 +2,20 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import delete, select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_admin_user
 from app.db.session import get_db
-from app.models.authentication import AccountInvitation
-from app.models.identity import Permission, User
+from app.models.authentication import AccountInvitation, RefreshSession
+from app.models.identity import Permission, Role, User
 from app.models.stores import StoreMembership, StoreRole, StoreRolePermission
 from app.schemas.auth import (
+    AdminPasswordResetRequest,
+    AdminPasswordResetResponse,
+    AdminUserCreateRequest,
+    AdminUserResponse,
     InvitationCreateRequest,
     InvitationListItem,
     InvitationResponse,
@@ -22,7 +26,9 @@ from app.schemas.auth import (
     UserStatusRequest,
 )
 from app.services.audit import record_event
+from app.services.auth import reset_admin_password
 from app.services.invitations import cancel_invitation, create_invitation
+from app.services.password import hash_password
 from app.services.sessions import revoke_all_sessions
 
 router = APIRouter(prefix="/admin", tags=["administration"])
@@ -62,6 +68,104 @@ def create_invitation_route(
         token=raw_token,
         phone_e164=invitation.phone_e164,
         expires_at=invitation.expires_at,
+    )
+
+
+@router.post(
+    "/users", response_model=AdminUserResponse, status_code=status.HTTP_201_CREATED
+)
+def create_staff_user(
+    body: AdminUserCreateRequest,
+    admin: User = Depends(get_admin_user),
+    session: Session = Depends(get_db),
+) -> AdminUserResponse:
+    username = body.username.strip().lower()
+    email = body.email.strip().lower()
+    existing = session.scalar(select(User).where(func.lower(User.username) == username))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Username is already taken.")
+    if session.scalar(select(User.id).where(func.lower(User.email) == email)):
+        raise HTTPException(status_code=409, detail="Email is already taken.")
+    role = session.scalar(select(Role).where(Role.key == body.role_key))
+    if role is None:
+        raise HTTPException(status_code=404, detail="Role is not configured.")
+    try:
+        password_hash = hash_password(body.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid password.") from exc
+    user = User(
+        username=username,
+        email=email,
+        password_hash=password_hash,
+        role_id=role.id,
+        status="active",
+        full_name=body.full_name,
+    )
+    session.add(user)
+    session.flush()
+    if body.store_id is not None or body.store_role_id is not None:
+        if body.store_id is None or body.store_role_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Store membership requires both store and store role.",
+            )
+        store_role = session.scalar(
+            select(StoreRole).where(
+                StoreRole.id == body.store_role_id,
+                StoreRole.store_id == body.store_id,
+                StoreRole.is_active.is_(True),
+            )
+        )
+        if store_role is None:
+            raise HTTPException(status_code=404, detail="Store role not found.")
+        session.add(
+            StoreMembership(
+                store_id=body.store_id,
+                user_id=user.id,
+                store_role_id=store_role.id,
+                status="active",
+            )
+        )
+        session.flush()
+    record_event(
+        session,
+        "admin.user.created",
+        actor_user_id=admin.id,
+        subject_user_id=user.id,
+        details={"role_key": body.role_key, "username": username},
+    )
+    return AdminUserResponse(
+        id=user.id,
+        username=user.username,
+        role_key=role.key,
+        status=user.status,
+    )
+
+
+@router.post("/users/{user_id}/password", response_model=AdminPasswordResetResponse)
+def reset_admin_user_password(
+    user_id: uuid.UUID,
+    body: AdminPasswordResetRequest,
+    admin: User = Depends(get_admin_user),
+    session: Session = Depends(get_db),
+) -> AdminPasswordResetResponse:
+    target = reset_admin_password(
+        session,
+        actor_user_id=admin.id,
+        target_user_id=user_id,
+        new_password=body.new_password,
+    )
+    sessions_revoked = session.scalar(
+        select(func.count(RefreshSession.id)).where(
+            RefreshSession.user_id == target.id,
+            RefreshSession.revoked_at.is_not(None),
+        )
+    )
+    return AdminPasswordResetResponse(
+        id=target.id,
+        username=target.username,
+        status=target.status,
+        sessions_revoked=sessions_revoked or 0,
     )
 
 
@@ -158,7 +262,7 @@ def create_membership(
             StoreRole.is_active.is_(True),
         )
     )
-    if user is None or user.status != "active" or user.phone_verified_at is None:
+    if user is None or user.status != "active":
         raise HTTPException(status_code=404, detail="Eligible user not found.")
     if role is None:
         raise HTTPException(status_code=404, detail="Store role not found.")

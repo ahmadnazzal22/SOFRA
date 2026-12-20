@@ -76,7 +76,9 @@ class OtpDispatcher:
 
 
 def default_otp_dispatcher() -> OtpDispatcher:
-    return OtpDispatcher(DisabledOtpProvider(), DisabledOtpProvider())
+    from app.services.whatsapp import WhatsAppOtpProvider
+
+    return OtpDispatcher(WhatsAppOtpProvider(), DisabledOtpProvider())
 
 
 def _locked_limit(session: Session, phone: str, purpose: str) -> PhoneVerificationLimit:

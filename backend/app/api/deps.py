@@ -54,7 +54,6 @@ def get_current_user(
         .where(
             User.id == user_id,
             User.status == "active",
-            User.phone_verified_at.is_not(None),
             RefreshSession.id == session_id,
             RefreshSession.revoked_at.is_(None),
         )
