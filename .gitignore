@@ -45,3 +45,6 @@ next-env.d.ts
 .venv/
 .pytest_cache/
 .ruff_cache/
+__pycache__/
+*.pyc
+*.pyo

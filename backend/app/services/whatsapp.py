@@ -1,13 +1,13 @@
 """WhatsApp OTP delivery provider via the self-hosted WAHA gateway.
 
-This provider calls the SOFRA WhatsApp server (``http://127.0.0.1:8090``) to
-send verification codes through WhatsApp.  It is the *only* approved OTP
-channel -- there is no SMS fallback, no Meta Cloud API, and no mock provider
-that pretends to deliver without actually calling WAHA.
+This provider calls WAHA at ``POST /api/sendText`` to send verification
+codes through WhatsApp.  It is the *only* approved OTP channel -- there is
+no SMS fallback, no Meta Cloud API, and no mock provider that pretends to
+deliver without actually calling WAHA.
 
 The provider is disabled by default and only becomes active when
-``AUTH_WHATSAPP_ENABLED=true`` *and* ``AUTH_WHATSAPP_API_URL`` and
-``AUTH_WHATSAPP_API_TOKEN`` are all configured.
+``AUTH_WHATSAPP_ENABLED=true`` *and* ``AUTH_WHATSAPP_API_URL``,
+``AUTH_WHATSAPP_API_KEY`` and ``AUTH_WHATSAPP_SESSION`` are all configured.
 """
 
 from __future__ import annotations
@@ -34,16 +34,21 @@ class WhatsAppOtpProvider:
             "1", "true", "yes", "on",
         }
         api_url = os.getenv("AUTH_WHATSAPP_API_URL", "").strip()
-        api_token = os.getenv("AUTH_WHATSAPP_API_TOKEN", "").strip()
-        return bool(enabled and api_url and api_token)
+        api_key = os.getenv("AUTH_WHATSAPP_API_KEY", "").strip()
+        session = os.getenv("AUTH_WHATSAPP_SESSION", "").strip()
+        return bool(enabled and api_url and api_key and session)
 
     @property
     def api_url(self) -> str:
         return os.getenv("AUTH_WHATSAPP_API_URL", "").rstrip("/")
 
     @property
-    def api_token(self) -> str:
-        return os.getenv("AUTH_WHATSAPP_API_TOKEN", "")
+    def api_key(self) -> str:
+        return os.getenv("AUTH_WHATSAPP_API_KEY", "")
+
+    @property
+    def session(self) -> str:
+        return os.getenv("AUTH_WHATSAPP_SESSION", "")
 
     def _message_body(self, phone_e164: str, code: str) -> str:
         return (
@@ -63,11 +68,11 @@ class WhatsAppOtpProvider:
         if not self.enabled:
             raise OtpDeliveryError("WhatsApp OTP provider is not configured.")
 
-        url = f"{self.api_url}/v1/messages/text"
+        url = f"{self.api_url}/api/sendText"
         payload = {
-            "recipient": phone_e164,
-            "body": self._message_body(phone_e164, code),
-            "idempotency_key": f"otp-{phone_e164}-{code}",
+            "session": self.session,
+            "chatId": phone_e164,
+            "text": self._message_body(phone_e164, code),
         }
         data = json.dumps(payload).encode("utf-8")
         request = urllib.request.Request(
@@ -75,7 +80,7 @@ class WhatsAppOtpProvider:
             data=data,
             headers={
                 "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.api_token}",
+                "X-Api-Key": self.api_key,
                 "Accept": "application/json",
             },
             method="POST",
