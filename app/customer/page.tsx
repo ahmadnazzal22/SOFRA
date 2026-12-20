@@ -62,6 +62,7 @@ function CustomerPageBody() {
     setQuantity,
     remove,
     clear,
+    location,
   } = useCart();
 
   const [phone, setPhone] = useState("");
@@ -175,6 +176,10 @@ function CustomerPageBody() {
 
   async function handleCheckout() {
     if (!branchId || lines.length === 0) return;
+    if (!location) {
+      setCheckoutError(t("customer.locationRequired"));
+      return;
+    }
     setCheckoutLoading(true);
     setCheckoutError("");
     try {
@@ -182,8 +187,8 @@ function CustomerPageBody() {
         branch_id: branchId,
         items: lines.map((l) => ({ item_id: l.itemId, quantity: l.quantity })),
         delivery_address: deliveryAddress,
-        latitude: 0,
-        longitude: 0,
+        latitude: location.latitude,
+        longitude: location.longitude,
       };
       await createOrder(draft, `sofra-${Date.now()}`, subtotal.toString());
       setCheckoutError("");
@@ -592,7 +597,7 @@ function CustomerCart({
                       <Button variant="ghost" size="sm" onClick={() => onSetQuantity(line.itemId, line.quantity + 1)}>+</Button>
                     </div>
                   </td>
-                  <td className="num" dir="ltr">{formatPrice((Number(line.price) * line.quantity).toFixed(3), line.currency)}</td>
+                  <td className="num" dir="ltr">{formatPrice((Number(line.price) * line.quantity).toFixed(2), line.currency)}</td>
                   <td>
                     <Button variant="danger" size="sm" onClick={() => onRemove(line.itemId)}>
                       {t("common.remove")}
@@ -605,7 +610,7 @@ function CustomerCart({
         </div>
         <div className="cluster-between" style={{ paddingBlock: "var(--s-3)", fontWeight: "600" }}>
           <span>{t("customer.subtotal")}</span>
-          <span className="num" dir="ltr">{formatPrice(subtotal.toFixed(3), currency ?? "JOD")}</span>
+          <span className="num" dir="ltr">{formatPrice(subtotal.toFixed(2), currency ?? "JOD")}</span>
         </div>
         {checkoutError ? <Alert variant="error">{checkoutError}</Alert> : null}
         <Button

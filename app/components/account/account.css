@@ -66,6 +66,7 @@
 
 .acct-sheet {
   position: relative;
+  pointer-events: auto;
   inline-size: min(520px, 100%);
   max-block-size: min(88dvh, 760px);
   overflow-y: auto;
@@ -233,6 +234,8 @@
 /* ------------------------------------------------------------------- logout */
 
 .acct-logout {
+  position: relative;
+  z-index: 1;
   justify-self: start;
   display: inline-flex;
   align-items: center;

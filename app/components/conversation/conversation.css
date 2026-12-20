@@ -294,6 +294,7 @@
     radial-gradient(80% 100% at 0% 100%, rgba(53, 214, 160, 0.12), transparent 60%),
     linear-gradient(180deg, #141c22 0%, #0e1418 100%);
   box-shadow: var(--shadow-md);
+  pointer-events: none;
 }
 
 .cnv-heroEyebrow {
@@ -334,6 +335,7 @@
   aspect-ratio: 1;
   translate: 0 -50%;
   opacity: 0.9;
+  pointer-events: none;
 }
 
 .cnv-heroScene::before,

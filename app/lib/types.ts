@@ -485,3 +485,104 @@ export interface Courier {
   is_active: boolean;
   created_at: string;
 }
+
+/** A delivery offer visible to couriers before they accept it. */
+export interface CourierOffer {
+  id: UUID;
+  order_id: UUID;
+  order_status: string;
+  status: string;
+  total: string;
+  currency: string;
+  item_count: number;
+  delivery_address: string;
+  delivery_latitude: string;
+  delivery_longitude: string;
+  payment_method: string | null;
+  created_at: string;
+  expires_at: string | null;
+}
+
+/** A delivery assigned to a courier, with live tracking state. */
+export interface CourierDelivery {
+  order_id: UUID;
+  order_status: string;
+  state: "assigned" | "picked_up" | "delivered" | "cancelled" | "delivery_failed";
+  courier: { id: UUID; phone_e164: string };
+  assigned_at: string;
+  accepted_at: string | null;
+  picked_up_at: string | null;
+  delivered_at: string | null;
+  latest_location: { latitude: string; longitude: string; accuracy_m: string | null; recorded_at: string } | null;
+  delivery_address: string | null;
+  delivery_latitude: string | null;
+  delivery_longitude: string | null;
+  branch_latitude: string | null;
+  branch_longitude: string | null;
+  branch_name: string | null;
+  total: string | null;
+  currency: string | null;
+  item_count: number | null;
+  remaining_distance_m: number | null;
+  estimated_minutes_remaining: number | null;
+  eta_basis: string | null;
+}
+
+/** Courier wallet snapshot. */
+export interface CourierWallet {
+  balance: string;
+  currency: string;
+  limit: string;
+  release_threshold: string;
+  blocked: boolean;
+  wallet_blocked_at: string | null;
+  transactions: Array<{
+    kind: "cod_collection" | "cash_settlement";
+    id: UUID;
+    order_id: UUID | null;
+    direction: "collected" | "settled";
+    amount: string;
+    currency: string;
+    status: string;
+    occurred_at: string;
+    reference: string | null;
+  }>;
+}
+
+/** Courier availability status. */
+export interface CourierAvailability {
+  status: "online" | "offline";
+  receiving_offers: boolean;
+  wallet: { balance: string; currency: string; limit: string; release_threshold: string };
+  wallet_blocked: boolean;
+  blocked_reasons: string[];
+}
+
+/** COD collection record. */
+export interface CodCollection {
+  id: UUID;
+  order_id: UUID;
+  courier_id: UUID;
+  expected_amount: string;
+  collected_amount: string;
+  currency: string;
+  status: string;
+  collected_at: string;
+  wallet_balance: string;
+  wallet_blocked: boolean;
+}
+
+/** Cash settlement declaration. */
+export interface CashSettlement {
+  id: UUID;
+  courier_id: UUID;
+  amount: string;
+  currency: string;
+  status: string;
+  transfer_reference: string | null;
+  note: string | null;
+  created_at: string;
+  confirmed_at: string | null;
+  wallet_balance: string | null;
+  wallet_blocked: boolean | null;
+}
