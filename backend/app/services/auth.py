@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -374,3 +374,52 @@ def reset_password(
         subject_user_id=user.id,
         details={"sessions_revoked": revoked},
     )
+
+
+def recover_single_admin_password(
+    session: Session,
+    *,
+    username: str,
+    new_password: str,
+) -> User:
+    """Emergency CLI-only admin password recovery for sofra_test.
+
+    Resets an administrator's password by username, revokes all sessions,
+    and preserves MFA enrollment. Requires SOFRA_ADMIN_RECOVERY=1 and a
+    TEST_DATABASE_URL targeting sofra_test.
+    """
+    import os
+
+    if os.getenv("SOFRA_ADMIN_RECOVERY") != "1":
+        raise AuthenticationRejected("Emergency admin recovery is disabled.")
+    from app.core.config import get_database_url
+
+    database_url = get_database_url()
+    if database_url.database != "sofra_test":
+        raise AuthenticationRejected(
+            "Emergency admin recovery is limited to 'sofra_test'."
+        )
+
+    name = (username or "").strip().lower()
+    target = session.scalar(
+        select(User).where(func.lower(User.username) == name).with_for_update()
+    )
+    if target is None or target.role_id is None:
+        raise AuthenticationRejected("Target administrator not found.")
+    from app.models.identity import Role
+
+    role = session.get(Role, target.role_id)
+    if role is None or role.key != "admin":
+        raise AuthenticationRejected("Target is not an administrator.")
+    if target.status != "active":
+        raise AuthenticationRejected("Target administrator is not active.")
+
+    target.password_hash = hash_password(new_password)
+    revoked = revoke_all_sessions(session, target.id, "admin_emergency_password_recovery")
+    record_event(
+        session,
+        "auth.admin.emergency_password_recovery",
+        subject_user_id=target.id,
+        details={"sessions_revoked": revoked},
+    )
+    return target

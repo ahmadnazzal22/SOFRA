@@ -593,3 +593,113 @@ def test_fake_provider_cannot_be_constructed_outside_test_mode(
     monkeypatch.delenv("SOFRA_TESTING", raising=False)
     with pytest.raises(RuntimeError, match="only in tests"):
         FakeOtpProvider()
+
+
+def test_recover_single_admin_password_disabled_by_default(
+    db_session: Session,
+) -> None:
+    """Emergency recovery must be disabled without SOFRA_ADMIN_RECOVERY=1."""
+    from app.services.auth import recover_single_admin_password
+
+    with pytest.raises(AuthenticationRejected, match="disabled"):
+        recover_single_admin_password(
+            db_session, username="test.admin", new_password="NewPass123456!"
+        )
+
+
+def test_recover_single_admin_password_only_sofra_test(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Emergency recovery must reject non-sofra_test databases."""
+
+    from app.services.auth import recover_single_admin_password
+
+    monkeypatch.setenv("SOFRA_ADMIN_RECOVERY", "1")
+    # Force a non-test database URL (get_database_url reads DATABASE_URL)
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql+psycopg://sofra:local-dev-only-not-a-secret@127.0.0.1:5432/sofra_dev",
+    )
+
+    with pytest.raises(AuthenticationRejected, match="limited to"):
+        recover_single_admin_password(
+            db_session, username="test.admin", new_password="NewPass123456!"
+        )
+
+
+def test_recover_single_admin_password_success(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    auth_settings: AuthSettings,
+) -> None:
+    """Successful emergency recovery resets password and revokes sessions."""
+
+    from app.services.auth import (
+        AuthenticationRejected,
+        recover_single_admin_password,
+    )
+    from app.services.password import verify_password
+
+    monkeypatch.setenv("SOFRA_ADMIN_RECOVERY", "1")
+
+    # Create an admin user
+    admin_role = db_session.scalar(
+        select(Role).where(Role.key == "admin").with_for_update()
+    )
+    assert admin_role is not None
+
+    admin = User(
+        username="recovery.admin",
+        phone_e164="+962790000111",
+        password_hash=hash_password("OldPass123456!"),
+        role_id=admin_role.id,
+        status="active",
+        phone_verified_at=datetime.now(timezone.utc),
+    )
+    db_session.add(admin)
+    db_session.flush()
+
+    # Recover password
+    user = recover_single_admin_password(
+        db_session,
+        username="recovery.admin",
+        new_password="NewPass123456!",
+    )
+    assert user.id == admin.id
+    assert user.status == "active"
+
+    # Old password no longer works
+    assert not verify_password(user.password_hash, "OldPass123456!")
+    # New password works
+    assert verify_password(user.password_hash, "NewPass123456!")
+
+    # Non-admin user cannot be recovered
+    customer_role = db_session.scalar(
+        select(Role).where(Role.key == "customer").with_for_update()
+    )
+    customer = User(
+        username="recovery.customer",
+        phone_e164="+962790000222",
+        password_hash=hash_password("OldPass123456!"),
+        role_id=customer_role.id,
+        status="active",
+        phone_verified_at=datetime.now(timezone.utc),
+    )
+    db_session.add(customer)
+    db_session.flush()
+
+    with pytest.raises(AuthenticationRejected, match="not an administrator"):
+        recover_single_admin_password(
+            db_session,
+            username="recovery.customer",
+            new_password="NewPass123456!",
+        )
+
+    # Unknown user cannot be recovered
+    with pytest.raises(AuthenticationRejected, match="not found"):
+        recover_single_admin_password(
+            db_session,
+            username="nonexistent.admin",
+            new_password="NewPass123456!",
+        )
