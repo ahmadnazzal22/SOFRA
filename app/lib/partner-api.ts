@@ -10,9 +10,15 @@
 import { clearTokens, getTokens, setTokens } from "./partner-session";
 import type { TokenResponse } from "./types";
 
-const BASE_URL = (
-  process.env.NEXT_PUBLIC_SOFRA_BACKEND_URL ?? "http://127.0.0.1:8002"
-).replace(/\/+$/, "");
+const BASE_URL = "/partner-api";
+
+/**
+ * Partner API calls are proxied same-origin via the Next.js rewrite
+ * `/partner-api/:path* → ${backend}/:path*` (see next.config.ts). This keeps
+ * the browser on the app origin so no cross-origin (CORS) preflight is
+ * needed, which previously left the partner dashboard on empty/error screens
+ * whenever `SOFRA_CORS_ORIGINS` was unset.
+ */
 
 export interface FieldIssue {
   field: string;
@@ -126,7 +132,7 @@ async function send(
   const headers = new Headers();
   if (options.body !== undefined) headers.set("content-type", "application/json");
   if (accessToken) headers.set("authorization", `Bearer ${accessToken}`);
-  return fetch(`${BASE_URL}${path}`, {
+    return fetch(`${BASE_URL}${path}`, {
     method: options.method ?? "GET",
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
