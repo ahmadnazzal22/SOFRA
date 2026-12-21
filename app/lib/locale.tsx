@@ -243,6 +243,7 @@ const AR = {
   "auth.resetPasswordBtn": "إعادة تعيين كلمة المرور",
   "auth.resetSuccess": "تم إعادة تعيين كلمة المرور بنجاح. تم إبطال جميع الجلسات السابقة.",
   "auth.backToSignin": "العودة إلى تسجيل الدخول",
+  "auth.verifyFromLogin": "لم تؤكد رقم هاتفك بعد؟ أكّده الآن",
 } as const;
 
 type Key = keyof typeof AR;
@@ -426,6 +427,7 @@ const EN: Record<Key, string> = {
   "auth.resetPasswordBtn": "Reset password",
   "auth.resetSuccess": "Password reset successfully. All previous sessions have been revoked.",
   "auth.backToSignin": "Back to sign in",
+  "auth.verifyFromLogin": "Haven't verified your phone? Verify it now",
 };
 
 const DICTS: Record<Locale, Record<Key, string>> = { ar: AR, en: EN };
