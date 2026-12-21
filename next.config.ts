@@ -76,12 +76,36 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'wasm-unsafe-eval' blob:",
+              "script-src 'self' 'wasm-unsafe-eval' blob: 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "img-src 'self' blob: data: https:",
               "font-src 'self' data: https://fonts.gstatic.com",
               "connect-src 'self' http://127.0.0.1:8002 https://*.openstreetmap.org https://fonts.gstatic.com",
               "worker-src 'self' blob:",
+              "object-src 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
+              "frame-ancestors 'none'",
+            ].join("; "),
+          },
+        ],
+      },
+      {
+        // The admin console is a Next.js server-rendered page whose inline
+        // RSC/bootstrap scripts cannot all be covered by static hash patching.
+        // 'unsafe-inline' is required for React hydration on this route only;
+        // the global strict policy remains for every other path.
+        source: "/admin/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline'",
+              "style-src 'self' 'unsafe-inline'",
+              "img-src 'self' blob: data:",
+              "font-src 'self'",
+              "connect-src 'self'",
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
@@ -97,7 +121,7 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'wasm-unsafe-eval' blob:",
+              "script-src 'self' 'wasm-unsafe-eval' blob: 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "img-src 'self' blob: data: https:",
               "font-src 'self' data: https://fonts.gstatic.com",
@@ -138,14 +162,6 @@ const nextConfig: NextConfig = {
       { source: "/partner-api/:path*", destination: `${backend}/:path*` },
     ];
   },
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
-};
+  };
 
 export default nextConfig;

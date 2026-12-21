@@ -232,6 +232,17 @@ const AR = {
   "auth.googleNoReturn":
     "لم يصل رد من Google إلى سُفرة. أعد المحاولة، وإن تكرر ذلك فتحقّق من حالة نشر تطبيق Google ومن إضافة حسابك إلى مستخدمي الاختبار.",
   "auth.googleReason": "رمز تشخيص Google: {code}",
+  "auth.forgotPassword": "نسيت كلمة المرور؟",
+  "auth.forgotPasswordTitle": "نسيت كلمة المرور؟",
+  "auth.forgotPasswordSub": "أدخل رقم هاتفك المسجل في سُفرة لاستعادة كلمة المرور.",
+  "auth.resetPasswordTitle": "إعادة تعيين كلمة المرور",
+  "auth.resetPasswordSub": "أدخل الرمز الذي تم إرساله إلى هاتفك عبر واتساب وكلمة المرور الجديدة.",
+  "auth.newPassword": "كلمة المرور الجديدة",
+  "auth.confirmPassword": "تأكيد كلمة المرور",
+  "auth.sendCode": "إرسال رمز التحقق",
+  "auth.resetPasswordBtn": "إعادة تعيين كلمة المرور",
+  "auth.resetSuccess": "تم إعادة تعيين كلمة المرور بنجاح. تم إبطال جميع الجلسات السابقة.",
+  "auth.backToSignin": "العودة إلى تسجيل الدخول",
 } as const;
 
 type Key = keyof typeof AR;
@@ -404,6 +415,17 @@ const EN: Record<Key, string> = {
   "auth.googleNoReturn":
     "No response arrived from Google. Try again; if it repeats, check the Google app's publishing status and that your account is added as a test user.",
   "auth.googleReason": "Google diagnostic code: {code}",
+  "auth.forgotPassword": "Forgot password?",
+  "auth.forgotPasswordTitle": "Forgot password?",
+  "auth.forgotPasswordSub": "Enter your phone number registered with SOFRA to reset your password.",
+  "auth.resetPasswordTitle": "Reset password",
+  "auth.resetPasswordSub": "Enter the code sent to your phone via WhatsApp and your new password.",
+  "auth.newPassword": "New password",
+  "auth.confirmPassword": "Confirm password",
+  "auth.sendCode": "Send verification code",
+  "auth.resetPasswordBtn": "Reset password",
+  "auth.resetSuccess": "Password reset successfully. All previous sessions have been revoked.",
+  "auth.backToSignin": "Back to sign in",
 };
 
 const DICTS: Record<Locale, Record<Key, string>> = { ar: AR, en: EN };

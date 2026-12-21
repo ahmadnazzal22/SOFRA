@@ -168,6 +168,27 @@ export const MESSAGES = {
     en: "Your session has expired. Sign in again.",
   },
 
+  "auth.forgotPassword": { ar: "نسيت كلمة المرور؟", en: "Forgot password?" },
+  "auth.forgotPasswordTitle": { ar: "نسيت كلمة المرور؟", en: "Forgot password?" },
+  "auth.forgotPasswordSub": {
+    ar: "أدخل رقم هاتفك المسجل في سُفرة لاستعادة كلمة المرور.",
+    en: "Enter your phone number registered with SOFRA to reset your password.",
+  },
+  "auth.resetPasswordTitle": { ar: "إعادة تعيين كلمة المرور", en: "Reset password" },
+  "auth.resetPasswordSub": {
+    ar: "أدخل الرمز الذي تم إرساله إلى هاتفك عبر واتساب وكلمة المرور الجديدة.",
+    en: "Enter the code sent to your phone via WhatsApp and your new password.",
+  },
+  "auth.newPassword": { ar: "كلمة المرور الجديدة", en: "New password" },
+  "auth.confirmPassword": { ar: "تأكيد كلمة المرور", en: "Confirm password" },
+  "auth.sendCode": { ar: "إرسال رمز التحقق", en: "Send verification code" },
+  "auth.resetPasswordBtn": { ar: "إعادة تعيين كلمة المرور", en: "Reset password" },
+  "auth.resetSuccess": {
+    ar: "تم إعادة تعيين كلمة المرور بنجاح. تم إبطال جميع الجلسات السابقة.",
+    en: "Password reset successfully. All previous sessions have been revoked.",
+  },
+  "auth.backToSignin": { ar: "العودة إلى تسجيل الدخول", en: "Back to sign in" },
+
   "common.loading": { ar: "جارٍ التحميل…", en: "Loading…" },
   "common.retry": { ar: "إعادة المحاولة", en: "Try again" },
   "common.save": { ar: "حفظ", en: "Save" },

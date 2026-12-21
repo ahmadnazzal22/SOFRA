@@ -7,14 +7,16 @@ explicit environment opt-in flags.
 Usage:
     SOFRA_ADMIN_RECOVERY=1 \
     TEST_DATABASE_URL="postgresql+psycopg://sofra:...@127.0.0.1:5432/sofra_test" \
-    python scripts/recover_admin.py --username test.admin --password <new-password>
+    python scripts/recover_admin.py --username test.admin
 
-The password is not echoed in output or logs. MFA enrollment is preserved.
+The password is read hidden via getpass and is never echoed in output,
+logs, PowerShell history, or process arguments. MFA enrollment is preserved.
 """
 
 from __future__ import annotations
 
 import argparse
+import getpass
 import os
 import sys
 from datetime import datetime, timezone
@@ -38,11 +40,6 @@ def main() -> int:
         required=True,
         help="Administrator username to recover (e.g. test.admin).",
     )
-    parser.add_argument(
-        "--password",
-        required=True,
-        help="New password for the administrator.",
-    )
     args = parser.parse_args()
 
     if os.getenv("SOFRA_ADMIN_RECOVERY") != "1":
@@ -61,6 +58,8 @@ def main() -> int:
         )
         return 2
 
+    password = getpass.getpass("New admin password: ")
+
     engine = create_database_engine()
     try:
         with Session(engine) as session, session.begin():
@@ -68,7 +67,7 @@ def main() -> int:
                 user = recover_single_admin_password(
                     session,
                     username=args.username,
-                    new_password=args.password,
+                    new_password=password,
                 )
             except AuthenticationRejected as exc:
                 print(f"ERROR: {exc}", file=sys.stderr)

@@ -198,6 +198,13 @@ APPROVED_EXTERNAL_REVISIONS: dict[str, dict[str, str]] = {
         "purpose_table": "roles",
         "purpose_constraint": "ck_roles_key",
     },
+    # Seed default global roles (customer, courier, admin) idempotently.
+    "f03866d88101": {
+        "down_revision": "v20261211_staff_role",
+        "filename": "f03866d88101_seed_default_global_roles.py",
+        "purpose_table": "roles",
+        "purpose_constraint": "",
+    },
 }
 PEER_BACKEND = Path(
     os.getenv("SOFRA_PEER_BACKEND", r"C:\dev\SOFRA-opencode\backend")
