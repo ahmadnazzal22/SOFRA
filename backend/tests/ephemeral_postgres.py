@@ -26,6 +26,7 @@ from typing import Any
 
 from alembic import command
 from alembic.config import Config
+from app.db.session import create_test_database_engine
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
@@ -229,14 +230,26 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
                 text("CREATE ROLE sofra LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE")
             )
             conn.execute(text("CREATE DATABASE sofra_test OWNER sofra"))
+            conn.execute(
+                text("ALTER DATABASE sofra_test SET search_path TO sofra_core, public")
+            )
         admin.dispose()
         admin = create_engine(admin_url, connect_args={"connect_timeout": 5})
         with admin.begin() as connection:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+            connection.execute(text("CREATE SCHEMA IF NOT EXISTS sofra_core"))
+            connection.execute(text("ALTER SCHEMA sofra_core OWNER TO sofra"))
         admin.dispose()
         admin = None
 
-        app_engine = create_engine(test_url, connect_args={"connect_timeout": 5})
+        os.environ["TEST_DATABASE_URL"] = test_url
+        os.environ["ADMIN_TEST_DATABASE_URL"] = admin_url
+        os.environ["SOFRA_TEST_DATABASE_NAME"] = "sofra_test"
+
+        # Build the engine through the test factory so every connection sets
+        # the ``sofra_core`` search_path (a raw create_engine would not, and
+        # alembic/seed would resolve tables in ``public`` instead).
+        app_engine = create_test_database_engine()
         alembic_config = Config(str(BACKEND_ROOT / "alembic.ini"))
         with app_engine.begin() as connection:
             alembic_config.attributes["connection"] = connection
@@ -245,10 +258,6 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
         _seed_test_catalog(app_engine)
         app_engine.dispose()
         app_engine = None
-
-        os.environ["TEST_DATABASE_URL"] = test_url
-        os.environ["ADMIN_TEST_DATABASE_URL"] = admin_url
-        os.environ["SOFRA_TEST_DATABASE_NAME"] = "sofra_test"
 
         print(
             f"[ephemeral-pg] disposable cluster ready on 127.0.0.1:{port}, "

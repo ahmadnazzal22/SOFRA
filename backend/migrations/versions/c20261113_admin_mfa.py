@@ -46,6 +46,7 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("user_id"),
+        if_not_exists=True,
     )
     op.create_table(
         "admin_mfa_login_challenges",
@@ -79,6 +80,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("token_hash"),
+        if_not_exists=True,
     )
     op.create_index(
         "ix_admin_mfa_login_challenges_user_expiry",
@@ -138,6 +140,7 @@ def upgrade() -> None:
             ["rejected_by_user_id"], ["users.id"], ondelete="RESTRICT"
         ),
         sa.PrimaryKeyConstraint("id"),
+        if_not_exists=True,
     )
     op.create_index(
         "ix_admin_mfa_enrollment_requests_subject_state",

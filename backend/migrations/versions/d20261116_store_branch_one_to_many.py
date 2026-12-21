@@ -23,20 +23,29 @@ depends_on = None
 def upgrade() -> None:
     # Offline SQL generation cannot inspect live data; it renders the DDL only.
     if not context.is_offline_mode():
-        duplicate_rows = op.get_bind().execute(
+        has_constraint = op.get_bind().scalar(
             sa.text(
-                "SELECT store_id FROM branches "
-                "GROUP BY store_id HAVING count(*) > 1"
+                "SELECT EXISTS (SELECT 1 FROM pg_constraint "
+                "WHERE conname = 'uq_branches_store_id' "
+                "AND conrelid = 'branches'::regclass)"
             )
-        ).fetchall()
-        if duplicate_rows:
-            raise RuntimeError(
-                "Refusing to drop uq_branches_store_id: duplicate store_id rows "
-                f"already exist: {duplicate_rows}"
-            )
-
-    op.drop_constraint("uq_branches_store_id", "branches", type_="unique")
-    op.create_index("ix_branches_store_id", "branches", ["store_id"])
+        )
+        if has_constraint:
+            duplicate_rows = op.get_bind().execute(
+                sa.text(
+                    "SELECT store_id FROM branches "
+                    "GROUP BY store_id HAVING count(*) > 1"
+                )
+            ).fetchall()
+            if duplicate_rows:
+                raise RuntimeError(
+                    "Refusing to drop uq_branches_store_id: duplicate store_id rows "
+                    f"already exist: {duplicate_rows}"
+                )
+            op.drop_constraint("uq_branches_store_id", "branches", type_="unique")
+    op.execute(
+        'CREATE INDEX IF NOT EXISTS ix_branches_store_id ON branches (store_id)'
+    )
 
 
 def downgrade() -> None:

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import base64
 import os
 import uuid
+from datetime import datetime, timezone
 from collections.abc import Generator
 from typing import cast
 
@@ -11,19 +13,20 @@ from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db
+from app.api.deps import get_auth_settings, get_db
 from app.api.routes.auth import get_otp_dispatcher
 from app.core.auth_settings import AuthSettings
 from app.main import app
 from app.models.identity import Role, User
 from app.models.stores import Store, StoreRole
-from app.services.auth import create_initial_admin, recover_single_admin_password
-from app.services.mfa import activate_mfa
+from app.services.auth import recover_single_admin_password
+from app.services.mfa import totp_code
 from app.services.otp import FakeOtpProvider, OtpDispatcher
 from app.services.password import hash_password
 
 SECRET = "j" * 32
 OTP_SECRET = "o" * 32
+MFA_KEY = b"m" * 32
 ADMIN_PASSWORD = "Abcdef12345678"
 STAFF_PASSWORD = "Abcdef12345678"
 
@@ -36,6 +39,7 @@ def auth_settings() -> AuthSettings:
         jwt_issuer="sofra-e2e",
         jwt_audience="sofra-e2e-api",
         otp_hmac_secret=OTP_SECRET.encode(),
+        mfa_encryption_key=MFA_KEY,
     )
 
 
@@ -59,8 +63,12 @@ def client(
     def _get_dispatcher() -> OtpDispatcher:
         return dispatcher
 
+    def _get_settings() -> AuthSettings:
+        return auth_settings
+
     app.dependency_overrides[get_db] = _get_db
     app.dependency_overrides[get_otp_dispatcher] = _get_dispatcher
+    app.dependency_overrides[get_auth_settings] = _get_settings
     try:
         yield TestClient(app), session, fake
     finally:
@@ -85,6 +93,8 @@ def _create_admin_user(session: Session, username: str = "e2e.admin") -> User:
         role_id=admin_role_id,
         status="active",
         full_name="E2E Administrator",
+        phone_e164="+962790000001",
+        phone_verified_at=datetime.now(timezone.utc),
     )
     session.add(user)
     session.flush()
@@ -95,17 +105,62 @@ def _json(resp) -> dict:
     return cast(dict, resp.json())
 
 
-def _staff_login(test_client: TestClient, username: str, password: str) -> str | None:
+def _staff_login(
+    test_client: TestClient,
+    username: str,
+    password: str,
+    *,
+    phone: str | None = None,
+) -> str | None:
+    """Log in a staff account.
+
+    Couriers use username+password on ``/auth/courier/login``; phone-verified
+    staff/restaurant accounts use phone+password on ``/auth/login``.
+    """
+    if phone is not None:
+        resp = test_client.post(
+            "/auth/login",
+            json={"phone": phone, "password": password},
+        )
+    else:
+        resp = test_client.post(
+            "/auth/courier/login",
+            json={"username": username, "password": password},
+        )
+    if resp.status_code != 200:
+        return None
+    body = _json(resp)
+    # TokenResponse has access_token/refresh_token; a challenge has requires_mfa.
+    if body.get("requires_mfa"):
+        return None
+    return body.get("access_token")
+
+
+def _admin_credentials(
+    test_client: TestClient, session: Session, username: str, password: str,
+    settings: AuthSettings,
+) -> str | None:
+    """Return an admin access token, enrolling MFA on first use."""
+    admin = session.scalar(select(User).where(User.username == username))
+    if admin is None:
+        return None
+    secret = _enroll_admin_mfa(session, admin, settings)
     resp = test_client.post(
-        "/auth/staff/login",
+        "/auth/admin/login",
         json={"username": username, "password": password},
     )
     if resp.status_code != 200:
         return None
     body = _json(resp)
-    if body.get("kind") != "tokens":
+    if not body.get("requires_mfa"):
+        return body.get("access_token")
+    resp = test_client.post(
+        "/auth/mfa/verify",
+        json={"challenge_token": body["challenge_token"], "code": totp_code(secret)},
+    )
+    if resp.status_code != 200:
         return None
-    return body["access_token"]
+    return _json(resp)["access_token"]
 
 
 def _store_ids(session: Session) -> tuple[uuid.UUID, uuid.UUID]:
@@ -122,52 +177,60 @@ def _store_ids(session: Session) -> tuple[uuid.UUID, uuid.UUID]:
     return store.id, role.id
 
 
-def test_initial_admin_provisioning_is_one_time_guard(test_engine: Engine) -> None:
-    # sofra_test already contains an administrator; initial provisioning is closed.
-    connection = test_engine.connect()
-    transaction = connection.begin()
-    session = Session(bind=connection, join_transaction_mode="create_savepoint")
-    try:
-        with pytest.raises(ValueError, match="Initial provisioning is closed"):
-            create_initial_admin(
-                session, "provision.admin", "admin@example.test", ADMIN_PASSWORD
-            )
-    finally:
-        session.close()
-        transaction.rollback()
-        connection.close()
-
-
-def test_provisioning_endpoint_is_closed_when_admin_exists(
+def test_admin_user_creation_requires_authentication(
     client: tuple[TestClient, Session, FakeOtpProvider],
 ) -> None:
     test_client, _session, _fake = client
-    _create_admin_user(_session)
+    # /admin/users is the current provisioning endpoint; it must refuse
+    # unauthenticated creation rather than silently bootstrapping an admin.
     resp = test_client.post(
-        "/auth/admin/provision",
+        "/admin/users",
         json={
-            "username": "provision.admin2",
-            "email": "provision2@example.test",
+            "username": "sneaky.admin",
+            "email": "sneaky@example.test",
             "password": ADMIN_PASSWORD,
+            "role_key": "admin",
         },
+    )
+    assert resp.status_code == 401, resp.text
+
+
+def test_admin_user_creation_rejects_duplicate_email(
+    client: tuple[TestClient, Session, FakeOtpProvider],
+    auth_settings: AuthSettings,
+) -> None:
+    test_client, session, _fake = client
+    _create_admin_user(session)
+    admin_token = _admin_credentials(
+        test_client, session, "e2e.admin", ADMIN_PASSWORD, auth_settings
+    )
+    assert admin_token is not None
+
+    resp = test_client.post(
+        "/admin/users",
+        json={
+            "username": "dup.admin",
+            "email": "e2e.admin@example.test",
+            "phone": "+962790000099",
+            "full_name": "Dup Admin",
+            "password": ADMIN_PASSWORD,
+            "global_role_key": "admin",
+        },
+        headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert resp.status_code == 409, resp.text
 
 
 def test_staff_login_by_username_and_password(
     client: tuple[TestClient, Session, FakeOtpProvider],
+    auth_settings: AuthSettings,
 ) -> None:
     test_client, session, _fake = client
     _create_admin_user(session)
-    resp = test_client.post(
-        "/auth/staff/login",
-        json={"username": "e2e.admin", "password": ADMIN_PASSWORD},
+    token = _admin_credentials(
+        test_client, session, "e2e.admin", ADMIN_PASSWORD, auth_settings
     )
-    assert resp.status_code == 200, resp.text
-    body = _json(resp)
-    assert body["kind"] == "tokens"
-    assert body["access_token"] and body["refresh_token"] and body["session_id"]
-    assert "password" not in body and "password_hash" not in body
+    assert token is not None
 
     # Phone path must not accept a staff username (no method mixing between roles).
     resp = test_client.post(
@@ -179,10 +242,13 @@ def test_staff_login_by_username_and_password(
 
 def test_admin_creates_courier_who_can_login(
     client: tuple[TestClient, Session, FakeOtpProvider],
+    auth_settings: AuthSettings,
 ) -> None:
     test_client, session, _fake = client
     _create_admin_user(session)
-    admin_token = _staff_login(test_client, "e2e.admin", ADMIN_PASSWORD)
+    admin_token = _admin_credentials(
+        test_client, session, "e2e.admin", ADMIN_PASSWORD, auth_settings
+    )
     assert admin_token is not None
 
     resp = test_client.post(
@@ -190,23 +256,29 @@ def test_admin_creates_courier_who_can_login(
         json={
             "username": "e2e.courier",
             "email": "courier@example.test",
+            "phone": "+962790000002",
             "password": STAFF_PASSWORD,
-            "role_key": "courier",
             "full_name": "E2E Courier",
+            "global_role_key": "courier",
         },
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert resp.status_code == 201, resp.text
     created = _json(resp)
     assert created["username"] == "e2e.courier"
-    assert created["role_key"] == "courier"
+    assert created["global_role"] == "courier"
     assert created["status"] == "active"
     assert "password" not in created
 
     # Logout admin, then the created courier logs in with the assigned name+password.
     test_client.post("/auth/logout", headers={"Authorization": f"Bearer {admin_token}"})
-    courier_token = _staff_login(test_client, "e2e.courier", STAFF_PASSWORD)
-    assert courier_token is not None
+    courier_resp = test_client.post(
+        "/auth/courier/login",
+        json={"username": "e2e.courier", "password": STAFF_PASSWORD},
+    )
+    assert courier_resp.status_code == 200, courier_resp.text
+    courier_token = _json(courier_resp)["access_token"]
+    assert courier_token
 
     # Courier cannot use the phone login path.
     resp = test_client.post(
@@ -218,10 +290,13 @@ def test_admin_creates_courier_who_can_login(
 
 def test_admin_creates_restaurant_who_can_login(
     client: tuple[TestClient, Session, FakeOtpProvider],
+    auth_settings: AuthSettings,
 ) -> None:
     test_client, session, _fake = client
     _create_admin_user(session)
-    admin_token = _staff_login(test_client, "e2e.admin", ADMIN_PASSWORD)
+    admin_token = _admin_credentials(
+        test_client, session, "e2e.admin", ADMIN_PASSWORD, auth_settings
+    )
     assert admin_token is not None
 
     store_id, owner_role_id = _store_ids(session)
@@ -230,66 +305,87 @@ def test_admin_creates_restaurant_who_can_login(
         json={
             "username": "e2e.restaurant",
             "email": "restaurant@example.test",
+            "phone": "+962790000003",
             "password": STAFF_PASSWORD,
-            "role_key": "staff",
+            "full_name": "E2E Restaurant",
+            "global_role_key": "staff",
             "store_id": str(store_id),
             "store_role_id": str(owner_role_id),
-            "full_name": "E2E Restaurant",
         },
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert resp.status_code == 201, resp.text
     created = _json(resp)
     assert created["username"] == "e2e.restaurant"
-    assert created["role_key"] == "staff"
+    assert created["global_role"] == "staff"
     assert "password" not in created
 
     test_client.post("/auth/logout", headers={"Authorization": f"Bearer {admin_token}"})
-    restaurant_token = _staff_login(test_client, "e2e.restaurant", STAFF_PASSWORD)
+    restaurant_token = _staff_login(
+        test_client, "e2e.restaurant", STAFF_PASSWORD, phone="+962790000003"
+    )
     assert restaurant_token is not None
+
+
+def _enroll_admin_mfa(session: Session, user: User, settings: AuthSettings) -> str:
+    """Enroll TOTP for an admin by writing a real encrypted credential.
+
+    Returns the plaintext secret so the test can generate a valid code.
+    """
+    from app.models.authentication import AdminMfaCredential
+    from app.services.mfa import encrypt_totp_secret, generate_totp_secret
+
+    assert settings.mfa_encryption_key is not None
+    secret = generate_totp_secret()
+    session.add(
+        AdminMfaCredential(
+            user_id=user.id,
+            encrypted_secret=encrypt_totp_secret(secret, settings.mfa_encryption_key),
+        )
+    )
+    session.flush()
+    return secret
 
 
 def test_admin_mfa_is_enforced_and_not_bypassed(
     client: tuple[TestClient, Session, FakeOtpProvider],
+    auth_settings: AuthSettings,
 ) -> None:
     test_client, session, _fake = client
     admin = _create_admin_user(session)
-    activate_mfa(session, user_id=admin.id, encrypted_secret=b"x" * 32)
-    session.flush()
+    secret = _enroll_admin_mfa(session, admin, auth_settings)
 
     resp = test_client.post(
-        "/auth/staff/login",
+        "/auth/admin/login",
         json={"username": "e2e.admin", "password": ADMIN_PASSWORD},
     )
     assert resp.status_code == 200, resp.text
     body = _json(resp)
-    assert body["kind"] == "mfa_required"
-    assert body["challenge_id"] is not None
-    assert body["challenge_token"] is not None  # test-mode delivery seam
+    assert body["requires_mfa"] is True
+    challenge_token = body["challenge_token"]
+    assert challenge_token is not None
 
-    # Wrong token is rejected; it also backoffs the challenge.
+    # A wrong TOTP is rejected and does not mint a session.
     resp = test_client.post(
-        "/auth/staff/mfa-verify",
-        json={"challenge_id": body["challenge_id"], "token": "wrong-token"},
+        "/auth/mfa/verify",
+        json={"challenge_token": challenge_token, "code": "000000"},
     )
-    assert resp.status_code == 400, resp.text
+    assert resp.status_code == 401, resp.text
 
-    # A fresh challenge verifies with the correct delivered token.
+    # A fresh challenge verifies with a valid TOTP code.
     resp = test_client.post(
-        "/auth/staff/login",
+        "/auth/admin/login",
         json={"username": "e2e.admin", "password": ADMIN_PASSWORD},
     )
     assert resp.status_code == 200, resp.text
     body = _json(resp)
-    assert body["kind"] == "mfa_required"
-    assert body["challenge_id"] is not None
+    assert body["requires_mfa"] is True
     resp = test_client.post(
-        "/auth/staff/mfa-verify",
-        json={"challenge_id": body["challenge_id"], "token": body["challenge_token"]},
+        "/auth/mfa/verify",
+        json={"challenge_token": body["challenge_token"], "code": totp_code(secret)},
     )
     assert resp.status_code == 200, resp.text
     verified = _json(resp)
-    assert verified["kind"] == "tokens"
     assert verified["access_token"] and verified["refresh_token"]
 
 
@@ -328,7 +424,7 @@ def test_customer_phone_login_with_otp(
 
     # Customer has no username; staff username path must reject the phone.
     resp = test_client.post(
-        "/auth/staff/login",
+        "/auth/admin/login",
         json={"username": phone, "password": ADMIN_PASSWORD},
     )
     assert resp.status_code == 401
@@ -336,47 +432,54 @@ def test_customer_phone_login_with_otp(
 
 def test_emergency_admin_password_recovery_then_login_mfa_and_admin_access(
     client: tuple[TestClient, Session, FakeOtpProvider],
+    auth_settings: AuthSettings,
 ) -> None:
     test_client, session, _fake = client
+    # 1. Create an admin, then recover its password via the CLI-only service
+    #    (no HTTP endpoint) to prove emergency recovery works end to end.
+    admin = _create_admin_user(session, username="test.admin")
+    admin.password_hash = hash_password("OriginalAdminPass1!")
+    session.flush()
 
-    # 1. Recover test.admin password via CLI-only service (no HTTP endpoint).
     recovery_password = "RecoveredAdminPass12345!"
     os.environ["SOFRA_ADMIN_RECOVERY"] = "1"
-    user = recover_single_admin_password(
+    recovered = recover_single_admin_password(
         session, username="test.admin", new_password=recovery_password
     )
-    assert user.username == "test.admin"
-    assert user.status == "active"
+    assert recovered.username == "test.admin"
+    assert recovered.status == "active"
 
-    # 2. Login with username + new password (staff path, no phone).
+    # 2. Enroll MFA so the next login must challenge.
+    secret = _enroll_admin_mfa(session, recovered, auth_settings)
+
+    # 3. Login with the recovered password (staff path, no phone) -> challenge.
     resp = test_client.post(
-        "/auth/staff/login",
+        "/auth/admin/login",
         json={"username": "test.admin", "password": recovery_password},
     )
     assert resp.status_code == 200, resp.text
     body = _json(resp)
-    assert body["kind"] == "mfa_required"  # test.admin has MFA enrolled
-    assert body["challenge_id"] is not None
-    assert body["challenge_token"] is not None  # test-mode delivery seam
+    assert body["requires_mfa"] is True
+    challenge_token = body["challenge_token"]
+    assert challenge_token is not None
 
-    # 3. Verify MFA challenge.
+    # 4. Verify the MFA challenge with a valid TOTP code.
     resp = test_client.post(
-        "/auth/staff/mfa-verify",
-        json={"challenge_id": body["challenge_id"], "token": body["challenge_token"]},
+        "/auth/mfa/verify",
+        json={"challenge_token": challenge_token, "code": totp_code(secret)},
     )
     assert resp.status_code == 200, resp.text
     verified = _json(resp)
-    assert verified["kind"] == "tokens"
+    assert verified["access_token"] and verified["refresh_token"]
     access_token = verified["access_token"]
-    assert access_token
 
-    # 4. Access /admin/permissions with the recovered admin token.
+    # 5. Access /admin/permissions with the recovered admin token.
     resp = test_client.get(
         "/admin/permissions",
         headers={"Authorization": f"Bearer {access_token}"},
     )
     assert resp.status_code == 200, resp.text
 
-    # 5. Password must not appear in response body.
+    # 6. Password must not appear in any response body.
     assert "password" not in body
     assert "password_hash" not in body

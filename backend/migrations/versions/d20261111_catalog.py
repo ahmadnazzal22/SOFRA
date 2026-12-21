@@ -122,6 +122,7 @@ def upgrade() -> None:
             name="ck_brands_review_status",
         ),
         sa.PrimaryKeyConstraint("id"),
+        if_not_exists=True,
     )
     op.create_table(
         "branches",
@@ -162,12 +163,10 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["store_id"], ["stores.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("store_id", name="uq_branches_store_id"),
+        if_not_exists=True,
     )
-    op.create_index(
-        "ix_branches_location_gist",
-        "branches",
-        ["location"],
-        postgresql_using="gist",
+    op.execute(
+        'CREATE INDEX IF NOT EXISTS ix_branches_location_gist ON branches USING gist (location)'
     )
     op.create_table(
         "branch_opening_hours",
@@ -191,6 +190,7 @@ def upgrade() -> None:
             "opens_at",
             name="uq_branch_opening_hours_interval",
         ),
+        if_not_exists=True,
     )
     op.create_table(
         "menus",
@@ -215,6 +215,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["branch_id"], ["branches.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("branch_id", "name", name="uq_menus_branch_name"),
+        if_not_exists=True,
     )
     op.create_table(
         "categories",
@@ -226,6 +227,7 @@ def upgrade() -> None:
         sa.Column("is_active", sa.Boolean(), server_default=sa.true(), nullable=False),
         sa.ForeignKeyConstraint(["menu_id"], ["menus.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
+        if_not_exists=True,
     )
     op.create_table(
         "items",
@@ -240,6 +242,7 @@ def upgrade() -> None:
             ["category_id"], ["categories.id"], ondelete="RESTRICT"
         ),
         sa.PrimaryKeyConstraint("id"),
+        if_not_exists=True,
     )
     op.create_table(
         "branch_items",
@@ -265,6 +268,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["item_id"], ["items.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("branch_id", "item_id", name="uq_branch_items_branch_item"),
+        if_not_exists=True,
     )
 
     for key, description in _PERMISSIONS.items():

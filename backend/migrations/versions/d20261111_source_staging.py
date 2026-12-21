@@ -23,26 +23,26 @@ _TABLES = (
 
 
 def upgrade() -> None:
-    op.add_column(
-        "branch_opening_hours",
-        sa.Column(
-            "source", sa.String(length=64), server_default="operator", nullable=False
-        ),
+    op.execute(
+        'ALTER TABLE branch_opening_hours ADD COLUMN IF NOT EXISTS source VARCHAR(64) DEFAULT \'operator\' NOT NULL'
     )
-    op.add_column(
-        "branch_opening_hours",
-        sa.Column(
-            "verification_status",
-            sa.String(length=16),
-            server_default="proposed",
-            nullable=False,
-        ),
+    op.execute(
+        'ALTER TABLE branch_opening_hours ADD COLUMN IF NOT EXISTS verification_status VARCHAR(16) DEFAULT \'proposed\' NOT NULL'
     )
-    op.create_check_constraint(
-        "ck_branch_opening_hours_verification_status",
-        "branch_opening_hours",
-        "verification_status IN ('proposed', 'confirmed', 'rejected')",
-    )
+    op.execute("""
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'ck_branch_opening_hours_verification_status'
+                  AND conrelid = 'branch_opening_hours'::regclass
+            ) THEN
+                ALTER TABLE branch_opening_hours
+                ADD CONSTRAINT ck_branch_opening_hours_verification_status
+                CHECK (verification_status IN ('proposed', 'confirmed', 'rejected'));
+            END IF;
+        END $$;
+    """)
     op.create_table(
         "source_import_batches",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -68,6 +68,7 @@ def upgrade() -> None:
             "parser_version",
             name="uq_source_import_batch_version",
         ),
+        if_not_exists=True,
     )
     op.create_table(
         "source_restaurants",
@@ -110,6 +111,7 @@ def upgrade() -> None:
             "batch_id", "source_line", name="uq_source_restaurant_batch_line"
         ),
         sa.UniqueConstraint("batch_id", "id", name="uq_source_restaurant_batch_id"),
+        if_not_exists=True,
     )
     op.create_table(
         "source_menus",
@@ -136,11 +138,12 @@ def upgrade() -> None:
             name="fk_source_menus_restaurant",
             ondelete="RESTRICT",
         ),
-        sa.PrimaryKeyConstraint("id"),
+sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint(
             "batch_id", "source_line", name="uq_source_menu_batch_line"
         ),
         sa.UniqueConstraint("batch_id", "id", name="uq_source_menu_batch_id"),
+        if_not_exists=True,
     )
     op.create_table(
         "source_catalog_items",
@@ -194,13 +197,14 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(
             ["batch_id", "menu_id"],
             ["source_menus.batch_id", "source_menus.id"],
-            name="fk_source_items_menu",
+            name="fk_source_menus_menu",
             ondelete="RESTRICT",
         ),
-        sa.PrimaryKeyConstraint("id"),
+sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint(
             "batch_id", "source_line", name="uq_source_item_batch_line"
         ),
+        if_not_exists=True,
     )
 
 
