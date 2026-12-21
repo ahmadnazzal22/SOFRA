@@ -4,47 +4,47 @@
    globals.css, re-rooted mechanically. */
 .partner-scope {
   
-  --ink: #1a1512;
-  --ink-soft: #443a31;
-  --ink-muted: #6b5f52;
-  --ink-inverse: #fff8ee;
+  --ink: #f3efe6;
+  --ink-soft: #cdd6db;
+  --ink-muted: #93a1aa;
+  --ink-inverse: #0b0f12;
 
   
-  --paper: #fbf5ec;
-  --paper-deep: #f4eadb;
-  --surface: #fffdf7;
-  --surface-tint: #f7ecdd;
-  --surface-sunk: #f0e3d1;
+  --paper: #0a0e11;
+  --paper-deep: #070a0c;
+  --surface: #11171c;
+  --surface-tint: #162028;
+  --surface-sunk: #0d1317;
 
   
-  --primary: #a8431f;
-  --primary-deep: #7e2f14;
-  --primary-soft: #f7e3d8;
-  --accent: #c98a2b;
-  --accent-deep: #8a5a15;
-  --accent-soft: #f8e6c4;
-  --support: #3f2230;
-  --support-soft: #efe2e6;
-  --success: #2f6b45;
-  --success-soft: #dcecdf;
-  --warning: #8a5a15;
-  --warning-soft: #f8e6c4;
-  --danger: #9c2f22;
-  --danger-soft: #f8e0da;
+  --primary: #ff5c39;
+  --primary-deep: #d94120;
+  --primary-soft: rgba(255, 92, 57, 0.14);
+  --accent: #35d6a0;
+  --accent-deep: #1fa87a;
+  --accent-soft: rgba(53, 214, 160, 0.13);
+  --support: #1b252c;
+  --support-soft: rgba(27, 37, 44, 0.6);
+  --success: #35d6a0;
+  --success-soft: rgba(53, 214, 160, 0.13);
+  --signal: #f5b841;
+  --signal-soft: rgba(245, 184, 65, 0.14);
+  --danger: #ff6b6b;
+  --danger-soft: rgba(255, 107, 107, 0.12);
 
   
-  --line: rgba(20, 17, 13, 0.1);
-  --line-strong: rgba(20, 17, 13, 0.18);
-  --shadow-sm: 0 1px 2px rgba(35, 26, 12, 0.04), 0 2px 8px rgba(35, 26, 12, 0.04);
-  --shadow-md: 0 2px 4px rgba(35, 26, 12, 0.05), 0 12px 32px rgba(35, 26, 12, 0.07);
-  --shadow-lg: 0 8px 16px rgba(35, 26, 12, 0.06), 0 32px 64px rgba(35, 26, 12, 0.1);
+  --line: rgba(243, 239, 230, 0.09);
+  --line-strong: rgba(243, 239, 230, 0.17);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 44px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.45), 0 44px 100px rgba(0, 0, 0, 0.45);
 
   
-  --r-xs: 6px;
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r-lg: 20px;
-  --r-xl: 28px;
+  --r-xs: 10px;
+  --r-sm: 14px;
+  --r-md: 20px;
+  --r-lg: 26px;
+  --r-xl: 34px;
   --r-pill: 999px;
 
   
@@ -58,14 +58,14 @@
   --s-8: 64px;
 
   
-  --container: 1280px;
-  --topbar-h: 68px;
-  --sidebar-w: 264px;
+  --container: 1240px;
+  --topbar-h: 70px;
+  --sidebar-w: 340px;
 
   
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --fast: 140ms;
-  --base: 200ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 150ms;
+  --base: 240ms;
 
   --font-sans: var(--font-body), "Segoe UI", system-ui, sans-serif;
   --font-display-family: var(--font-display), var(--font-body), system-ui, sans-serif;
