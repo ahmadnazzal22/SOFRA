@@ -44,6 +44,21 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+/** مهلة افتراضية للطلب الصادر إلى الباكند (ملي ثانية)، قابلة للضبط عبر SOFRA_BACKEND_TIMEOUT_MS. */
+export const DEFAULT_BACKEND_TIMEOUT_MS = 10_000;
+
+function resolveTimeoutMs(init: RequestInit): number | undefined {
+  if (init.signal) {
+    return undefined;
+  }
+  const configured = process.env.SOFRA_BACKEND_TIMEOUT_MS;
+  if (configured !== undefined && configured !== "") {
+    const parsed = Number(configured);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_BACKEND_TIMEOUT_MS;
+  }
+  return DEFAULT_BACKEND_TIMEOUT_MS;
+}
+
 export async function callBackend(
   path: string,
   init: RequestInit,
@@ -56,7 +71,7 @@ export async function callBackend(
       redirect: "manual",
       // Every BFF call is bounded: an upstream that hangs must not hold a Next
       // worker (or the user's request) open indefinitely.
-      signal: init.signal ?? AbortSignal.timeout(10_000),
+      signal: init.signal ?? AbortSignal.timeout(resolveTimeoutMs(init) ?? DEFAULT_BACKEND_TIMEOUT_MS),
     });
   } catch (error) {
     if (

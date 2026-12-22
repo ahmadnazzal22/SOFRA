@@ -119,6 +119,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("key", name="uq_loyalty_tiers_key"),
         sa.UniqueConstraint("rank", name="uq_loyalty_tiers_rank"),
+    if_not_exists=True,
     )
     op.create_table(
         "loyalty_program_settings",
@@ -186,6 +187,7 @@ def upgrade() -> None:
             ["updated_by_user_id"], ["users.id"], ondelete="SET NULL"
         ),
         sa.PrimaryKeyConstraint("id"),
+    if_not_exists=True,
     )
     op.create_table(
         "loyalty_rewards",
@@ -218,10 +220,9 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(["store_id"], ["stores.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
+    if_not_exists=True,
     )
-    op.create_index(
-        "ix_loyalty_rewards_store_active", "loyalty_rewards", ["store_id", "is_active"]
-    )
+    op.execute("CREATE INDEX IF NOT EXISTS ix_loyalty_rewards_store_active ON loyalty_rewards (store_id, is_active)")
     op.create_table(
         "loyalty_accounts",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -253,8 +254,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["tier_id"], ["loyalty_tiers.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("customer_id", name="uq_loyalty_accounts_customer"),
+    if_not_exists=True,
     )
-    op.create_index("ix_loyalty_accounts_tier", "loyalty_accounts", ["tier_id"])
+    op.execute("CREATE INDEX IF NOT EXISTS ix_loyalty_accounts_tier ON loyalty_accounts (tier_id)")
     op.create_table(
         "loyalty_ledger_entries",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -309,16 +311,11 @@ def upgrade() -> None:
         sa.UniqueConstraint(
             "idempotency_key", name="uq_loyalty_ledger_idempotency_key"
         ),
+    if_not_exists=True,
     )
-    op.create_index(
-        "ix_loyalty_ledger_account_created",
-        "loyalty_ledger_entries",
-        ["account_id", "created_at"],
-    )
-    op.create_index("ix_loyalty_ledger_order", "loyalty_ledger_entries", ["order_id"])
-    op.create_index(
-        "ix_loyalty_ledger_expiry", "loyalty_ledger_entries", ["expires_at"]
-    )
+    op.execute("CREATE INDEX IF NOT EXISTS ix_loyalty_ledger_account_created ON loyalty_ledger_entries (account_id, created_at)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_loyalty_ledger_order ON loyalty_ledger_entries (order_id)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_loyalty_ledger_expiry ON loyalty_ledger_entries (expires_at)")
     op.create_table(
         "referral_codes",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -338,6 +335,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("code", name="uq_referral_codes_code"),
         sa.UniqueConstraint("customer_id", name="uq_referral_codes_customer"),
+    if_not_exists=True,
     )
     op.create_table(
         "referrals",
@@ -393,10 +391,9 @@ def upgrade() -> None:
         sa.UniqueConstraint(
             "referred_customer_id", name="uq_referrals_referred_customer"
         ),
+    if_not_exists=True,
     )
-    op.create_index(
-        "ix_referrals_referrer_status", "referrals", ["referrer_customer_id", "status"]
-    )
+    op.execute("CREATE INDEX IF NOT EXISTS ix_referrals_referrer_status ON referrals (referrer_customer_id, status)")
 
     # --------------------------------------------------------------- promotions
     op.create_table(
@@ -519,11 +516,10 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("code", name="uq_promotions_code"),
+    if_not_exists=True,
     )
-    op.create_index("ix_promotions_store_status", "promotions", ["store_id", "status"])
-    op.create_index(
-        "ix_promotions_window", "promotions", ["status", "starts_at", "ends_at"]
-    )
+    op.execute("CREATE INDEX IF NOT EXISTS ix_promotions_store_status ON promotions (store_id, status)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_promotions_window ON promotions (status, starts_at, ends_at)")
     op.create_table(
         "promotion_branches",
         sa.Column("promotion_id", sa.Uuid(), nullable=False),
@@ -533,6 +529,7 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(["branch_id"], ["branches.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("promotion_id", "branch_id"),
+    if_not_exists=True,
     )
     op.create_table(
         "promotion_items",
@@ -543,8 +540,9 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(["item_id"], ["items.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("promotion_id", "item_id"),
+    if_not_exists=True,
     )
-    op.create_index("ix_promotion_items_item", "promotion_items", ["item_id"])
+    op.execute("CREATE INDEX IF NOT EXISTS ix_promotion_items_item ON promotion_items (item_id)")
     op.create_table(
         "promotion_categories",
         sa.Column("promotion_id", sa.Uuid(), nullable=False),
@@ -554,10 +552,9 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(["category_id"], ["categories.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("promotion_id", "category_id"),
+    if_not_exists=True,
     )
-    op.create_index(
-        "ix_promotion_categories_category", "promotion_categories", ["category_id"]
-    )
+    op.execute("CREATE INDEX IF NOT EXISTS ix_promotion_categories_category ON promotion_categories (category_id)")
     op.create_table(
         "promotion_redemptions",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -604,17 +601,10 @@ def upgrade() -> None:
         sa.UniqueConstraint(
             "promotion_id", "order_id", name="uq_promotion_redemptions_order"
         ),
+    if_not_exists=True,
     )
-    op.create_index(
-        "ix_promotion_redemptions_customer",
-        "promotion_redemptions",
-        ["customer_id", "created_at"],
-    )
-    op.create_index(
-        "ix_promotion_redemptions_promotion",
-        "promotion_redemptions",
-        ["promotion_id", "created_at"],
-    )
+    op.execute("CREATE INDEX IF NOT EXISTS ix_promotion_redemptions_customer ON promotion_redemptions (customer_id, created_at)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_promotion_redemptions_promotion ON promotion_redemptions (promotion_id, created_at)")
 
     # -------------------------------------------------------- delivery pricing
     op.create_table(
@@ -719,37 +709,46 @@ def upgrade() -> None:
             ["created_by_user_id"], ["users.id"], ondelete="SET NULL"
         ),
         sa.PrimaryKeyConstraint("id"),
+    if_not_exists=True,
     )
-    op.create_index(
-        "uq_delivery_pricing_active_branch",
-        "delivery_pricing_policies",
-        ["branch_id"],
-        unique=True,
-        postgresql_where=sa.text("status = 'active' AND branch_id IS NOT NULL"),
-    )
-    op.create_index(
-        "uq_delivery_pricing_active_store",
-        "delivery_pricing_policies",
-        ["store_id"],
-        unique=True,
-        postgresql_where=sa.text(
-            "status = 'active' AND branch_id IS NULL AND store_id IS NOT NULL"
-        ),
-    )
-    op.create_index(
-        "uq_delivery_pricing_active_global",
-        "delivery_pricing_policies",
-        ["scope_key"],
-        unique=True,
-        postgresql_where=sa.text(
-            "status = 'active' AND branch_id IS NULL AND store_id IS NULL"
-        ),
-    )
-    op.create_index(
-        "ix_delivery_pricing_store_status",
-        "delivery_pricing_policies",
-        ["store_id", "status"],
-    )
+    _conn = op.get_bind()
+    _existing_indexes = {
+        row[0]
+        for row in _conn.execute(
+            sa.text(
+                "SELECT indexname FROM pg_indexes WHERE tablename = 'delivery_pricing_policies'"
+            )
+        ).fetchall()
+    }
+    if "uq_delivery_pricing_active_branch" not in _existing_indexes:
+        op.create_index(
+            "uq_delivery_pricing_active_branch",
+            "delivery_pricing_policies",
+            ["branch_id"],
+            unique=True,
+            postgresql_where=sa.text("status = 'active' AND branch_id IS NOT NULL"),
+        )
+    if "uq_delivery_pricing_active_store" not in _existing_indexes:
+        op.create_index(
+            "uq_delivery_pricing_active_store",
+            "delivery_pricing_policies",
+            ["store_id"],
+            unique=True,
+            postgresql_where=sa.text(
+                "status = 'active' AND branch_id IS NULL AND store_id IS NOT NULL"
+            ),
+        )
+    if "uq_delivery_pricing_active_global" not in _existing_indexes:
+        op.create_index(
+            "uq_delivery_pricing_active_global",
+            "delivery_pricing_policies",
+            ["scope_key"],
+            unique=True,
+            postgresql_where=sa.text(
+                "status = 'active' AND branch_id IS NULL AND store_id IS NULL"
+            ),
+        )
+    op.execute("CREATE INDEX IF NOT EXISTS ix_delivery_pricing_store_status ON delivery_pricing_policies (store_id, status)")
     op.create_table(
         "delivery_zones",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -788,16 +787,10 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("branch_id", "name", name="uq_delivery_zones_branch_name"),
+    if_not_exists=True,
     )
-    op.create_index(
-        "ix_delivery_zones_boundary_gist",
-        "delivery_zones",
-        ["boundary"],
-        postgresql_using="gist",
-    )
-    op.create_index(
-        "ix_delivery_zones_branch_active", "delivery_zones", ["branch_id", "is_active"]
-    )
+    op.execute("CREATE INDEX IF NOT EXISTS ix_delivery_zones_boundary_gist ON delivery_zones USING gist (boundary)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_delivery_zones_branch_active ON delivery_zones (branch_id, is_active)")
     op.create_table(
         "delivery_fuel_prices",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -824,12 +817,9 @@ def upgrade() -> None:
             ["created_by_user_id"], ["users.id"], ondelete="SET NULL"
         ),
         sa.PrimaryKeyConstraint("id"),
+    if_not_exists=True,
     )
-    op.create_index(
-        "ix_fuel_prices_type_effective",
-        "delivery_fuel_prices",
-        ["fuel_type", "effective_from"],
-    )
+    op.execute("CREATE INDEX IF NOT EXISTS ix_fuel_prices_type_effective ON delivery_fuel_prices (fuel_type, effective_from)")
     op.create_table(
         "delivery_fee_quotes",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -878,125 +868,85 @@ def upgrade() -> None:
             ["fuel_price_id"], ["delivery_fuel_prices.id"], ondelete="RESTRICT"
         ),
         sa.PrimaryKeyConstraint("id"),
+    if_not_exists=True,
     )
-    op.create_index(
-        "ix_delivery_fee_quotes_branch_created",
-        "delivery_fee_quotes",
-        ["branch_id", "created_at"],
-    )
-    op.create_index(
-        "ix_delivery_fee_quotes_status_created",
-        "delivery_fee_quotes",
-        ["status", "created_at"],
-    )
-    op.create_index("ix_delivery_fee_quotes_order", "delivery_fee_quotes", ["order_id"])
+    op.execute("CREATE INDEX IF NOT EXISTS ix_delivery_fee_quotes_branch_created ON delivery_fee_quotes (branch_id, created_at)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_delivery_fee_quotes_status_created ON delivery_fee_quotes (status, created_at)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_delivery_fee_quotes_order ON delivery_fee_quotes (order_id)")
 
     # ------------------------------------------------------- order integration
-    op.add_column(
-        "orders",
-        sa.Column(
-            "promotion_discount", sa.Numeric(10, 3), server_default="0", nullable=False
-        ),
-    )
-    op.add_column(
-        "orders",
-        sa.Column(
-            "delivery_discount", sa.Numeric(10, 3), server_default="0", nullable=False
-        ),
-    )
-    op.add_column(
-        "orders",
-        sa.Column(
-            "loyalty_discount", sa.Numeric(10, 3), server_default="0", nullable=False
-        ),
-    )
-    op.add_column(
-        "orders",
-        sa.Column(
-            "discount_total", sa.Numeric(10, 3), server_default="0", nullable=False
-        ),
-    )
-    op.add_column(
-        "orders",
-        sa.Column(
-            "loyalty_points_redeemed", sa.Integer(), server_default="0", nullable=False
-        ),
-    )
-    op.add_column(
-        "orders", sa.Column("coupon_code", sa.String(length=40), nullable=True)
-    )
-    op.add_column(
-        "orders", sa.Column("delivery_distance_m", sa.Integer(), nullable=True)
-    )
-    op.add_column(
-        "orders",
-        sa.Column(
-            "delivery_pricing_policy_id",
-            sa.Uuid(),
-            sa.ForeignKey(
-                "delivery_pricing_policies.id",
-                ondelete="RESTRICT",
-                name="fk_orders_delivery_pricing_policy",
-            ),
-            nullable=True,
-        ),
-    )
-    op.add_column(
-        "orders", sa.Column("delivery_fee_breakdown", postgresql.JSONB(), nullable=True)
-    )
-    op.add_column(
-        "orders", sa.Column("promotion_snapshot", postgresql.JSONB(), nullable=True)
-    )
-    op.create_check_constraint(
-        "ck_orders_discount_total_consistent",
-        "orders",
-        "discount_total = promotion_discount + loyalty_discount",
-    )
-    op.create_check_constraint(
-        "ck_orders_discounts_nonnegative",
-        "orders",
-        "promotion_discount >= 0 AND loyalty_discount >= 0 "
-        "AND delivery_discount >= 0 AND discount_total >= 0",
-    )
-    op.create_check_constraint(
-        "ck_orders_discount_within_subtotal",
-        "orders",
-        "discount_total <= subtotal",
-    )
-    op.create_check_constraint(
-        "ck_orders_total_consistent",
-        "orders",
-        "total = subtotal - discount_total + delivery_fee",
-    )
-    op.create_check_constraint(
-        "ck_orders_loyalty_points_nonnegative",
-        "orders",
-        "loyalty_points_redeemed >= 0",
-    )
-    op.create_check_constraint(
-        "ck_orders_delivery_distance_nonnegative",
-        "orders",
-        "delivery_distance_m IS NULL OR delivery_distance_m >= 0",
-    )
-    op.add_column(
-        "order_items",
-        sa.Column(
-            "discount_amount", sa.Numeric(10, 3), server_default="0", nullable=False
-        ),
-    )
-    op.create_check_constraint(
-        "ck_order_items_discount_within_line",
-        "order_items",
-        "discount_amount >= 0 AND discount_amount <= line_total",
-    )
+    op.execute('ALTER TABLE orders ADD COLUMN IF NOT EXISTS promotion_discount NUMERIC(10, 3) DEFAULT \'0\' NOT NULL')
+    op.execute('ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_discount NUMERIC(10, 3) DEFAULT \'0\' NOT NULL')
+    op.execute('ALTER TABLE orders ADD COLUMN IF NOT EXISTS loyalty_discount NUMERIC(10, 3) DEFAULT \'0\' NOT NULL')
+    op.execute('ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_total NUMERIC(10, 3) DEFAULT \'0\' NOT NULL')
+    op.execute('ALTER TABLE orders ADD COLUMN IF NOT EXISTS loyalty_points_redeemed INTEGER DEFAULT \'0\' NOT NULL')
+    op.execute('ALTER TABLE orders ADD COLUMN IF NOT EXISTS coupon_code VARCHAR(40)')
+    op.execute('ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_distance_m INTEGER')
+    op.execute('ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_pricing_policy_id UUID')
+    op.execute("""
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'fk_orders_delivery_pricing_policy'
+                  AND conrelid = 'orders'::regclass
+            ) THEN
+                ALTER TABLE orders
+                ADD CONSTRAINT fk_orders_delivery_pricing_policy
+                FOREIGN KEY (delivery_pricing_policy_id)
+                REFERENCES delivery_pricing_policies (id) ON DELETE RESTRICT;
+            END IF;
+        END $$;
+    """)
+    op.execute('ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_fee_breakdown JSONB')
+    op.execute('ALTER TABLE orders ADD COLUMN IF NOT EXISTS promotion_snapshot JSONB')
+    _checks_pyld = [
+        ("ck_orders_discount_total_consistent", "orders", "discount_total = promotion_discount + loyalty_discount"),
+        ("ck_orders_discounts_nonnegative", "orders", "promotion_discount >= 0 AND loyalty_discount >= 0 AND delivery_discount >= 0 AND discount_total >= 0"),
+        ("ck_orders_discount_within_subtotal", "orders", "discount_total <= subtotal"),
+        ("ck_orders_total_consistent", "orders", "total = subtotal - discount_total + delivery_fee"),
+        ("ck_orders_loyalty_points_nonnegative", "orders", "loyalty_points_redeemed >= 0"),
+        ("ck_orders_delivery_distance_nonnegative", "orders", "delivery_distance_m IS NULL OR delivery_distance_m >= 0"),
+    ]
+    _checks_pyld_sql: list[str] = [
+        f"""
+            DO $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conname = '{_name}' AND conrelid = '{_table}'::regclass
+                ) THEN
+                    ALTER TABLE {_table} ADD CONSTRAINT {_name} CHECK ({_cond});
+                END IF;
+            END $$;
+        """
+        for _name, _table, _cond in _checks_pyld
+    ]
+    for _statement in _checks_pyld_sql:
+        op.execute(_statement)
+    op.execute('ALTER TABLE order_items ADD COLUMN IF NOT EXISTS discount_amount NUMERIC(10, 3) DEFAULT \'0\' NOT NULL')
+    op.execute("""
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'ck_order_items_discount_within_line'
+                  AND conrelid = 'order_items'::regclass
+            ) THEN
+                ALTER TABLE order_items
+                ADD CONSTRAINT ck_order_items_discount_within_line
+                CHECK (discount_amount >= 0 AND discount_amount <= line_total);
+            END IF;
+        END $$;
+    """)
 
     # ------------------------------------------------------- append-only guards
     # ``sofra_core`` keeps this project's tables out of the older application's
     # ``public`` schema on the shared test database; unset keeps ``public``.
-    _SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "public"
+    _SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "sofra_core"
     op.execute(
         f"""
-        CREATE FUNCTION {_SCHEMA}.loyalty_ledger_reject_mutation() RETURNS trigger
+        CREATE OR REPLACE FUNCTION {_SCHEMA}.loyalty_ledger_reject_mutation() RETURNS trigger
         LANGUAGE plpgsql AS $$
         BEGIN
             RAISE EXCEPTION 'loyalty_ledger_entries is append-only'
@@ -1006,9 +956,15 @@ def upgrade() -> None:
         """
     )
     op.execute(
+        f"DROP TRIGGER IF EXISTS trg_loyalty_ledger_append_only ON {_SCHEMA}.loyalty_ledger_entries"
+    )
+    op.execute(
         f"CREATE TRIGGER trg_loyalty_ledger_append_only "
         f"BEFORE UPDATE OR DELETE ON {_SCHEMA}.loyalty_ledger_entries "
         f"FOR EACH ROW EXECUTE FUNCTION {_SCHEMA}.loyalty_ledger_reject_mutation()"
+    )
+    op.execute(
+        f"DROP TRIGGER IF EXISTS trg_loyalty_ledger_no_truncate ON {_SCHEMA}.loyalty_ledger_entries"
     )
     op.execute(
         f"CREATE TRIGGER trg_loyalty_ledger_no_truncate "
@@ -1017,7 +973,7 @@ def upgrade() -> None:
     )
     op.execute(
         f"""
-        CREATE FUNCTION {_SCHEMA}.delivery_fuel_price_reject_mutation() RETURNS trigger
+        CREATE OR REPLACE FUNCTION {_SCHEMA}.delivery_fuel_price_reject_mutation() RETURNS trigger
         LANGUAGE plpgsql AS $$
         BEGIN
             RAISE EXCEPTION 'delivery_fuel_prices is append-only'
@@ -1027,9 +983,15 @@ def upgrade() -> None:
         """
     )
     op.execute(
+        f"DROP TRIGGER IF EXISTS trg_delivery_fuel_prices_append_only ON {_SCHEMA}.delivery_fuel_prices"
+    )
+    op.execute(
         f"CREATE TRIGGER trg_delivery_fuel_prices_append_only "
         f"BEFORE UPDATE OR DELETE ON {_SCHEMA}.delivery_fuel_prices "
         f"FOR EACH ROW EXECUTE FUNCTION {_SCHEMA}.delivery_fuel_price_reject_mutation()"
+    )
+    op.execute(
+        f"DROP TRIGGER IF EXISTS trg_delivery_fuel_prices_no_truncate ON {_SCHEMA}.delivery_fuel_prices"
     )
     op.execute(
         f"CREATE TRIGGER trg_delivery_fuel_prices_no_truncate "
@@ -1167,7 +1129,7 @@ def downgrade() -> None:
     op.drop_column("orders", "delivery_discount")
     op.drop_column("orders", "promotion_discount")
 
-    _SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "public"
+    _SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "sofra_core"
     op.execute(
         f"DROP TRIGGER IF EXISTS trg_delivery_fuel_prices_no_truncate "
         f"ON {_SCHEMA}.delivery_fuel_prices"

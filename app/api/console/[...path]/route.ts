@@ -27,6 +27,7 @@ const ALLOWED_ROOT_SEGMENTS = new Set([
   "brands",
   "catalog",
   "delivery",
+  "delivery-zones",
   "finance",
   "loyalty",
   "orders",
@@ -39,6 +40,7 @@ const ALLOWED_ROOT_SEGMENTS = new Set([
  * backend-only switch (`dry_run`, `bypass_*`, …) through the BFF.
  */
 const ALLOWED_QUERY_KEYS = new Set([
+  "active",
   "brand_id",
   "customer_id",
   "from",

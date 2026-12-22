@@ -131,6 +131,7 @@ def test_downgrade_reverses_the_revision_then_upgrades_again() -> None:
                 "o20261210otpreceipt",
                 "u20261211_user_username",
                 "v20261211_staff_role",
+                "f03866d88101",
             }
 
             _run(engine, command.downgrade, PARENT_REVISION)

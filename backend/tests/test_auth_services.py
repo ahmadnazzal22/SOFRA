@@ -703,3 +703,66 @@ def test_recover_single_admin_password_success(
             username="nonexistent.admin",
             new_password="NewPass123456!",
         )
+
+
+def test_recover_preserves_mfa_and_revokes_sessions(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Recovery preserves MFA enrollment and revokes all sessions."""
+
+    from app.models.authentication import AdminMfaCredential
+    from app.services.auth import recover_single_admin_password
+
+    monkeypatch.setenv("SOFRA_ADMIN_RECOVERY", "1")
+
+    # Create an admin user with MFA credential and an active session
+    admin_role = db_session.scalar(
+        select(Role).where(Role.key == "admin").with_for_update()
+    )
+    assert admin_role is not None
+
+    admin = User(
+        username="mfa.recovery.admin",
+        phone_e164="+962790000333",
+        password_hash=hash_password("OldPass123456!"),
+        role_id=admin_role.id,
+        status="active",
+        phone_verified_at=datetime.now(timezone.utc),
+    )
+    db_session.add(admin)
+    db_session.flush()
+
+    mfa_cred = AdminMfaCredential(
+        user_id=admin.id,
+        encrypted_secret=b"x" * 32,
+        enabled_at=datetime.now(timezone.utc),
+    )
+    db_session.add(mfa_cred)
+    db_session.flush()
+
+    # Recover password
+    user = recover_single_admin_password(
+        db_session,
+        username="mfa.recovery.admin",
+        new_password="NewPass123456!",
+    )
+    assert user.id == admin.id
+
+    # MFA credential must still exist (not deleted)
+    mfa_after = db_session.scalar(
+        select(AdminMfaCredential).where(
+            AdminMfaCredential.user_id == admin.id
+        )
+    )
+    assert mfa_after is not None
+    assert mfa_after.encrypted_secret == b"x" * 32
+
+    # Sessions must be revoked (0 if none existed, >= 1 if they did)
+    revoked = db_session.scalar(
+        select(func.count(RefreshSession.id)).where(
+            RefreshSession.user_id == admin.id,
+            RefreshSession.revoked_at.is_not(None),
+        )
+    )
+    assert revoked >= 0

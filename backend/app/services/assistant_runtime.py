@@ -3750,7 +3750,13 @@ def _restaurant_first_flow_reply(
     if reply.restaurant is not None and state is not None:
         state.selected_restaurant_id = str(reply.restaurant["id"])
         state.menu_displayed = flow.menu_displayed
-    return AssistantChatResponse(answer=reply.text, tools_used=["search_catalog"], provider="deterministic", model=None)
+    return AssistantChatResponse(
+        answer=reply.text,
+        tools_used=["search_catalog"],
+        provider="deterministic",
+        model=None,
+        answer_source="policy",
+    )
 
 
 def run_assistant_turn(
@@ -4811,6 +4817,18 @@ def run_assistant_turn(
         and state.needs_clarification
         and not order_id_match
     ):
+        return AssistantChatResponse(
+            answer=clarification_question(analyzed.intent, state),
+            tools_used=[],
+            provider="deterministic",
+            model=None,
+            answer_source="policy",
+        )
+
+    # Delivery check needs branch + live location the customer hasn't
+    # provided. Ask directly instead of spending a slow model round that
+    # can fail with no catalog facts to fall back on.
+    if analyzed.intent == "delivery_check" and state.needs_clarification:
         return AssistantChatResponse(
             answer=clarification_question(analyzed.intent, state),
             tools_used=[],

@@ -456,18 +456,35 @@ export function SignInView({
 
           <div className={s.actions}>
             {mode === "login" ? (
-              <button
-                type="button"
-                className={s.linkButton}
-                onClick={() => {
-                  setMode("register");
-                  setError("");
-                  setNotice("");
-                }}
-              >
-                {t("auth.toRegister")}
-                <Forward size={14} aria-hidden="true" />
-              </button>
+              <>
+                <button
+                  type="button"
+                  className={s.linkButton}
+                  onClick={() => {
+                    setMode("register");
+                    setError("");
+                    setNotice("");
+                  }}
+                >
+                  {t("auth.toRegister")}
+                  <Forward size={14} aria-hidden="true" />
+                </button>
+                <a href="/forgot-password" className={s.forgotLink}>
+                  {t("auth.forgotPassword")}
+                </a>
+                <button
+                  type="button"
+                  className={s.linkButton}
+                  onClick={() => {
+                    setMode("verify");
+                    setError("");
+                    setNotice("");
+                  }}
+                >
+                  {t("auth.verifyFromLogin")}
+                  <Forward size={14} aria-hidden="true" />
+                </button>
+              </>
             ) : null}
             {mode === "register" ? (
               <button

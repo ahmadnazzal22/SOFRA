@@ -659,6 +659,14 @@ export const MESSAGES = {
   "memberStatus.suspended": { ar: "موقوف مؤقتاً", en: "Suspended" },
   "memberStatus.revoked": { ar: "ملغى", en: "Revoked" },
 
+  "courier.trackOrder": { ar: "تتبع طلب", en: "Track order" },
+  "courier.orderNotFound": { ar: "الطلب غير موجود", en: "Order not found" },
+  "courier.distanceRemaining": { ar: "المسافة المتبقية", en: "Distance remaining" },
+  "courier.eta": { ar: "وقت الوصول المقدر", en: "ETA" },
+
+  "customer.password": { ar: "كلمة المرور", en: "Password" },
+  "customer.signIn": { ar: "تسجيل الدخول", en: "Sign in" },
+
   "settings.title": { ar: "الإعدادات", en: "Settings" },
   "settings.subtitle": {
     ar: "صلاحياتك، حسابك، وتفضيلات العرض.",

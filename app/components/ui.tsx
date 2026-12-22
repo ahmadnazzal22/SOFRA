@@ -189,24 +189,28 @@ export function PageHead({
 export function Card({
   children,
   className = "",
+  style,
 }: {
   children: ReactNode;
   className?: string;
+  style?: React.CSSProperties;
 }) {
-  return <section className={`card ${className}`}>{children}</section>;
+  return <section className={`card ${className}`} style={style}>{children}</section>;
 }
 
 export function CardHead({
   title,
   subtitle,
   actions,
+  style,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
+  style?: React.CSSProperties;
 }) {
   return (
-    <header className="card-head">
+    <header className="card-head" style={style}>
       <div className="stack stack-sm">
         <h3>{title}</h3>
         {subtitle ? <p className="muted">{subtitle}</p> : null}
@@ -219,15 +223,17 @@ export function CardHead({
 export function CardBody({
   children,
   className = "",
+  style,
 }: {
   children: ReactNode;
   className?: string;
+  style?: React.CSSProperties;
 }) {
-  return <div className={`card-body ${className}`}>{children}</div>;
+  return <div className={`card-body ${className}`} style={style}>{children}</div>;
 }
 
-export function CardFoot({ children }: { children: ReactNode }) {
-  return <div className="card-foot">{children}</div>;
+export function CardFoot({ children, style }: { children: ReactNode; style?: React.CSSProperties }) {
+  return <div className="card-foot" style={style}>{children}</div>;
 }
 
 /* ------------------------------------------------------------------- badge */

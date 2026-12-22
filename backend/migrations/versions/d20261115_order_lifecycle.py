@@ -110,17 +110,19 @@ def upgrade() -> None:
             "idempotency_key",
             name="uq_orders_customer_idempotency_key",
         ),
+        if_not_exists=True,
     )
-    op.create_index(
-        "ix_orders_customer_created", "orders", ["customer_id", "created_at"]
+    op.execute(
+        'CREATE INDEX IF NOT EXISTS ix_orders_customer_created ON orders (customer_id, created_at)'
     )
-    op.create_index("ix_orders_store_created", "orders", ["store_id", "created_at"])
-    op.create_index("ix_orders_status_created", "orders", ["status", "created_at"])
-    op.create_index(
-        "ix_orders_delivery_location_gist",
-        "orders",
-        ["delivery_location"],
-        postgresql_using="gist",
+    op.execute(
+        'CREATE INDEX IF NOT EXISTS ix_orders_store_created ON orders (store_id, created_at)'
+    )
+    op.execute(
+        'CREATE INDEX IF NOT EXISTS ix_orders_status_created ON orders (status, created_at)'
+    )
+    op.execute(
+        'CREATE INDEX IF NOT EXISTS ix_orders_delivery_location_gist ON orders USING gist (delivery_location)'
     )
 
     op.create_table(
@@ -144,8 +146,11 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["order_id"], ["orders.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["item_id"], ["items.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
+        if_not_exists=True,
     )
-    op.create_index("ix_order_items_order_id", "order_items", ["order_id"])
+    op.execute(
+        'CREATE INDEX IF NOT EXISTS ix_order_items_order_id ON order_items (order_id)'
+    )
 
     op.create_table(
         "order_events",
@@ -177,9 +182,10 @@ def upgrade() -> None:
             ["actor_user_id"], ["users.id"], ondelete="RESTRICT"
         ),
         sa.PrimaryKeyConstraint("id"),
+        if_not_exists=True,
     )
-    op.create_index(
-        "ix_order_events_order_created", "order_events", ["order_id", "created_at"]
+    op.execute(
+        'CREATE INDEX IF NOT EXISTS ix_order_events_order_created ON order_events (order_id, created_at)'
     )
 
 

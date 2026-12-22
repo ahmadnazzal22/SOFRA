@@ -82,7 +82,7 @@ _FUNDING_CONSTRAINTS = (
 _SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or None
 # Functions/triggers need a concrete schema: SQL DDL cannot be unqualified here
 # because the shared test database owns a legacy ``public`` schema.
-_OBJECT_SCHEMA = _SCHEMA or "public"
+_OBJECT_SCHEMA = _SCHEMA or "sofra_core"
 
 def _assert_downgrade_safe() -> None:
     """Never destroy review history or funding used by a redeemed campaign."""
@@ -180,7 +180,20 @@ def upgrade() -> None:
         CREATE OR REPLACE FUNCTION {_OBJECT_SCHEMA}.loyalty_review_case_reject_mutation()
         RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
-            RAISE EXCEPTION 'loyalty_review_cases is append-only' USING ERRCODE = 'insufficient_privilege';
+            -- Deletes and truncates are never permitted: review history is append-only.
+            IF TG_OP IN ('DELETE', 'TRUNCATE') THEN
+                RAISE EXCEPTION 'loyalty_review_cases is append-only' USING ERRCODE = 'insufficient_privilege';
+            END IF;
+            -- The only authorized mutation is the single terminal decision transition
+            -- from ``pending`` to ``keep_points`` or ``reversed_points``; a decided
+            -- case can never be reopened or rewritten.
+            IF TG_OP = 'UPDATE' THEN
+                IF OLD.status IN ('keep_points', 'reversed_points')
+                   OR NEW.status NOT IN ('keep_points', 'reversed_points') THEN
+                    RAISE EXCEPTION 'loyalty_review_cases is append-only' USING ERRCODE = 'insufficient_privilege';
+                END IF;
+            END IF;
+            RETURN NEW;
         END;
         $$"""
         )

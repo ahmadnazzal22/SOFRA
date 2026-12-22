@@ -53,12 +53,10 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("user_id", name="uq_assistant_memory_consents_user_id"),
+        if_not_exists=True,
     )
-    op.create_index(
-        "ix_assistant_memory_consents_user_enabled",
-        "assistant_memory_consents",
-        ["user_id", "enabled"],
-        unique=False,
+    op.execute(
+        'CREATE INDEX IF NOT EXISTS ix_assistant_memory_consents_user_enabled ON assistant_memory_consents (user_id, enabled)'
     )
 
     op.create_table(
@@ -114,18 +112,13 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
+        if_not_exists=True,
     )
-    op.create_index(
-        "ix_assistant_memory_records_user_id",
-        "assistant_memory_records",
-        ["user_id"],
-        unique=False,
+    op.execute(
+        'CREATE INDEX IF NOT EXISTS ix_assistant_memory_records_user_id ON assistant_memory_records (user_id)'
     )
-    op.create_index(
-        "ix_assistant_memory_records_user_scope",
-        "assistant_memory_records",
-        ["user_id", "scope"],
-        unique=False,
+    op.execute(
+        'CREATE INDEX IF NOT EXISTS ix_assistant_memory_records_user_scope ON assistant_memory_records (user_id, scope)'
     )
 
 

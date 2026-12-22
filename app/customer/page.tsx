@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { LocaleProvider } from "@/app/components/locale-provider";
-import { AuthProvider } from "@/app/components/auth-provider";
+import { CookieAuthProvider, useCookieAuth } from "@/app/components/cookie-auth-provider";
 import {
   Alert,
   AsyncBoundary,
@@ -22,7 +22,6 @@ import {
   TabPanel,
   ActiveBadge,
 } from "@/app/components/ui";
-import { useAuth } from "@/app/components/auth-provider";
 import { useI18n } from "@/app/components/locale-provider";
 import {
   fetchBranches,
@@ -40,16 +39,16 @@ type View = "branches" | "menu" | "cart" | "orders" | "account";
 export default function CustomerPage() {
   return (
     <LocaleProvider>
-      <AuthProvider>
+      <CookieAuthProvider>
         <CustomerPageBody />
-      </AuthProvider>
+      </CookieAuthProvider>
     </LocaleProvider>
   );
 }
 
 function CustomerPageBody() {
   const { t } = useI18n();
-  const { status, user, signIn, signOut } = useAuth();
+  const { status, user, signIn, signOut } = useCookieAuth();
   const {
     lines,
     count,

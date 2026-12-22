@@ -79,6 +79,7 @@ export async function POST(request: Request) {
   if (payload.requires_mfa === true && typeof payload.challenge_token === "string") {
     return Response.json({
       requires_mfa: true,
+      requires_password_change: Boolean(payload.requires_password_change),
       challenge_token: payload.challenge_token,
       expires_in: payload.expires_in,
     });
@@ -102,8 +103,8 @@ export async function POST(request: Request) {
     "Set-Cookie",
     `${REFRESH_COOKIE}=${payload.refresh_token}; Path=/; Max-Age=${REFRESH_MAX_AGE}; SameSite=Lax; HttpOnly`,
   );
-  return new Response(JSON.stringify({ authenticated: true }), {
-    status: 200,
-    headers,
-  });
+  return new Response(
+    JSON.stringify({ authenticated: true, requires_password_change: Boolean(payload.requires_password_change) }),
+    { status: 200, headers },
+  );
 }

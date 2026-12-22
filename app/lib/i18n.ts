@@ -168,6 +168,27 @@ export const MESSAGES = {
     en: "Your session has expired. Sign in again.",
   },
 
+  "auth.forgotPassword": { ar: "نسيت كلمة المرور؟", en: "Forgot password?" },
+  "auth.forgotPasswordTitle": { ar: "نسيت كلمة المرور؟", en: "Forgot password?" },
+  "auth.forgotPasswordSub": {
+    ar: "أدخل رقم هاتفك المسجل في سُفرة لاستعادة كلمة المرور.",
+    en: "Enter your phone number registered with SOFRA to reset your password.",
+  },
+  "auth.resetPasswordTitle": { ar: "إعادة تعيين كلمة المرور", en: "Reset password" },
+  "auth.resetPasswordSub": {
+    ar: "أدخل الرمز الذي تم إرساله إلى هاتفك عبر واتساب وكلمة المرور الجديدة.",
+    en: "Enter the code sent to your phone via WhatsApp and your new password.",
+  },
+  "auth.newPassword": { ar: "كلمة المرور الجديدة", en: "New password" },
+  "auth.confirmPassword": { ar: "تأكيد كلمة المرور", en: "Confirm password" },
+  "auth.sendCode": { ar: "إرسال رمز التحقق", en: "Send verification code" },
+  "auth.resetPasswordBtn": { ar: "إعادة تعيين كلمة المرور", en: "Reset password" },
+  "auth.resetSuccess": {
+    ar: "تم إعادة تعيين كلمة المرور بنجاح. تم إبطال جميع الجلسات السابقة.",
+    en: "Password reset successfully. All previous sessions have been revoked.",
+  },
+  "auth.backToSignin": { ar: "العودة إلى تسجيل الدخول", en: "Back to sign in" },
+
   "common.loading": { ar: "جارٍ التحميل…", en: "Loading…" },
   "common.retry": { ar: "إعادة المحاولة", en: "Try again" },
   "common.save": { ar: "حفظ", en: "Save" },
@@ -569,6 +590,41 @@ export const MESSAGES = {
   "memberStatus.suspended": { ar: "موقوف مؤقتاً", en: "Suspended" },
   "memberStatus.revoked": { ar: "ملغى", en: "Revoked" },
 
+  "courier.loginTitle": { ar: "تسجيل دخول المندوب", en: "Courier sign in" },
+  "courier.loginSub": { ar: "رقم الجوال وكلمة المرور", en: "Phone and password" },
+  "courier.roleHint": { ar: "حساب مندوب توصيل فقط", en: "Courier account only" },
+  "courier.dashboardTitle": { ar: "لوحة المندوب", en: "Courier dashboard" },
+  "courier.dashboardSub": { ar: "إدارة الطلبات والعروض والمحافظ.", en: "Deliveries, offers and wallet." },
+  "courier.tabDeliveries": { ar: "التسليمات", en: "Deliveries" },
+  "courier.tabOffers": { ar: "العروض", en: "Offers" },
+  "courier.tabTracking": { ar: "التتبع", en: "Tracking" },
+  "courier.tabWallet": { ar: "المحفظة", en: "Wallet" },
+  "courier.noDeliveries": { ar: "لا توجد تسليمات", en: "No deliveries" },
+  "courier.noOffers": { ar: "لا توجد عروض", en: "No offers" },
+  "courier.errorNetwork": { ar: "خطأ في الشبكة", en: "Network error" },
+  "courier.offerTotal": { ar: "المجموع", en: "Total" },
+  "courier.offerAddress": { ar: "العنوان", en: "Address" },
+  "courier.offerItems": { ar: "الأصناف", en: "Items" },
+  "courier.offerExpires": { ar: "ينتهي في", en: "Expires" },
+  "courier.btnAccept": { ar: "قبول", en: "Accept" },
+  "courier.btnReject": { ar: "رفض", en: "Reject" },
+  "courier.walletBalance": { ar: "رصيد المحفظة", en: "Wallet balance" },
+  "courier.walletBlocked": { ar: "المحفظة محظورة", en: "Wallet blocked" },
+  "courier.walletCollected": { ar: "مُجمّع", en: "Collected" },
+  "courier.walletSettled": { ar: "مُصرف", en: "Settled" },
+  "courier.trackOrder": { ar: "تتبع طلب", en: "Track order" },
+  "courier.orderNotFound": { ar: "الطلب غير موجود", en: "Order not found" },
+  "courier.distanceRemaining": { ar: "المسافة المتبقية", en: "Distance remaining" },
+  "courier.eta": { ar: "وقت الوصول المقدر", en: "ETA" },
+
+  "customer.password": { ar: "كلمة المرور", en: "Password" },
+  "customer.signIn": { ar: "تسجيل الدخول", en: "Sign in" },
+  "customer.navLabel": { ar: "التنقل", en: "Navigation" },
+  "customer.colOrder": { ar: "الطلب", en: "Order" },
+  "customer.colStatus": { ar: "الحالة", en: "Status" },
+  "customer.colDate": { ar: "التاريخ", en: "Date" },
+  "customer.branch": { ar: "الفرع", en: "Branch" },
+
   "settings.title": { ar: "الإعدادات", en: "Settings" },
   "settings.subtitle": {
     ar: "صلاحياتك، حسابك، وتفضيلات العرض.",
@@ -627,7 +683,7 @@ export function translate(
   let value: string = MESSAGES[key][locale];
   if (params) {
     for (const [name, replacement] of Object.entries(params)) {
-      value = value.replaceAll(`{${name}}`, String(replacement));
+      value = value.split(`{${name}}`).join(String(replacement));
     }
   }
   return value;

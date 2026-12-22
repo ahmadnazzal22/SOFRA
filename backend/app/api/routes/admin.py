@@ -322,6 +322,7 @@ def create_staff_user(
         full_name=body.full_name.strip(),
         username=username,
         profile_completed=False,
+        password_change_required=True,
     )
     session.add(user)
     try:

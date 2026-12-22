@@ -335,6 +335,15 @@
 .auth-linkButton:hover { color: #7ef0c8; text-decoration: underline; text-underline-offset: 4px; }
 .auth-linkButton:disabled { opacity: 0.5; cursor: not-allowed; }
 
+.auth-forgotLink {
+  margin-block-start: 10px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.auth-forgotLink:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+
 .auth-fine { color: var(--ink-muted); font-size: 0.75rem; text-align: center; line-height: 1.8; }
 
 .auth-spin { animation: sofra-spin 800ms linear infinite; }

@@ -243,7 +243,7 @@ export function AdminUsersSection({
   onPage: (offset: number) => void;
   onSelect: (user: AdminUserItem) => void;
   onStatusChange: (user: AdminUserItem, status: string) => void;
-  onCreate: (payload: {full_name:string; username:string; password:string; phone:string; email?:string; global_role_key:"courier"|"admin"; status:"active"|"suspended"|"disabled"}) => void;
+  onCreate: (payload: {full_name:string; username:string; password:string; phone:string; email?:string; global_role_key:"courier"|"staff"|"admin"; status:"active"|"suspended"|"disabled"}) => void;
   onEdit: (userId: string, payload: {full_name?:string; username?:string; phone?:string; email?:string; global_role_key?:string; status?:string}) => void;
   onResetPassword: (userId: string, password: string) => void;
   busy: boolean;

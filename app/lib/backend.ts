@@ -7,15 +7,16 @@ const DEFAULT_BACKEND_URL = "http://127.0.0.1:8002";
 
 function resolveBackendBase(): string {
   const configured = process.env.SOFRA_BACKEND_URL;
-  if (!configured) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error(
-        "SOFRA_BACKEND_URL must be set in production. The default (http://127.0.0.1:8002) is only valid for local development.",
-      );
-    }
-    return DEFAULT_BACKEND_URL;
+  if (configured) {
+    return configured.replace(/\/+$/, "");
   }
-  return configured.replace(/\/+$/, "");
+  // localhost معطل في Production: يجب تكوين SOFRA_BACKEND_URL صراحة.
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "SOFRA_BACKEND_URL must be set in production. Localhost fallback (http://127.0.0.1:8002) is only valid for local development.",
+    );
+  }
+  return DEFAULT_BACKEND_URL;
 }
 
 export function backendUrl(path: string, search = ""): URL {

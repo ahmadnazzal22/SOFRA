@@ -29,6 +29,10 @@ from sqlalchemy.orm import Session
 
 from app.models.authentication import AuthAuditLog
 
+_AUDIT_SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "public"
+_AUDIT_TABLE = f"{_AUDIT_SCHEMA}.auth_audit_logs"
+_AUDIT_PURGE = f"{_AUDIT_SCHEMA}.auth_audit_log_purge_ids"
+
 
 def test_purge_function_is_privilege_restricted_and_schema_qualified() -> None:
     migration_path = (
@@ -195,17 +199,17 @@ def test_append_only_rules_survive_an_explicitly_privileged_role(
     transaction = connection.begin()
     try:
         connection.execute(text(f"CREATE ROLE {role} NOLOGIN NOSUPERUSER"))
-        connection.execute(text("GRANT USAGE ON SCHEMA public TO " + role))
+        connection.execute(text("GRANT USAGE ON SCHEMA " + _AUDIT_SCHEMA + " TO " + role))
         connection.execute(
             text(
                 "GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE "
-                f"ON public.auth_audit_logs TO {role}"
+                f"ON {_AUDIT_TABLE} TO {role}"
             )
         )
         audit_id = uuid.uuid4()
         connection.execute(
             text(
-                "INSERT INTO public.auth_audit_logs (id, event_type, details) "
+                "INSERT INTO " + _AUDIT_TABLE + " (id, event_type, details) "
                 "VALUES (:id, 'auth.append_only.role', '{}'::jsonb)"
             ),
             {"id": audit_id},
@@ -216,11 +220,11 @@ def test_append_only_rules_survive_an_explicitly_privileged_role(
 
         attempts = [
             (
-                "UPDATE public.auth_audit_logs SET event_type = 'x' WHERE id = :id",
+                "UPDATE " + _AUDIT_TABLE + " SET event_type = 'x' WHERE id = :id",
                 {"id": audit_id},
             ),
-            ("DELETE FROM public.auth_audit_logs WHERE id = :id", {"id": audit_id}),
-            ("TRUNCATE public.auth_audit_logs", {}),
+            ("DELETE FROM " + _AUDIT_TABLE + " WHERE id = :id", {"id": audit_id}),
+            ("TRUNCATE " + _AUDIT_TABLE, {}),
         ]
         for statement, params in attempts:
             with pytest.raises(DBAPIError) as error:
@@ -231,7 +235,7 @@ def test_append_only_rules_survive_an_explicitly_privileged_role(
         with pytest.raises(DBAPIError) as purge_error:
             with connection.begin_nested():
                 connection.execute(
-                    text("SELECT public.auth_audit_log_purge_ids(ARRAY[:id]::uuid[])"),
+                    text(f"SELECT {_AUDIT_PURGE}(ARRAY[:id]::uuid[])"),
                     {"id": audit_id},
                 )
         assert "permission denied" in str(purge_error.value).lower()

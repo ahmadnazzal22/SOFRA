@@ -91,64 +91,126 @@ _UNIQUE_CONSTRAINTS = {
 
 
 def upgrade() -> None:
-    for table, columns in _COLUMNS.items():
-        for column in columns:
-            op.add_column(table, column)
+    _col_sql = {
+        "stores": [
+            "ADD COLUMN IF NOT EXISTS test_data_key VARCHAR(128)",
+        ],
+        "brands": [
+            "ADD COLUMN IF NOT EXISTS is_test_data BOOLEAN DEFAULT false NOT NULL",
+            "ADD COLUMN IF NOT EXISTS test_data_key VARCHAR(128)",
+            "ADD COLUMN IF NOT EXISTS source_restaurant_id UUID",
+        ],
+        "branches": [
+            "ADD COLUMN IF NOT EXISTS city VARCHAR(120)",
+            "ADD COLUMN IF NOT EXISTS district VARCHAR(120)",
+            "ADD COLUMN IF NOT EXISTS contact_label VARCHAR(80)",
+            "ADD COLUMN IF NOT EXISTS is_test_data BOOLEAN DEFAULT false NOT NULL",
+            "ADD COLUMN IF NOT EXISTS test_data_retired BOOLEAN DEFAULT false NOT NULL",
+            "ADD COLUMN IF NOT EXISTS test_data_key VARCHAR(128)",
+            "ADD COLUMN IF NOT EXISTS data_verification_status VARCHAR(24) DEFAULT 'unverified' NOT NULL",
+            "ADD COLUMN IF NOT EXISTS location_source VARCHAR(64)",
+            "ADD COLUMN IF NOT EXISTS test_service_status VARCHAR(16) DEFAULT 'unknown' NOT NULL",
+            "ADD COLUMN IF NOT EXISTS delivery_radius_m INTEGER",
+            "ADD COLUMN IF NOT EXISTS delivery_fee NUMERIC(10, 3)",
+            "ADD COLUMN IF NOT EXISTS delivery_policy_source VARCHAR(64)",
+        ],
+        "menus": [
+            "ADD COLUMN IF NOT EXISTS test_data_key VARCHAR(128)",
+            "ADD COLUMN IF NOT EXISTS source_menu_id UUID",
+        ],
+        "categories": [
+            "ADD COLUMN IF NOT EXISTS test_data_key VARCHAR(128)",
+            "ADD COLUMN IF NOT EXISTS classification_source VARCHAR(64)",
+        ],
+        "items": [
+            "ADD COLUMN IF NOT EXISTS test_data_key VARCHAR(128)",
+            "ADD COLUMN IF NOT EXISTS source_item_id UUID",
+        ],
+        "branch_items": [
+            "ADD COLUMN IF NOT EXISTS test_data_key VARCHAR(128)",
+            "ADD COLUMN IF NOT EXISTS source_item_id UUID",
+        ],
+    }
+    _column_sql: list[str] = [
+        f"ALTER TABLE {table} {sql}"
+        for table, sql_list in _col_sql.items()
+        for sql in sql_list
+    ]
+    for statement in _column_sql:
+        op.execute(statement)
 
-    op.create_check_constraint(
-        "ck_branches_data_verification_status",
-        "branches",
-        "data_verification_status IN ('unverified', 'test_fixture', 'verified')",
-    )
-    op.create_check_constraint(
-        "ck_branches_test_service_status",
-        "branches",
-        "test_service_status IN ('unknown', 'open', 'closed', 'unavailable')",
-    )
-    op.create_check_constraint(
-        "ck_branches_test_retirement_scope",
-        "branches",
-        "NOT test_data_retired OR is_test_data",
-    )
-    op.create_check_constraint(
-        "ck_branches_delivery_radius_positive",
-        "branches",
-        "delivery_radius_m IS NULL OR delivery_radius_m > 0",
-    )
-    op.create_check_constraint(
-        "ck_branches_delivery_fee_nonnegative",
-        "branches",
-        "delivery_fee IS NULL OR delivery_fee >= 0",
-    )
-    for table, constraints in _UNIQUE_CONSTRAINTS.items():
-        for constraint in constraints:
-            op.create_unique_constraint(constraint, table, ["test_data_key"])
+    _checks = [
+        ("ck_branches_data_verification_status", "branches", "data_verification_status IN ('unverified', 'test_fixture', 'verified')"),
+        ("ck_branches_test_service_status", "branches", "test_service_status IN ('unknown', 'open', 'closed', 'unavailable')"),
+        ("ck_branches_test_retirement_scope", "branches", "NOT test_data_retired OR is_test_data"),
+        ("ck_branches_delivery_radius_positive", "branches", "delivery_radius_m IS NULL OR delivery_radius_m > 0"),
+        ("ck_branches_delivery_fee_nonnegative", "branches", "delivery_fee IS NULL OR delivery_fee >= 0"),
+    ]
+    _check_sql: list[str] = [
+        f"""
+            DO $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conname = '{name}' AND conrelid = '{table}'::regclass
+                ) THEN
+                    ALTER TABLE {table} ADD CONSTRAINT {name} CHECK ({cond});
+                END IF;
+            END $$;
+        """
+        for name, table, cond in _checks
+    ]
+    for statement in _check_sql:
+        op.execute(statement)
 
-    op.create_foreign_key(
-        "fk_brands_source_restaurant",
-        "brands",
-        "source_restaurants",
-        ["source_restaurant_id"],
-        ["id"],
-        ondelete="RESTRICT",
-    )
-    op.create_foreign_key(
-        "fk_menus_source_menu",
-        "menus",
-        "source_menus",
-        ["source_menu_id"],
-        ["id"],
-        ondelete="RESTRICT",
-    )
-    for table in ("items", "branch_items"):
-        op.create_foreign_key(
-            f"fk_{table}_source_item",
-            table,
-            "source_catalog_items",
-            ["source_item_id"],
-            ["id"],
-            ondelete="RESTRICT",
-        )
+    _uniques = [
+        ("stores", "uq_stores_test_data_key"),
+        ("brands", "uq_brands_test_data_key"),
+        ("branches", "uq_branches_test_data_key"),
+        ("menus", "uq_menus_test_data_key"),
+        ("categories", "uq_categories_test_data_key"),
+        ("items", "uq_items_test_data_key"),
+        ("branch_items", "uq_branch_items_test_data_key"),
+    ]
+    _unique_sql: list[str] = [
+        f"""
+            DO $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_indexes
+                    WHERE indexname = '{name}'
+                ) THEN
+                    ALTER TABLE {table} ADD CONSTRAINT {name} UNIQUE (test_data_key);
+                END IF;
+            END $$;
+        """
+        for table, name in _uniques
+    ]
+    for statement in _unique_sql:
+        op.execute(statement)
+
+    _fks = [
+        ("fk_brands_source_restaurant", "brands", "source_restaurants", ["source_restaurant_id"], ["id"]),
+        ("fk_menus_source_menu", "menus", "source_menus", ["source_menu_id"], ["id"]),
+        ("fk_items_source_item", "items", "source_catalog_items", ["source_item_id"], ["id"]),
+        ("fk_branch_items_source_item", "branch_items", "source_catalog_items", ["source_item_id"], ["id"]),
+    ]
+    _fk_sql: list[str] = [
+        f"""
+            DO $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conname = '{name}' AND conrelid = '{table}'::regclass
+                ) THEN
+                    ALTER TABLE {table} ADD CONSTRAINT {name} FOREIGN KEY ({', '.join(cols)}) REFERENCES {ref_table} ({', '.join(ref_cols)}) ON DELETE RESTRICT;
+                END IF;
+            END $$;
+        """
+        for name, table, ref_table, cols, ref_cols in _fks
+    ]
+    for statement in _fk_sql:
+        op.execute(statement)
 
 
 def downgrade() -> None:

@@ -701,10 +701,30 @@ def classify_intent(text: str, items: list[str] | None = None) -> str | None:
             "شو صار بطلبي",
             "شو صار بالطلب",
             "حالة طلبي",
+            "where is my order",
+            "where is my order status",
+            "track my order",
+            "track my order status",
+            "my order status",
+            "what is my order status",
+            "what's my order status",
+            "where did my order",
         ),
     ):
         return "track_order"
-    if _has_phrase(normalized, ("بتوصلوا", "توصيل", "لعندي", "بتوصل لعندي")):
+    if _has_phrase(
+        normalized,
+        (
+            "بتوصلوا",
+            "توصيل",
+            "لعندي",
+            "بتوصل لعندي",
+            "where is my delivery",
+            "is my order being delivered",
+            "is it delivered",
+            "delivery status",
+        ),
+    ):
         return "delivery_check"
     if _has_phrase(normalized, ("شو بتقدر تساعدني", "كيف بتساعدني", "بتقدر تساعدني")):
         return "app_help"
