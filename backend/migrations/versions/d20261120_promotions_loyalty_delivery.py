@@ -943,7 +943,7 @@ def upgrade() -> None:
     # ------------------------------------------------------- append-only guards
     # ``sofra_core`` keeps this project's tables out of the older application's
     # ``public`` schema on the shared test database; unset keeps ``public``.
-    _SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "public"
+    _SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "sofra_core"
     op.execute(
         f"""
         CREATE OR REPLACE FUNCTION {_SCHEMA}.loyalty_ledger_reject_mutation() RETURNS trigger
@@ -1129,7 +1129,7 @@ def downgrade() -> None:
     op.drop_column("orders", "delivery_discount")
     op.drop_column("orders", "promotion_discount")
 
-    _SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "public"
+    _SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "sofra_core"
     op.execute(
         f"DROP TRIGGER IF EXISTS trg_delivery_fuel_prices_no_truncate "
         f"ON {_SCHEMA}.delivery_fuel_prices"

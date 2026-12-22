@@ -101,6 +101,7 @@ class MfaChallengeResponse(BaseModel):
     requires_mfa: Literal[True] = True
     challenge_token: str
     expires_in: Literal[300] = 300
+    requires_password_change: bool = False
 
 
 class TokenResponse(BaseModel):
@@ -109,6 +110,12 @@ class TokenResponse(BaseModel):
     expires_in: Literal[120] = 120
     refresh_token: str
     session_id: uuid.UUID
+    requires_password_change: bool = False
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=12, max_length=256)
 
 
 class MeProfileUpdateRequest(BaseModel):

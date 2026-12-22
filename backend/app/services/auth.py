@@ -44,6 +44,13 @@ class AuthenticationRejected(ValueError):
 
 
 @dataclass(frozen=True)
+class LoginResult:
+    pair: TokenPair | None = None
+    challenge: MfaLoginChallenge | None = None
+    requires_password_change: bool = False
+
+
+@dataclass(frozen=True)
 class TokenPair:
     access_token: str
     refresh_token: str
@@ -181,7 +188,7 @@ def login(
     *,
     client_ip: str | None = None,
     user_agent: str | None = None,
-) -> TokenPair | MfaLoginChallenge:
+) -> LoginResult:
     phone_e164 = normalize_phone(phone)
     # M2: throttle before any credential work (no DB lookup, no Argon2), so a
     # blocked caller learns nothing about the account and costs no hashing.
@@ -217,12 +224,18 @@ def login(
         user.password_hash = hash_password(password)
     if user.global_role is not None and user.global_role.key == "admin":
         try:
-            return create_admin_login_challenge(session, user.id)
+            return LoginResult(
+                challenge=create_admin_login_challenge(session, user.id),
+                requires_password_change=user.password_change_required,
+            )
         except MfaLoginRateLimited:
             raise
         except MfaLoginRejected:
             try:
-                return create_admin_enrollment_login_challenge(session, user.id)
+                return LoginResult(
+                    challenge=create_admin_enrollment_login_challenge(session, user.id),
+                    requires_password_change=user.password_change_required,
+                )
             except MfaLoginRateLimited:
                 raise
             except MfaLoginRejected as exc:
@@ -247,7 +260,10 @@ def login(
         subject_user_id=user.id,
         details={"session_id": str(refresh_session.id), **audit_context},
     )
-    return TokenPair(access_token, refresh_token, expires_at, refresh_session.id)
+    return LoginResult(
+        pair=TokenPair(access_token, refresh_token, expires_at, refresh_session.id),
+        requires_password_change=user.password_change_required,
+    )
 
 
 
@@ -259,7 +275,7 @@ def login_with_username(
     *,
     client_ip: str | None = None,
     user_agent: str | None = None,
-) -> TokenPair:
+) -> LoginResult:
     """Courier login by admin-created username. No self-registration, no OTP.
 
     Only active users whose global role is ``courier`` may use this path.
@@ -319,17 +335,28 @@ def login_with_username(
         subject_user_id=user.id,
         details={"session_id": str(refresh_session.id), **audit_context},
     )
-    return TokenPair(access_token, refresh_token, expires_at, refresh_session.id)
+    return LoginResult(
+        pair=TokenPair(access_token, refresh_token, expires_at, refresh_session.id),
+        requires_password_change=user.password_change_required,
+    )
 
 
 def verify_admin_mfa(
     session: Session, challenge_token: str, code: str, settings: AuthSettings
-) -> TokenPair:
+) -> LoginResult:
+    from app.services.tokens import decode_access_token
+
     result: MfaSessionTokens = verify_admin_login_challenge(
         session, challenge_token, code, settings
     )
-    return TokenPair(
-        result.access_token, result.refresh_token, result.expires_at, result.session_id
+    claims = decode_access_token(result.access_token, settings)
+    user_id = uuid.UUID(claims["sub"])
+    user = session.get(User, user_id)
+    return LoginResult(
+        pair=TokenPair(
+            result.access_token, result.refresh_token, result.expires_at, result.session_id
+        ),
+        requires_password_change=user.password_change_required if user else False,
     )
 
 

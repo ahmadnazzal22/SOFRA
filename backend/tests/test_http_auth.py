@@ -466,10 +466,12 @@ def test_login_returns_token_pair_shape(
         "expires_in",
         "refresh_token",
         "session_id",
+        "requires_password_change",
     }
     assert body["token_type"] == "bearer"
     assert body["expires_in"] == 120
     assert body["access_token"] and body["refresh_token"]
+    assert body["requires_password_change"] is False
 
 
 def test_login_failures_return_same_generic_401(

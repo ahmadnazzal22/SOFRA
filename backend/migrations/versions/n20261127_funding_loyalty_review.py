@@ -82,7 +82,7 @@ _FUNDING_CONSTRAINTS = (
 _SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or None
 # Functions/triggers need a concrete schema: SQL DDL cannot be unqualified here
 # because the shared test database owns a legacy ``public`` schema.
-_OBJECT_SCHEMA = _SCHEMA or "public"
+_OBJECT_SCHEMA = _SCHEMA or "sofra_core"
 
 def _assert_downgrade_safe() -> None:
     """Never destroy review history or funding used by a redeemed campaign."""

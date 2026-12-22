@@ -65,6 +65,18 @@ type Branch = {
   is_active: boolean;
 };
 
+type DeliveryZone = {
+  id: string;
+  branch_id: string;
+  name: string;
+  boundary: { type: string; coordinates: unknown };
+  fee_multiplier: string;
+  min_fee: string | null;
+  max_fee: string | null;
+  is_active: boolean;
+  created_at: string;
+};
+
 type Menu = {
   id: string;
   name: string;
@@ -215,7 +227,8 @@ type Section =
   | "users"
   | "orders"
   | "rbac"
-  | "brandMemberships";
+  | "brandMemberships"
+  | "zones";
 
 type ApiOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -356,6 +369,8 @@ export default function AdminConsole() {
   const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null);
+  const [zones, setZones] = useState<DeliveryZone[]>([]);
+  const [zonesBranchId, setZonesBranchId] = useState<string | null>(null);
   const [menus, setMenus] = useState<Menu[]>([]);
   const [selectedMenu, setSelectedMenu] = useState<Menu | null>(null);
   const [catalog, setCatalog] = useState<MenuCatalog | null>(null);
@@ -425,6 +440,43 @@ export default function AdminConsole() {
     setHours(branchHours);
     setHourExceptions(await api<HourException[]>(`/branches/${branch.id}/opening-hours/exceptions`));
   }, []);
+
+  const loadZones = useCallback(async (branchId: string) => {
+    setZonesBranchId(branchId);
+    setZones(await api<DeliveryZone[]>(`/branches/${branchId}/delivery-zones`));
+  }, []);
+
+  const toggleZone = useCallback(async (zone: DeliveryZone, isActive: boolean) => {
+    if (!zonesBranchId) return;
+    const response = await fetch(`/api/console/delivery-zones/${zone.id}/status?active=${isActive}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new ApiError(
+        typeof payload?.detail === "string" ? payload.detail : "تعذر تحديث حالة المنطقة.",
+        response.status,
+      );
+    }
+    await loadZones(zonesBranchId);
+  }, [zonesBranchId]);
+
+  const createZone = useCallback(async (body: {
+    name: string;
+    boundary: { type: string; coordinates: unknown };
+    fee_multiplier?: string;
+    min_fee?: string | null;
+    max_fee?: string | null;
+    is_active?: boolean;
+  }) => {
+    if (!zonesBranchId) return;
+    return api<DeliveryZone>(`/branches/${zonesBranchId}/delivery-zones`, {
+      method: "POST",
+      body,
+    });
+  }, [zonesBranchId]);
 
   const loadStaff = useCallback(async (branch: Branch) => {
     const [roles, members, invitations] = await Promise.all([
@@ -870,6 +922,12 @@ export default function AdminConsole() {
         }}>
           <FileSearch size={18} /> مراجعة بيانات المصدر
         </button>
+        <button className={`${styles.navItem} ${section === "zones" ? styles.navActive : ""}`} onClick={() => {
+          setSection("zones");
+          if (selectedBranch) void loadZones(selectedBranch.id);
+        }}>
+          <MapPin size={18} /> مناطق التوصيل
+        </button>
         <a className={styles.navItem} href="/manage/pricing">
           <BadgePercent size={18} /> العروض والتوصيل والولاء
         </a>
@@ -961,6 +1019,24 @@ export default function AdminConsole() {
             }}
             onLoadMore={loadMoreSourceItems}
             onRefresh={openSourceReview}
+          />
+        )}
+
+        {section === "zones" && (
+          <ZonesSection
+            branches={branches}
+            selectedBranch={selectedBranch}
+            zones={zones}
+            zonesBranchId={zonesBranchId}
+            busy={busy}
+            onSelectBranch={(branch) => void perform(async () => {
+              setSelectedBranch(branch);
+              setSelectedMenu(null);
+              setCatalog(null);
+              await loadZones(branch.id);
+            })}
+            onCreateZone={createZone}
+            onToggleZone={toggleZone}
           />
         )}
 
@@ -2089,6 +2165,156 @@ function SourceReviewSection({
           </section>
         </section>
       )}
+    </div>
+  );
+}
+
+type ZonesSectionProps = {
+  branches: Branch[];
+  selectedBranch: Branch | null;
+  zones: DeliveryZone[];
+  zonesBranchId: string | null;
+  busy: boolean;
+  onSelectBranch: (branch: Branch) => void;
+  onCreateZone: (body: {
+    name: string;
+    boundary: { type: string; coordinates: unknown };
+    fee_multiplier?: string;
+    min_fee?: string | null;
+    max_fee?: string | null;
+    is_active?: boolean;
+  }) => Promise<unknown>;
+  onToggleZone: (zone: DeliveryZone, isActive: boolean) => Promise<void>;
+};
+
+function ZonesSection(props: ZonesSectionProps) {
+  const {
+    branches, selectedBranch, zones, zonesBranchId, busy,
+    onSelectBranch, onCreateZone, onToggleZone,
+  } = props;
+  const [createName, setCreateName] = useState("");
+  const [createBoundary, setCreateBoundary] = useState<{ type: string; coordinates: unknown } | null>(null);
+  const [createFeeMultiplier, setCreateFeeMultiplier] = useState("1");
+  const [createMinFee, setCreateMinFee] = useState("");
+  const [createMaxFee, setCreateMaxFee] = useState("");
+  const [createError, setCreateError] = useState("");
+
+  const activeZones = zones.filter((z) => z.is_active);
+  const inactiveZones = zones.filter((z) => !z.is_active);
+
+  return (
+    <div className={styles.pageGrid}>
+      <section className={styles.panel}>
+        <div className={styles.panelHeader}>
+          <div>
+            <span className={styles.panelEyebrow}>مناطق التوصيل</span>
+            <h2>مناطق التوصيل حسب الفرع</h2>
+          </div>
+          {zonesBranchId ? <span className={styles.countBadge}>{zones.length} منطقة</span> : null}
+        </div>
+
+        <label className={styles.selectLabel}>اختر الفرع</label>
+        <select value={selectedBranch?.id ?? ""} onChange={(event) => {
+          const branch = branches.find((b) => b.id === event.target.value);
+          if (branch) onSelectBranch(branch);
+        }} disabled={busy}>
+          <option value="">— اختر فرعًا —</option>
+          {branches.map((branch) => (
+            <option key={branch.id} value={branch.id}>{branch.name}</option>
+          ))}
+        </select>
+
+        {!selectedBranch ? (
+          <div className={styles.emptyState}><MapPin size={24} /><strong>اختر فرعًا لعرض مناطق التوصيل الخاصة به.</strong></div>
+        ) : (
+          <>
+            <div className={styles.divider} />
+            <div className={styles.panelHeader}>
+              <div>
+                <span className={styles.panelEyebrow}>قائمة المناطق</span>
+                <h2>{selectedBranch.name}</h2>
+              </div>
+            </div>
+            <div className={styles.listStack}>
+              {zones.length === 0 ? (
+                <div className={styles.emptyState}><MapPin size={24} /><strong>لا توجد مناطق مسجلة لهذا الفرع.</strong></div>
+              ) : (
+                <>
+                  <div className={styles.zoneGroup}>
+                    <strong>نشطة</strong>
+                    {activeZones.map((zone) => (
+                      <article key={zone.id} className={styles.zoneCard}>
+                        <span className={styles.zoneName}>{zone.name}</span>
+                        <span className={styles.zoneFee}>عامل السعر: {zone.fee_multiplier}</span>
+                        <button className={styles.smallAction} onClick={() => void onToggleZone(zone, false)}>تعطيل</button>
+                      </article>
+                    ))}
+                  </div>
+                  <div className={styles.zoneGroup}>
+                    <strong>معطلة</strong>
+                    {inactiveZones.map((zone) => (
+                      <article key={zone.id} className={styles.zoneCard}>
+                        <span className={styles.zoneName}>{zone.name}</span>
+                        <span className={styles.zoneFee}>عامل السعر: {zone.fee_multiplier}</span>
+                        <button className={styles.smallAction} onClick={() => void onToggleZone(zone, true)}>تفعيل</button>
+                      </article>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className={styles.divider} />
+            <div className={styles.panelHeader}>
+              <div>
+                <span className={styles.panelEyebrow}>منطقة جديدة</span>
+                <h2>إضافة منطقة توصيل</h2>
+              </div>
+            </div>
+            {createError && <div className={styles.errorBanner} style={{ position: "static" }}>{createError}</div>}
+            <form className={styles.formStack} onSubmit={(event) => {
+              event.preventDefault();
+              setCreateError("");
+              if (!createName.trim()) { setCreateError("اسم المنطقة مطلوب."); return; }
+              if (!createBoundary) { setCreateError("يجب تحديد حدود المنطقة (قائمة مضلعة)."); return; }
+              const feeMultiplier = createFeeMultiplier ? parseFloat(createFeeMultiplier) : 1;
+              if (!Number.isFinite(feeMultiplier) || feeMultiplier <= 0) { setCreateError("عامل السعر يجب أن يكون رقمًا أكبر من صفر."); return; }
+              void onCreateZone({
+                name: createName.trim(),
+                boundary: createBoundary,
+                fee_multiplier: createFeeMultiplier || undefined,
+                min_fee: createMinFee.trim() || undefined,
+                max_fee: createMaxFee.trim() || undefined,
+                is_active: true,
+              }).then(() => {
+                setCreateName("");
+                setCreateBoundary(null);
+                setCreateFeeMultiplier("1");
+                setCreateMinFee("");
+                setCreateMaxFee("");
+              }).catch((error) => {
+                setCreateError(error instanceof ApiError ? error.message : "فشل إنشاء المنطقة.");
+              });
+            }}>
+              <div className={styles.formRow}>
+                <label>اسم المنطقة<input name="zone_name" required maxLength={120} value={createName} onChange={(event) => setCreateName(event.target.value)} /></label>
+                <label>عامل السعر<input name="fee_multiplier" type="number" step="0.001" min="0" value={createFeeMultiplier} onChange={(event) => setCreateFeeMultiplier(event.target.value)} /></label>
+              </div>
+              <div className={styles.formRow}>
+                <label>الحد الأدنى للسعر (اختياري)<input name="min_fee" type="number" step="0.001" min="0" value={createMinFee} onChange={(event) => setCreateMinFee(event.target.value)} /></label>
+                <label>الحد الأقصى للسعر (اختياري)<input name="max_fee" type="number" step="0.001" min="0" value={createMaxFee} onChange={(event) => setCreateMaxFee(event.target.value)} /></label>
+              </div>
+              <div className={styles.formRow}>
+                <label>حدود المنطقة (GeoJSON Polygon)<textarea name="boundary" required placeholder='{"type":"Polygon","coordinates":[[[...]]]}' value={createBoundary ? JSON.stringify(createBoundary) : ""} onChange={(event) => {
+                  try { setCreateBoundary(JSON.parse(event.target.value)); } catch { setCreateBoundary(null); }
+                }} /></label>
+              </div>
+              <small className={styles.cardText}>يجب أن يكون الحد ممثلاً ككائن GeoJSON من نوع Polygon أو MultiPolygon.</small>
+              <button className={styles.primaryButton} type="submit" disabled={busy || !createName.trim() || !createBoundary}>إنشاء المنطقة</button>
+            </form>
+          </>
+        )}
+      </section>
     </div>
   );
 }

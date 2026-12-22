@@ -15,6 +15,7 @@ from app.api.deps import (
     get_auth_settings,
     get_client_ip,
     get_current_user,
+    get_current_user_for_password_change,
     get_optional_session,
 )
 from app.core.auth_settings import AuthSettings
@@ -45,6 +46,7 @@ from app.schemas.auth import (
     TokenResponse,
     UserResponse,
     VerifyPhoneRequest,
+    ChangePasswordRequest,
 )
 from app.schemas.google_oauth import (
     GoogleConfigResponse,
@@ -130,6 +132,8 @@ from app.services.otp import (
     OtpRateLimited,
     default_otp_dispatcher,
 )
+from app.services.password import hash_password, verify_password
+from app.services.audit import record_event
 from app.services.otp_providers import generate_message_id
 from app.services.otp_reconciliation import record_delivery_result
 from app.services.phone import InvalidPhoneNumber
@@ -182,11 +186,12 @@ def _send_otp(
         raise
 
 
-def _token_response(pair: TokenPair) -> TokenResponse:
+def _token_response(pair: TokenPair, requires_password_change: bool = False) -> TokenResponse:
     return TokenResponse(
         access_token=pair.access_token,
         refresh_token=pair.refresh_token,
         session_id=pair.session_id,
+        requires_password_change=requires_password_change,
     )
 
 
@@ -355,9 +360,13 @@ def login_route(
             client_ip=client_ip,
             user_agent=request.headers.get("user-agent"),
         )
-        if isinstance(result, TokenPair):
-            return _token_response(result)
-        return MfaChallengeResponse(challenge_token=result.token)
+        if result.pair is not None:
+            return _token_response(result.pair, result.requires_password_change)
+        return MfaChallengeResponse(
+            challenge_token=result.challenge.token,
+            expires_in=result.challenge.expires_in,
+            requires_password_change=result.requires_password_change,
+        )
     except MfaLoginRateLimited as exc:
         raise HTTPException(
             status_code=429,
@@ -404,10 +413,7 @@ def courier_login_route(
         ) from None
     except ValueError as exc:
         raise HTTPException(status_code=401, detail="Invalid username or password.") from exc
-    if not isinstance(result, TokenPair):
-        # Staff login never starts an admin MFA challenge.
-        raise HTTPException(status_code=401, detail="Invalid username or password.")
-    return _token_response(result)
+    return _token_response(result.pair, requires_password_change=result.requires_password_change)
 
 
 @router.post("/admin/login", response_model=TokenResponse | MfaChallengeResponse)
@@ -454,13 +460,52 @@ def admin_login_route(
                 detail="Administrative MFA is not enrolled. Please enroll MFA first.",
             ) from exc
         raise HTTPException(status_code=401, detail="Invalid username or password.") from exc
-    if isinstance(result, AdminUsernameChallenge):
-        return MfaChallengeResponse(
-            challenge_token=result.challenge.token,
-            expires_in=result.challenge.expires_in,
+    if result.pair is not None:
+        return _token_response(result.pair, requires_password_change=result.requires_password_change)
+    return MfaChallengeResponse(
+        challenge_token=result.challenge.token,
+        expires_in=result.challenge.expires_in,
+        requires_password_change=result.requires_password_change,
+    )
+
+
+@router.post("/change-password", response_model=dict[str, str])
+def change_password(
+    body: ChangePasswordRequest,
+    user: User = Depends(get_current_user_for_password_change),
+    session: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Change the password for the authenticated user.
+
+    Requires ``password_change_required=True`` on the account. Verifies the
+    current password, hashes and stores the new one, then clears the flag so
+    the account can be used normally. Password is never stored or logged in
+    plain text.
+    """
+    if not user.password_change_required:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Password change is not required for this account.",
         )
-    # Should never reach here; AdminUsernameChallenge is the only return type
-    raise HTTPException(status_code=500, detail="Internal authentication error.")
+    if not verify_password(user.password_hash, body.current_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Current password is incorrect.",
+        )
+    try:
+        user.password_hash = hash_password(body.new_password)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    user.password_change_required = False
+    session.commit()
+    record_event(
+        session,
+        "auth.password_changed",
+        subject_user_id=user.id,
+        actor_user_id=user.id,
+        details={"method": "first_login_change"},
+    )
+    return {"detail": "Password changed successfully."}
 
 
 @router.post("/mfa/verify", response_model=TokenResponse)
@@ -475,9 +520,8 @@ def verify_mfa_login_route(
     )
 
     try:
-        return _token_response(
-            verify_admin_mfa(session, body.challenge_token, body.code, settings)
-        )
+        result = verify_admin_mfa(session, body.challenge_token, body.code, settings)
+        return _token_response(result.pair, requires_password_change=result.requires_password_change)
     except MfaLoginRateLimited as exc:
         raise HTTPException(
             status_code=429,

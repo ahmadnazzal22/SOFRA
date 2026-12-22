@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Admin dashboard read/status endpoints over HTTP on the ephemeral cluster.
 
 Every request uses the rolled-back ``http_env`` transaction against the
@@ -42,6 +43,7 @@ from app.models.identity import Role, User  # noqa: E402
 from app.models.notifications import NotificationOutbox  # noqa: E402
 from app.models.orders import Order, OrderEvent  # noqa: E402
 from app.models.stores import Store, StoreMembership, StoreRole  # noqa: E402
+from app.models.courier import CourierProfile  # noqa: E402
 from app.schemas.orders import OrderResponse  # noqa: E402
 from app.services import orders as orders_service  # noqa: E402
 from app.services.audit import record_event  # noqa: E402
@@ -162,7 +164,7 @@ def _create_order(
     payload = {
         "branch_id": branch_id,
         "items": [{"item_id": str(item.id), "quantity": 1}],
-        "delivery_address": "عمّان - لوحة administración",
+        "delivery_address": "Ø¹ÙÙØ§Ù - ÙÙØ­Ø© administraciÃ³n",
         "latitude": latitude,
         "longitude": longitude,
     }
@@ -695,6 +697,103 @@ def test_admin_order_error_handling_in_non_test_environment(
         response = client.patch(url, json=payload, headers=admin)
         assert response.status_code == 422, response.text
 
+def test_admin_created_user_requires_password_change_on_first_login(
+    env_client: tuple[HttpAuthEnvironment, TestClient],
+) -> None:
+    env, client = env_client
+    admin, _ = _admin_headers(env, client)
+    phone = f"+9627{uuid.uuid4().int % 10**9:09d}"
+    username = f"pwchange_{uuid.uuid4().hex[:8]}"
+
+    created = client.post(
+        "/admin/users",
+        json={
+            "full_name": "íÌÈ ÊÛííÑ ßáãÉ ÇáãÑæÑ",
+            "username": username,
+            "password": "InitialPassword123!",
+            "phone": phone,
+            "global_role_key": "staff",
+            "status": "active",
+        },
+        headers=admin,
+    )
+    assert created.status_code == 201, created.text
+
+    login_resp = client.post(
+        "/auth/login", json={"phone": phone, "password": "InitialPassword123!"}
+    )
+    assert login_resp.status_code == 200, login_resp.text
+    assert login_resp.json().get("requires_password_change") is True
+
+    access_token = login_resp.json()["access_token"]
+    headers = {"Authorization": f"Bearer {access_token}"}
+    blocked = client.get("/admin/users", headers=headers)
+    assert blocked.status_code == 403, blocked.text
+    assert "password change is required" in blocked.json()["detail"].lower()
+
+    wrong = client.post(
+        "/auth/change-password",
+        json={
+            "current_password": "WrongPassword123!",
+            "new_password": "NewPassword123!",
+        },
+        headers=headers,
+    )
+    assert wrong.status_code == 401, wrong.text
+
+    changed = client.post(
+        "/auth/change-password",
+        json={
+            "current_password": "InitialPassword123!",
+            "new_password": "NewPassword123!",
+        },
+        headers=headers,
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["detail"] == "Password changed successfully."
+
+    unblocked = client.get("/admin/users", headers=headers)
+    assert unblocked.status_code == 200, unblocked.text
+
+    old_login = client.post(
+        "/auth/login", json={"phone": phone, "password": "InitialPassword123!"}
+    )
+    assert old_login.status_code == 401, old_login.text
+
+    new_login = client.post(
+        "/auth/login", json={"phone": phone, "password": "NewPassword123!"}
+    )
+    assert new_login.status_code == 200, new_login.text
+    assert new_login.json().get("requires_password_change") is False
+
+    with env.session() as db:
+        user = db.scalar(select(User).where(User.username == username))
+        assert user is not None
+        assert user.password_change_required is False
+        assert user.password_hash != "NewPassword123!"
+        assert user.password_hash.startswith("$")
+
+
+def test_change_password_when_not_required_is_rejected(
+    env_client: tuple[HttpAuthEnvironment, TestClient],
+) -> None:
+    env, client = env_client
+    admin, _ = _admin_headers(env, client)
+    phone = env.create_verified_user(role_key="customer")
+    headers = _login_headers(client, phone)
+
+    response = client.post(
+        "/auth/change-password",
+        json={
+            "current_password": "SomePassword123!",
+            "new_password": "NewPassword123!",
+        },
+        headers=headers,
+    )
+    assert response.status_code == 403, response.text
+    assert "not required" in response.json()["detail"].lower()
+
+
 
 def test_admin_order_database_bypass_is_explicit_and_admin_only(
     monkeypatch: pytest.MonkeyPatch,
@@ -805,7 +904,7 @@ def test_concurrent_admin_status_updates_have_exactly_one_winner(
             subtotal=Decimal("2.500"),
             delivery_fee=Decimal("0.250"),
             total=Decimal("2.750"),
-            delivery_address="عمّان - اختبار التزامن",
+            delivery_address="Ø¹ÙÙØ§Ù - Ø§Ø®ØªØ¨Ø§Ø± Ø§ÙØªØ²Ø§ÙÙ",
             latitude=Decimal(str(latitude)),
             longitude=Decimal(str(longitude)),
             delivery_location=WKTElement(
@@ -965,3 +1064,449 @@ def test_admin_audit_log_reader_rejects_invalid_pagination(
     for params in ({"limit": 0}, {"limit": 101}, {"offset": -1}):
         response = client.get("/admin/audit-log", params=params, headers=admin)
         assert response.status_code == 422, response.text
+
+
+def test_admin_create_courier_user_creates_courier_profile(
+    env_client: tuple[HttpAuthEnvironment, TestClient],
+) -> None:
+    env, client = env_client
+    admin, _ = _admin_headers(env, client)
+
+    created = client.post(
+        "/admin/users",
+        json={
+            "full_name": "ÙÙØ¯ÙØ¨ Ø§Ø®ØªØ¨Ø§Ø±",
+            "username": f"courier_{uuid.uuid4().hex[:8]}",
+            "password": "TestPassword123!",
+            "phone": f"+9627{uuid.uuid4().int % 10**9:09d}",
+            "global_role_key": "courier",
+            "status": "active",
+        },
+        headers=admin,
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["global_role"] == "courier"
+    assert body["username"]
+    assert body["phone_e164"]
+    assert body["status"] == "active"
+
+    with env.session() as db:
+        user = db.scalar(select(User).where(User.username == body["username"]))
+        assert user is not None
+        # Password must be hashed, never plain text.
+        assert user.password_hash != "TestPassword123!"
+        assert len(user.password_hash) > 0
+        assert user.password_hash.startswith("$")
+        profile = db.scalar(
+            select(CourierProfile).where(CourierProfile.user_id == user.id)
+        )
+        assert profile is not None
+        assert profile.user_id == user.id
+
+
+def test_admin_create_user_linked_to_store_via_membership(
+    env_client: tuple[HttpAuthEnvironment, TestClient],
+) -> None:
+    env, client = env_client
+    admin, _ = _admin_headers(env, client)
+
+    with env.session() as db:
+        store = Store(
+            name="ÙØ·Ø¹Ù Ø§Ø®ØªØ¨Ø§Ø±",
+            test_data_key=f"rest-{uuid.uuid4()}",
+        )
+        db.add(store)
+        db.flush()
+        role = StoreRole(
+            store_id=store.id, key="owner", name="ÙØ§ÙÙ Ø§ÙÙØ·Ø¹Ù"
+        )
+        db.add(role)
+        db.commit()
+        store_id = str(store.id)
+        role_id = str(role.id)
+
+    created = client.post(
+        "/admin/users",
+        json={
+            "full_name": "ØµØ§Ø­Ø¨ ÙØ·Ø¹Ù Ø§Ø®ØªØ¨Ø§Ø±",
+            "username": f"rest_owner_{uuid.uuid4().hex[:8]}",
+            "password": "TestPassword123!",
+            "phone": f"+9627{uuid.uuid4().int % 10**9:09d}",
+            "global_role_key": "staff",
+            "status": "active",
+        },
+        headers=admin,
+    )
+    assert created.status_code == 201, created.text
+    user_id = created.json()["id"]
+
+    membership = client.post(
+        f"/admin/stores/{store_id}/memberships",
+        json={"user_id": user_id, "store_role_id": role_id},
+        headers=admin,
+    )
+    assert membership.status_code in (200, 201), membership.text
+
+    detail = client.get(f"/admin/users/{user_id}", headers=admin)
+    assert detail.status_code == 200, detail.text
+    memberships = detail.json().get("memberships", [])
+    store_memberships = [m for m in memberships if m.get("kind") == "store"]
+    assert len(store_memberships) >= 1
+    assert store_memberships[0]["store_name"] == "ÙØ·Ø¹Ù Ø§Ø®ØªØ¨Ø§Ø±"
+    assert store_memberships[0]["store_role_key"] == "owner"
+
+    with env.session() as db:
+        user = db.get(User, uuid.UUID(user_id))
+        assert user is not None
+        assert user.password_hash != "TestPassword123!"
+        assert user.password_hash.startswith("$")
+
+
+def test_admin_create_user_rejects_unauthorized(
+    env_client: tuple[HttpAuthEnvironment, TestClient],
+) -> None:
+    env, client = env_client
+    customer_phone = env.create_verified_user(role_key="customer")
+    customer_headers = _login_headers(client, customer_phone)
+
+    response = client.post(
+        "/admin/users",
+        json={
+            "full_name": "ØºÙØ± ÙØµØ±Ø­",
+            "username": f"unauth_{uuid.uuid4().hex[:8]}",
+            "password": "TestPassword123!",
+            "phone": f"+9627{uuid.uuid4().int % 10**9:09d}",
+            "global_role_key": "courier",
+            "status": "active",
+        },
+        headers=customer_headers,
+    )
+    assert response.status_code == 403, response.text
+
+    anonymous = client.post(
+        "/admin/users",
+        json={
+            "full_name": "ÙØ¬ÙÙÙ",
+            "username": f"anon_{uuid.uuid4().hex[:8]}",
+            "password": "TestPassword123!",
+            "phone": f"+9627{uuid.uuid4().int % 10**9:09d}",
+            "global_role_key": "courier",
+            "status": "active",
+        },
+    )
+    assert anonymous.status_code == 401, anonymous.text
+
+
+def test_admin_create_user_rejects_weak_password(
+    env_client: tuple[HttpAuthEnvironment, TestClient],
+) -> None:
+    env, client = env_client
+    admin, _ = _admin_headers(env, client)
+
+    response = client.post(
+        "/admin/users",
+        json={
+            "full_name": "Ø¶Ø¹ÙÙ",
+            "username": f"weak_{uuid.uuid4().hex[:8]}",
+            "password": "short",
+            "phone": f"+9627{uuid.uuid4().int % 10**9:09d}",
+            "global_role_key": "courier",
+            "status": "active",
+        },
+        headers=admin,
+    )
+def test_courier_password_change_required_on_login(
+    env_client: tuple[HttpAuthEnvironment, TestClient],
+) -> None:
+    """Newly created courier must see requires_password_change=true on login."""
+    env, client = env_client
+    admin, _ = _admin_headers(env, client)
+    phone = f"+9627{uuid.uuid4().int % 10**9:09d}"
+    username = f"courier_pw_{uuid.uuid4().hex[:8]}"
+
+    created = client.post(
+        "/admin/users",
+        json={
+            "full_name": "����� ����� ���� ������",
+            "username": username,
+            "password": "InitialPassword123!",
+            "phone": phone,
+            "global_role_key": "courier",
+            "status": "active",
+        },
+        headers=admin,
+    )
+    assert created.status_code == 201, created.text
+
+    login_resp = client.post(
+        "/auth/courier/login",
+        json={"username": username, "password": "InitialPassword123!"},
+    )
+    assert login_resp.status_code == 200, login_resp.text
+    body = login_resp.json()
+    assert body["requires_password_change"] is True
+
+    headers = {"Authorization": f"Bearer {body['access_token']}"}
+    blocked = client.get("/courier/deliveries", headers=headers)
+    assert blocked.status_code == 403, blocked.text
+    assert "password change is required" in blocked.json()["detail"].lower()
+
+    wrong = client.post(
+        "/auth/change-password",
+        json={"current_password": "WrongPassword123!", "new_password": "NewPassword123!"},
+        headers=headers,
+    )
+    assert wrong.status_code == 401, wrong.text
+
+    changed = client.post(
+        "/auth/change-password",
+        json={"current_password": "InitialPassword123!", "new_password": "NewPassword123!"},
+        headers=headers,
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["detail"] == "Password changed successfully."
+
+    unblocked = client.get("/courier/deliveries", headers=headers)
+    assert unblocked.status_code == 200, unblocked.text
+
+    old_login = client.post(
+        "/auth/courier/login",
+        json={"username": username, "password": "InitialPassword123!"},
+    )
+    assert old_login.status_code == 401, old_login.text
+
+    new_login = client.post(
+        "/auth/courier/login",
+        json={"username": username, "password": "NewPassword123!"},
+    )
+    assert new_login.status_code == 200, new_login.text
+    assert new_login.json()["requires_password_change"] is False
+
+    with env.session() as db:
+        user = db.scalar(select(User).where(User.username == username))
+        assert user is not None
+        assert user.password_change_required is False
+        assert user.password_hash != "NewPassword123!"
+        assert user.password_hash.startswith("$")
+
+
+def test_courier_password_change_not_required_for_existing(
+    env_client: tuple[HttpAuthEnvironment, TestClient],
+) -> None:
+    """Existing courier created without the flag is unaffected."""
+    env, client = env_client
+    admin, _ = _admin_headers(env, client)
+    phone = f"+9627{uuid.uuid4().int % 10**9:09d}"
+    username = f"courier_existing_{uuid.uuid4().hex[:8]}"
+
+    with env.session() as db:
+        Role = __import__("app.models.identity", fromlist=["Role"]).Role
+        from app.services.password import hash_password
+        from datetime import datetime, timezone
+        role = db.scalar(select(Role).where(Role.key == "courier"))
+        user = User(
+            phone_e164=phone,
+            password_hash=hash_password("ExistingPassword123!"),
+            role_id=role.id,
+            status="active",
+            phone_verified_at=datetime.now(timezone.utc),
+            username=username,
+            profile_completed=True,
+            password_change_required=False,
+        )
+        db.add(user)
+        db.flush()
+        CourierProfile = __import__("app.models.courier", fromlist=["CourierProfile"]).CourierProfile
+        db.add(CourierProfile(user_id=user.id, availability="offline", wallet_blocked=False))
+        db.commit()
+
+    login_resp = client.post(
+        "/auth/courier/login",
+        json={"username": username, "password": "ExistingPassword123!"},
+    )
+    assert login_resp.status_code == 200, login_resp.text
+    assert login_resp.json()["requires_password_change"] is False
+
+    headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+    deliveries = client.get("/courier/deliveries", headers=headers)
+    assert deliveries.status_code == 200, deliveries.text
+
+
+def test_change_password_when_not_required_is_rejected(
+    env_client: tuple[HttpAuthEnvironment, TestClient],
+) -> None:
+    """change-password endpoint rejects when password_change_required is False."""
+    env, client = env_client
+    admin, _ = _admin_headers(env, client)
+    phone = env.create_verified_user(role_key="customer")
+    headers = _login_headers(client, phone)
+
+    response = client.post(
+        "/auth/change-password",
+        json={"current_password": "SomePassword123!", "new_password": "NewPassword123!"},
+        headers=headers,
+    )
+    assert response.status_code == 403, response.text
+    assert "not required" in response.json()["detail"].lower()
+
+
+def test_customer_login_not_affected_by_password_change_flag(
+    env_client: tuple[HttpAuthEnvironment, TestClient],
+) -> None:
+    """Customer login flow is unaffected by password_change_required changes."""
+    env, client = env_client
+    phone = env.create_verified_user(role_key="customer")
+    headers = _login_headers(client, phone)
+
+    me = client.get("/auth/me", headers=headers)
+    assert me.status_code == 200, me.text
+    assert me.json()["global_role"] == "customer"
+
+
+def test_admin_mfa_password_change_full_flow(
+    env_client: tuple[HttpAuthEnvironment, TestClient],
+) -> None:
+    """Full Admin MFA + mandatory password change flow.
+
+    Covers:
+    1. Existing admin authenticates (with MFA)
+    2. Creates a new Admin via POST /admin/users with password_change_required=True
+    3. MFA enrolled for the new admin
+    4. POST /auth/admin/login returns MFA challenge with requires_password_change=true
+    5. POST /auth/mfa/verify succeeds and returns token with requires_password_change=true
+    6. Protected APIs reject with 403 before password change
+    7. POST /auth/change-password clears the flag
+    8. Protected APIs work after password change
+    9. MFA remains enforced
+    """
+    env, client = env_client
+
+    # Step 0: Authenticate as existing admin (with MFA) to create new admin
+    existing_admin_phone = env.create_verified_user(role_key="admin")
+    existing_secret = env.enroll_admin_mfa(existing_admin_phone)
+    existing_challenge = client.post(
+        "/auth/login", json={"phone": existing_admin_phone, "password": PASSWORD}
+    )
+    assert existing_challenge.status_code == 200, existing_challenge.text
+    existing_verified = client.post(
+        "/auth/mfa/verify",
+        json={
+            "challenge_token": existing_challenge.json()["challenge_token"],
+            "code": totp_code(existing_secret),
+        },
+    )
+    assert existing_verified.status_code == 200, existing_verified.text
+    admin_headers = {"Authorization": f"Bearer {existing_verified.json()['access_token']}"}
+
+    # Step 1: Create a new admin via POST /admin/users (sets password_change_required=True)
+    admin_phone = f"+9627{uuid.uuid4().int % 10**9:09d}"
+    admin_username = f"admin_mfa_{uuid.uuid4().hex[:8]}"
+    created = client.post(
+        "/admin/users",
+        json={
+            "full_name": "Admin MFA Password Change Test",
+            "username": admin_username,
+            "password": "InitialAdminPassword123!",
+            "phone": admin_phone,
+            "global_role_key": "admin",
+            "status": "active",
+        },
+        headers=admin_headers,
+    )
+    assert created.status_code == 201, created.text
+    admin_id = created.json()["id"]
+
+    # Step 2: Enroll MFA for the new admin
+    secret = env.enroll_admin_mfa(admin_phone)
+
+    # Step 3: POST /auth/admin/login - should return MFA challenge with requires_password_change=true
+    login_resp = client.post(
+        "/auth/admin/login",
+        json={"username": admin_username, "password": "InitialAdminPassword123!"},
+    )
+    assert login_resp.status_code == 200, login_resp.text
+    login_body = login_resp.json()
+    assert login_body["requires_mfa"] is True
+    assert login_body["requires_password_change"] is True
+    assert "challenge_token" in login_body
+
+    # Step 4: POST /auth/mfa/verify with correct TOTP code
+    verify_resp = client.post(
+        "/auth/mfa/verify",
+        json={
+            "challenge_token": login_body["challenge_token"],
+            "code": totp_code(secret),
+        },
+    )
+    assert verify_resp.status_code == 200, verify_resp.text
+    verify_body = verify_resp.json()
+    assert "access_token" in verify_body
+    assert verify_body["requires_password_change"] is True
+
+    # Step 5: Protected APIs reject with 403 before password change
+    headers = {"Authorization": f"Bearer {verify_body['access_token']}"}
+    blocked = client.get("/admin/users", headers=headers)
+    assert blocked.status_code == 403, blocked.text
+    assert "password change is required" in blocked.json()["detail"].lower()
+
+    # Also verify /auth/me is blocked
+    me_blocked = client.get("/auth/me", headers=headers)
+    assert me_blocked.status_code == 403, me_blocked.text
+
+    # Step 6: POST /auth/change-password clears the flag
+    wrong_pw = client.post(
+        "/auth/change-password",
+        json={
+            "current_password": "WrongPassword123!",
+            "new_password": "NewAdminPassword123!",
+        },
+        headers=headers,
+    )
+    assert wrong_pw.status_code == 401, wrong_pw.text
+
+    changed = client.post(
+        "/auth/change-password",
+        json={
+            "current_password": "InitialAdminPassword123!",
+            "new_password": "NewAdminPassword123!",
+        },
+        headers=headers,
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["detail"] == "Password changed successfully."
+
+    # Step 7: Protected APIs work after password change
+    unblocked = client.get("/admin/users", headers=headers)
+    assert unblocked.status_code == 200, unblocked.text
+
+    me = client.get("/auth/me", headers=headers)
+    assert me.status_code == 200, me.text
+    assert me.json()["global_role"] == "admin"
+
+    # Step 8: Old password no longer works, new password works
+    old_login = client.post(
+        "/auth/admin/login",
+        json={"username": admin_username, "password": "InitialAdminPassword123!"},
+    )
+    assert old_login.status_code == 401, old_login.text
+
+    new_login = client.post(
+        "/auth/admin/login",
+        json={"username": admin_username, "password": "NewAdminPassword123!"},
+    )
+    assert new_login.status_code == 200, new_login.text
+    # After password change, requires_password_change should be False
+    assert new_login.json()["requires_password_change"] is False
+
+    # MFA remains enforced - new login triggers MFA challenge
+    assert new_login.json()["requires_mfa"] is True
+
+    # Password hash is not plain text
+    with env.session() as db:
+        user = db.get(User, uuid.UUID(admin_id))
+        assert user is not None
+        assert user.password_change_required is False
+        assert user.password_hash != "NewAdminPassword123!"
+        assert user.password_hash.startswith("$")
+

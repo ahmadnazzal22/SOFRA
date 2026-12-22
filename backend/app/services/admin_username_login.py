@@ -9,7 +9,7 @@ from app.core.auth_settings import AuthSettings
 from app.models.authentication import AdminMfaCredential
 from app.models.identity import User
 from app.services.audit import record_event
-from app.services.auth import _dummy_password_hash
+from app.services.auth import LoginResult, _dummy_password_hash
 from app.services.login_rate_limit import (
     enforce_login_rate_limit,
     login_audit_details,
@@ -46,7 +46,7 @@ def login_admin_by_username(
     *,
     client_ip: str | None = None,
     user_agent: str | None = None,
-) -> AdminUsernameChallenge:
+) -> LoginResult:
     """SOFRA administrative username login.
 
     This is the supported administrative username path. It reuses the same
@@ -161,4 +161,7 @@ def login_admin_by_username(
         details={"session_id": None, **audit_context},
     )
     session.flush()
-    return AdminUsernameChallenge(challenge=challenge)
+    return LoginResult(
+        challenge=challenge,
+        requires_password_change=user.password_change_required,
+    )

@@ -31,7 +31,7 @@ depends_on = None
 # The approved test database is shared with an older application whose schema
 # owns ``public``. ``sofra_core`` keeps this project's tables and audit records
 # separate; unset keeps the historical ``public`` behaviour.
-_SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "public"
+_SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "sofra_core"
 _TABLE = f"{_SCHEMA}.auth_audit_logs"
 _REJECT_FUNCTION = f"{_SCHEMA}.auth_audit_log_reject_mutation"
 _PURGE_FUNCTION = f"{_SCHEMA}.auth_audit_log_purge_ids"

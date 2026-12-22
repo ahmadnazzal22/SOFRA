@@ -156,6 +156,12 @@ def get_current_user(
                 detail="Administrative MFA is not enrolled. Please enroll MFA first.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+    if user.password_change_required:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Password change is required before using this account.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 
@@ -229,6 +235,82 @@ def get_admin_user(user: User = Depends(get_current_user)) -> User:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions."
         ) from exc
+    return user
+
+
+def get_current_user_for_password_change(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    session: Session = Depends(get_db),
+    settings: AuthSettings = Depends(get_auth_settings),
+) -> User:
+    """Same as get_current_user but does NOT block on password_change_required.
+
+    Used by /auth/change-password so a user with password_change_required=True
+    can still authenticate and change their password.
+    """
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        claims = decode_access_token(credentials.credentials, settings)
+        user_id = uuid.UUID(claims["sub"])
+        session_id = uuid.UUID(claims["sid"])
+    except (InvalidToken, ValueError, KeyError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid access token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+    user = session.scalar(
+        select(User)
+        .join(RefreshSession, RefreshSession.user_id == User.id)
+        .where(
+            User.id == user_id,
+            User.status == "active",
+            RefreshSession.id == session_id,
+            RefreshSession.revoked_at.is_(None),
+        )
+    )
+    if user is None or not has_verified_identity(user):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session is unavailable.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if user.global_role is not None and user.global_role.key == "admin":
+        mfa_verified = session.scalar(
+            select(RefreshSession.mfa_verified).where(
+                RefreshSession.id == session_id,
+                RefreshSession.revoked_at.is_(None),
+            )
+        )
+        if not mfa_verified:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Administrative MFA is required.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        mfa_credential_exists = session.scalar(
+            select(AdminMfaCredential.user_id).where(
+                AdminMfaCredential.user_id == user_id
+            )
+        )
+        if mfa_credential_exists is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Administrative MFA is not enrolled. Please enroll MFA first.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
     return user
 
 
