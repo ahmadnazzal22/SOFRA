@@ -40,10 +40,9 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from app.core.auth_settings import AuthSettings
-from app.db.base import Base
 from app.models.authentication import AdminMfaCredential
 from app.models.identity import Role, User
-from app.services.mfa import generate_totp_secret, encrypt_totp_secret
+from app.services.mfa import encrypt_totp_secret, generate_totp_secret
 from app.services.password import hash_password
 
 

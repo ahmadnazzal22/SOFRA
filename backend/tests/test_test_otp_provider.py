@@ -174,7 +174,9 @@ class TestTestOtpProvider:
         now = datetime.now(timezone.utc)
         db_session.execute(
             text(
-                "UPDATE test_otp_codes SET created_at = :c, expires_at = :e WHERE phone_e164 = :p AND purpose = :purpose AND consumed_at IS NULL"
+                "UPDATE test_otp_codes SET created_at = :c, expires_at = :e "
+                    "WHERE phone_e164 = :p AND purpose = :purpose "
+                    "AND consumed_at IS NULL"
             ),
             {"c": now - timedelta(minutes=10), "e": now - timedelta(minutes=1), "p": phone, "purpose": purpose},
         )
@@ -642,7 +644,9 @@ class TestTestOtpRetrieveEndpoint:
             now = datetime.now(timezone.utc)
             db_session.execute(
                 text(
-                    "UPDATE test_otp_codes SET created_at = :c, expires_at = :e WHERE phone_e164 = :p AND purpose = :purpose AND consumed_at IS NULL"
+                    "UPDATE test_otp_codes SET created_at = :c, expires_at = :e "
+                    "WHERE phone_e164 = :p AND purpose = :purpose "
+                    "AND consumed_at IS NULL"
                 ),
                 {"c": now - timedelta(minutes=10), "e": now - timedelta(minutes=1), "p": phone, "purpose": purpose},
             )
