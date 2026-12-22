@@ -57,15 +57,24 @@ MAX_FAILED_ATTEMPTS_PER_CODE = 5
 
 
 def _encrypt_code(code: str, key: bytes) -> str:
-    """Encrypt a 6-digit OTP code with Fernet (32-byte key)."""
+    """Encrypt a 6-digit OTP code with Fernet (AES-128-CBC + HMAC).
+
+    ``key`` is 32 raw random bytes. The ciphertext is URL-safe base64 and never
+    equals the plaintext code. The key is never logged or returned from this
+    module.
+    """
     f = Fernet(base64.urlsafe_b64encode(key))
     return f.encrypt(code.encode()).decode()
 
 
-def _decrypt_code(encrypted: str, key: bytes) -> str:
-    """Decrypt a Fernet-encrypted OTP code. Raises InvalidToken on wrong key."""
+def _decrypt_code(ciphertext: str, key: bytes) -> str:
+    """Decrypt a Fernet-encrypted OTP code back to the 6-digit plaintext.
+
+    ``key`` is 32 raw random bytes (the same bytes used for encryption).
+    Raises ``InvalidToken`` if the key is wrong or the ciphertext is tampered.
+    """
     f = Fernet(base64.urlsafe_b64encode(key))
-    return f.decrypt(encrypted.encode()).decode()
+    return f.decrypt(ciphertext.encode()).decode()
 
 
 @dataclass(frozen=True)
@@ -145,18 +154,15 @@ class TestOtpProvider:
     - SOFRA_TEST_NEON_BRANCH_ID=br-dark-cloud-belnx5ue
     - DATABASE_URL targets the sofra_test database
 
-    Stores OTP codes in the durable ``test_otp_codes`` table so multiple
-    backend instances against the same Neon test database share a single OTP
-    store that survives restarts. The plaintext code is never persisted:
-    rows store Fernet ciphertext when ``AUTH_OTP_ENCRYPTION_KEY`` is
-    configured, or plaintext when it is absent (local dev only).
-    Authorized testers retrieve codes via the protected /test/otp endpoint.
+    Stores OTP codes in the shared ``test_otp_codes`` table so multiple
+    backend instances against the same Neon test database see a single store
+    and codes survive restarts. Authorized testers retrieve codes via the
+    protected /test/otp endpoint.
     Never logs or exposes OTP codes in public API responses.
     Preserves all security controls (expiry, rate limits, attempt limits, one-time use).
     """
 
     enabled = True
-
     _required_project_id = "shiny-haze-64305107"
     _required_branch_id = "br-dark-cloud-belnx5ue"
 
@@ -177,7 +183,6 @@ class TestOtpProvider:
         # Verify DATABASE_URL targets sofra_test
         try:
             from app.core.config import get_database_url
-
             if get_database_url().database != "sofra_test":
                 return False
         except Exception:
@@ -243,28 +248,20 @@ class TestOtpProvider:
             return None
         stored_code = record.code
         if encryption_key is not None:
-            try:
-                stored_code = _decrypt_code(stored_code, encryption_key)
-            except InvalidToken:
-                return None
+            stored_code = _decrypt_code(stored_code, encryption_key)
         return stored_code, record.expires_at
 
     @classmethod
     def consume_otp(
         cls, session: Session, phone_e164: str, purpose: str
     ) -> None:
-        record = session.scalar(
-            select(TestOtpCode)
-            .where(
+        session.execute(
+            delete(TestOtpCode).where(
                 TestOtpCode.phone_e164 == phone_e164,
                 TestOtpCode.purpose == purpose,
                 TestOtpCode.consumed_at.is_(None),
             )
-            .with_for_update()
         )
-        if record is not None:
-            record.consumed_at = datetime.now(timezone.utc)
-            session.flush()
 
     def send(
         self,
@@ -508,5 +505,5 @@ def consume_failed_delivery(session: Session, record_id: uuid.UUID) -> None:
         session.commit()
 
     # Clean up test provider store if active.
-    if TestOtpProvider._is_test_environment():
+    if TestOtpProvider._is_test_environment() and record is not None:
         TestOtpProvider.consume_otp(session, record.phone_e164, record.purpose)

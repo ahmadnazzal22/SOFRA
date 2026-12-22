@@ -873,21 +873,6 @@ def test_verify_phone_rejects_after_max_failed_attempts(
 ) -> None:
     _seed_customer_role(db_session)
     phone = "+962790000206"
-    start = datetime.now(timezone.utc)
-    result = register_customer(db_session, phone, "StrongPass123456!", auth_settings)
-    wrong_code = "000000" if result.code != "000000" else "000001"
-    # First 5 failures consume the code (each raises InvalidOtp).
-    for i in range(MAX_FAILED_ATTEMPTS_PER_CODE):
-        with pytest.raises(InvalidOtp):
-            verify_otp(
-                db_session, phone, "registration", wrong_code, auth_settings,
-                now=start + timedelta(seconds=i * 2),
-            )
-def test_verify_phone_rejects_after_max_failed_attempts(
-    db_session: Session, auth_settings: AuthSettings
-) -> None:
-    _seed_customer_role(db_session)
-    phone = "+962790000206"
     result = register_customer(db_session, phone, "StrongPass123456!", auth_settings)
     wrong_code = "000000" if result.code != "000000" else "000001"
     start = datetime.now(timezone.utc)

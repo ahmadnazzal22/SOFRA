@@ -198,12 +198,20 @@ APPROVED_EXTERNAL_REVISIONS: dict[str, dict[str, str]] = {
         "purpose_table": "roles",
         "purpose_constraint": "ck_roles_key",
     },
-    # Seed default global roles (customer, courier, admin) idempotently.
+    # Seed default global roles (customer, staff) as data rows in the roles table.
     "f03866d88101": {
         "down_revision": "v20261211_staff_role",
         "filename": "f03866d88101_seed_default_global_roles.py",
         "purpose_table": "roles",
         "purpose_constraint": "",
+    },
+    # OTP encryption at rest: TestOtpCode.code widened to String(256) and
+    # stored as Fernet ciphertext when AUTH_OTP_ENCRYPTION_KEY is provided.
+    "t20261220testotp": {
+        "down_revision": "f03866d88101",
+        "filename": "t20261220_test_otp_codes.py",
+        "purpose_table": "test_otp_codes",
+        "purpose_constraint": "ck_test_otp_codes_expires_after_creation",
     },
 }
 PEER_BACKEND = Path(

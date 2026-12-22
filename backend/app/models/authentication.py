@@ -177,6 +177,66 @@ class PhoneVerificationCode(Base):
     user: Mapped[User | None] = relationship()
 
 
+class TestOtpCode(Base):
+    """Durable test-only OTP code store shared across backend instances.
+
+    Backs ``TestOtpProvider`` so that OTP codes issued in the isolated Neon
+    test deployment are visible to every backend instance and survive
+    restarts. Rows are created by ``issue_otp``, retrieved by authorized
+    testers via ``GET /test/otp``, and consumed by ``verify_otp``.
+    """
+
+    __tablename__ = "test_otp_codes"
+    __table_args__ = (
+        CheckConstraint(
+            "phone_e164 ~ '^[+][1-9][0-9]{7,14}$'",
+            name="ck_test_otp_codes_phone_e164",
+        ),
+        CheckConstraint(
+            "purpose IN ('registration', 'password_reset', 'phone_change', "
+            "'invitation_acceptance')",
+            name="ck_test_otp_codes_purpose",
+        ),
+        CheckConstraint(
+            "length(code) > 0", name="ck_test_otp_codes_code_nonempty"
+        ),
+        CheckConstraint(
+            "attempt_count >= 0", name="ck_test_otp_codes_attempt_count"
+        ),
+        CheckConstraint(
+            "expires_at > created_at",
+            name="ck_test_otp_codes_expires_after_creation",
+        ),
+        Index(
+            "ix_test_otp_codes_phone_purpose_unconsumed",
+            "phone_e164",
+            "purpose",
+            unique=True,
+            postgresql_where=text("consumed_at IS NULL"),
+        ),
+        Index("ix_test_otp_codes_expires_at", "expires_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    phone_e164: Mapped[str] = mapped_column(String(16), nullable=False)
+    purpose: Mapped[str] = mapped_column(String(24), nullable=False)
+    code: Mapped[str] = mapped_column(String(256), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempt_count: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+
 class OtpDeliveryReceipt(Base):
     """Provider-side delivery receipt for one issued OTP message.
 
@@ -584,65 +644,3 @@ class AuthAuditLog(Base):
 
     actor: Mapped[User | None] = relationship(foreign_keys=[actor_user_id])
     subject: Mapped[User | None] = relationship(foreign_keys=[subject_user_id])
-
-
-class TestOtpCode(Base):
-    """Persistent, encrypted test OTP storage shared across backend instances.
-
-    Rows store the Fernet-encrypted 6-digit code (never plaintext). The
-    plaintext code is retrievable only via the protected /test/otp endpoint
-    when AUTH_OTP_ENCRYPTION_KEY is configured; without the key, codes are
-    stored and returned as plaintext (backward compatibility for local dev).
-    """
-
-    __tablename__ = "test_otp_codes"
-    __table_args__ = (
-        CheckConstraint(
-            "phone_e164 ~ '^[+][1-9][0-9]{7,14}$'",
-            name="ck_test_otp_codes_phone_e164",
-        ),
-        CheckConstraint(
-            "purpose IN ('registration', 'password_reset', 'phone_change', "
-            "'invitation_acceptance')",
-            name="ck_test_otp_codes_purpose",
-        ),
-        CheckConstraint(
-            "length(code) > 0", name="ck_test_otp_codes_code_nonempty"
-        ),
-        CheckConstraint(
-            "attempt_count >= 0", name="ck_test_otp_codes_attempt_count"
-        ),
-        CheckConstraint(
-            "expires_at > created_at",
-            name="ck_test_otp_codes_expires_after_creation",
-        ),
-        Index(
-            "ix_test_otp_codes_phone_purpose_unconsumed",
-            "phone_e164",
-            "purpose",
-            unique=True,
-            postgresql_where=text("consumed_at IS NULL"),
-        ),
-        Index("ix_test_otp_codes_expires_at", "expires_at"),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    phone_e164: Mapped[str] = mapped_column(String(16), nullable=False)
-    purpose: Mapped[str] = mapped_column(String(24), nullable=False)
-    code: Mapped[str] = mapped_column(String(256), nullable=False)
-    expires_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
-    consumed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    attempt_count: Mapped[int] = mapped_column(
-        Integer, default=0, server_default="0", nullable=False
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        server_default=func.now(),
-    )

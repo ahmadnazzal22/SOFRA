@@ -50,6 +50,7 @@ class AuthSettings:
     jwt_issuer: str
     jwt_audience: str
     otp_hmac_secret: bytes
+    otp_encryption_key: bytes | None = None
     mfa_encryption_key: bytes | None = None
     # M9: the single source of truth for the access-token lifetime. It is
     # deliberately not environment-configurable: the approved policy is a
@@ -60,11 +61,6 @@ class AuthSettings:
     # Web-only Google sign-in. The BFF owns the client secret and the OAuth
     # handshake; FastAPI only needs the public client ID to validate `aud`.
     google_client_id: str | None = None
-    # M9: OTP encryption-at-rest key. Encrypts TestOtpCode.code when provided;
-    # codes are stored as plaintext when absent (local dev only). Must be a
-    # URL-safe base64 encoding of exactly 32 random bytes, independent of the
-    # JWT signing secret and OTP HMAC secret.
-    otp_encryption_key: bytes | None = None
 
     @classmethod
     def from_environment(cls) -> AuthSettings:
@@ -79,6 +75,30 @@ class AuthSettings:
             raise RuntimeError("AUTH_OTP_HMAC_SECRET must contain at least 32 bytes.")
         if jwt_secret == otp_secret:
             raise RuntimeError("JWT and OTP HMAC secrets must be different.")
+        otp_enc_key_value = os.getenv("AUTH_OTP_ENCRYPTION_KEY", "")
+        otp_enc_key: bytes | None = None
+        if otp_enc_key_value:
+            if any(
+                char
+                not in ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_=")
+                for char in otp_enc_key_value
+            ):
+                raise RuntimeError(
+                    "AUTH_OTP_ENCRYPTION_KEY must be URL-safe base64 for 32 random bytes."
+                )
+            try:
+                padded_value = otp_enc_key_value + "=" * (-len(otp_enc_key_value) % 4)
+                otp_enc_key = base64.b64decode(
+                    padded_value, altchars=b"-_", validate=True
+                )
+            except (binascii.Error, ValueError):
+                raise RuntimeError(
+                    "AUTH_OTP_ENCRYPTION_KEY must be URL-safe base64 for 32 random bytes."
+                ) from None
+            if otp_enc_key is not None and len(otp_enc_key) != 32:
+                raise RuntimeError(
+                    "AUTH_OTP_ENCRYPTION_KEY must encode exactly 32 random bytes."
+                )
         mfa_key_value = _mfa_encryption_key_value()
         if not mfa_key_value:
             raise RuntimeError(
@@ -107,43 +127,24 @@ class AuthSettings:
             raise RuntimeError(
                 "The MFA encryption key must be independent of other auth secrets."
             )
+        if otp_enc_key is not None and otp_enc_key in {
+            jwt_secret,
+            otp_secret,
+            mfa_key,
+        }:
+            raise RuntimeError(
+                "The OTP encryption key must be independent of other auth secrets."
+            )
         if algorithm != "HS256":
             raise RuntimeError("Only HS256 is currently supported for JWT signing.")
-        # M9: validate the optional OTP encryption-at-rest key.
-        otp_enc_key_value = os.getenv("AUTH_OTP_ENCRYPTION_KEY", "").strip()
-        otp_enc_key: bytes | None = None
-        if otp_enc_key_value:
-            if any(
-                char
-                not in ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_=")
-                for char in otp_enc_key_value
-            ):
-                raise RuntimeError(
-                    "AUTH_OTP_ENCRYPTION_KEY must be URL-safe base64 for 32 random bytes."
-                )
-            try:
-                padded_value = otp_enc_key_value + "=" * (-len(otp_enc_key_value) % 4)
-                otp_enc_key = base64.b64decode(padded_value, altchars=b"-_", validate=True)
-            except (binascii.Error, ValueError):
-                raise RuntimeError(
-                    "AUTH_OTP_ENCRYPTION_KEY must be URL-safe base64 for 32 random bytes."
-                ) from None
-            if otp_enc_key is not None and len(otp_enc_key) != 32:
-                raise RuntimeError(
-                    "AUTH_OTP_ENCRYPTION_KEY must encode exactly 32 random bytes."
-                )
-            if otp_enc_key in {jwt_secret, otp_secret, mfa_key or b""}:
-                raise RuntimeError(
-                    "The OTP encryption key must be independent of other auth secrets."
-                )
         return cls(
             jwt_signing_secret=jwt_secret,
             jwt_algorithm=algorithm,
             jwt_issuer=os.getenv("AUTH_JWT_ISSUER", "sofra"),
             jwt_audience=os.getenv("AUTH_JWT_AUDIENCE", "sofra-api"),
             otp_hmac_secret=otp_secret,
-            mfa_encryption_key=mfa_key,
             otp_encryption_key=otp_enc_key,
+            mfa_encryption_key=mfa_key,
             trusted_proxy_ips=_trusted_proxy_ips(),
             google_client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip() or None,
         )
