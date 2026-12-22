@@ -1,7 +1,7 @@
 """Add test_otp_codes for shared persistent TestOtpProvider storage.
 
 Revision ID: t20261220testotp
-Revises: f03866d88101
+Revises: pw_change_req
 Create Date: 2026-12-22
 
 The TestOtpProvider previously kept OTP codes in a thread-safe in-memory
@@ -25,7 +25,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision = "t20261220testotp"
-down_revision = "f03866d88101"
+down_revision = "pw_change_req"
 branch_labels = None
 depends_on = None
 
@@ -58,6 +58,15 @@ def upgrade() -> None:
             sa.DateTime(timezone=True),
             nullable=False,
             server_default=sa.text("now()"),
+        ),
+        sa.CheckConstraint(
+            "phone_e164 ~ '^[+][1-9][0-9]{7,14}$'",
+            name="ck_test_otp_codes_phone_e164",
+        ),
+        sa.CheckConstraint(
+            "purpose IN ('registration', 'password_reset', 'phone_change', "
+            "'invitation_acceptance')",
+            name="ck_test_otp_codes_purpose",
         ),
         sa.CheckConstraint(
             "length(code) > 0", name="ck_test_otp_codes_code_nonempty"

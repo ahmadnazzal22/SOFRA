@@ -22,6 +22,7 @@ import pytest
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.orm import Session
 
+from app.db.session import _get_search_path
 from app.services.finance.audit_copy import (
     PASSWORD_SENTINEL,
     REDACTED,
@@ -99,10 +100,14 @@ def _create_database(db: EphemeralDatabase, name: str) -> str:
     ``pg_dump --schema-only`` and restore it as the privileged role.
     """
     admin = create_engine(db.admin_url, isolation_level="AUTOCOMMIT")
+    search_path = _get_search_path()
+    schema = search_path.split(",")[0].strip('"')
     try:
         with admin.connect() as conn:
             conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
             conn.execute(text(f'CREATE DATABASE "{name}" OWNER sofra'))
+            conn.execute(text(f'ALTER DATABASE "{name}" SET search_path TO {search_path}'))
+            conn.execute(text(f"SET search_path TO {search_path}"))
             revision = conn.scalar(text("SELECT version_num FROM alembic_version"))
     finally:
         admin.dispose()
@@ -152,11 +157,18 @@ def _create_database(db: EphemeralDatabase, name: str) -> str:
             conn.execute(
                 text("GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO sofra")
             )
+            conn.execute(text(f'GRANT USAGE ON SCHEMA "{schema}" TO sofra'))
+            conn.execute(
+                text(f"GRANT ALL ON ALL TABLES IN SCHEMA \"{schema}\" TO sofra")
+            )
+            conn.execute(
+                text(f"GRANT ALL ON ALL SEQUENCES IN SCHEMA \"{schema}\" TO sofra")
+            )
             conn.execute(
                 text("INSERT INTO alembic_version (version_num) VALUES (:v)"),
                 {"v": revision},
             )
-            exists = conn.scalar(text("SELECT to_regclass('public.finance_refunds')"))
+            exists = conn.scalar(text("SELECT to_regclass('finance_refunds')"))
             assert exists is not None, "the cloned schema is missing finance_refunds"
     finally:
         target_engine.dispose()

@@ -957,7 +957,7 @@ def verify_schema_parity(*, package_dir: str | Path, target_url: str) -> dict[st
             for spec in TABLES:
                 exists = conn.scalar(
                     text("SELECT to_regclass(:qualified)"),
-                    {"qualified": f"public.{spec.name}"},
+                    {"qualified": spec.name},
                 )
                 if exists is None:
                     issues[f"table_missing:{spec.name}"] = 1
@@ -967,7 +967,8 @@ def verify_schema_parity(*, package_dir: str | Path, target_url: str) -> dict[st
                     for name in conn.execute(
                         text(
                             "SELECT column_name FROM information_schema.columns "
-                            "WHERE table_schema = 'public' AND table_name = :name"
+                            "WHERE table_name = :name "
+                            "AND table_schema = ANY (current_schemas(true))"
                         ),
                         {"name": spec.name},
                     ).scalars()

@@ -375,11 +375,11 @@ def test_login_with_new_password_succeeds_after_reset(
         auth_settings,
     )
 
-    pair = login(
+    result = login(
         db_session, user.phone_e164, "NewCorrectPassword123!", auth_settings
     )
-    assert pair.session_id is not None
-    assert pair.access_token is not None
+    assert result.pair.session_id is not None
+    assert result.pair.access_token is not None
 
 
 def test_access_token_invalid_after_password_reset(

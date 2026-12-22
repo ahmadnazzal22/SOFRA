@@ -13,14 +13,16 @@ from app.api.deps import get_current_user
 from app.api.routes.auth import register, verify_phone_route
 from app.core.auth_settings import AuthSettings
 from app.models.authentication import (
+    PhoneVerificationCode,
     PhoneVerificationLimit,
     RefreshSession,
 )
 from app.models.identity import Permission, Role, User
 from app.models.stores import Store, StoreMembership, StoreRole, StoreRolePermission
 from app.schemas.auth import RegisterRequest, VerifyPhoneRequest
+from app.services.admin_username_login import login_admin_by_username
 from app.services.audit import record_event
-from app.services.auth import AuthenticationRejected, login
+from app.services.auth import AuthenticationRejected, login, register_customer, verify_phone
 from app.services.authorization import (
     AuthorizationDenied,
     has_store_permission,
@@ -34,6 +36,7 @@ from app.services.invitations import (
     request_invitation_otp,
 )
 from app.services.otp import (
+    MAX_FAILED_ATTEMPTS_PER_CODE,
     FakeOtpProvider,
     InvalidOtp,
     OtpDispatcher,
@@ -302,13 +305,13 @@ def test_login_replaces_old_session_and_refresh_reuse_revokes_current(
     first = login(
         db_session, user.phone_e164, "correct-horse-battery-staple", auth_settings
     )
-    first_session = db_session.get(RefreshSession, first.session_id)
+    first_session = db_session.get(RefreshSession, first.pair.session_id)
     assert first_session is not None and first_session.revoked_at is None
     second = login(
         db_session, user.phone_e164, "correct-horse-battery-staple", auth_settings
     )
     assert first_session.revoked_at is not None
-    current_session = db_session.get(RefreshSession, second.session_id)
+    current_session = db_session.get(RefreshSession, second.pair.session_id)
     assert current_session is not None and current_session.revoked_at is None
     assert (
         db_session.scalar(
@@ -319,14 +322,14 @@ def test_login_replaces_old_session_and_refresh_reuse_revokes_current(
         == 1
     )
     rotated_access, replacement, _ = rotate_refresh_token(
-        db_session, second.refresh_token, auth_settings
+        db_session, second.pair.refresh_token, auth_settings
     )
     assert decode_access_token(rotated_access, auth_settings)["sid"] == str(
-        second.session_id
+        second.pair.session_id
     )
-    assert hash_refresh_token(replacement) != hash_refresh_token(second.refresh_token)
+    assert hash_refresh_token(replacement) != hash_refresh_token(second.pair.refresh_token)
     with pytest.raises(RefreshReuseDetected):
-        rotate_refresh_token(db_session, second.refresh_token, auth_settings)
+        rotate_refresh_token(db_session, second.pair.refresh_token, auth_settings)
     assert current_session.revoked_at is not None
     assert current_session.revoke_reason == "refresh_token_reuse"
 
@@ -343,7 +346,7 @@ def test_failed_login_is_generic_and_password_reset_revokes_sessions(
     pair = login(
         db_session, user.phone_e164, "correct-horse-battery-staple", auth_settings
     )
-    assert pair.session_id is not None
+    assert pair.pair.session_id is not None
 
 
 def test_invitation_acceptance_and_cancellation_are_one_time(
@@ -766,3 +769,248 @@ def test_recover_preserves_mfa_and_revokes_sessions(
         )
     )
     assert revoked >= 0
+
+
+def _seed_customer_role(session: Session) -> Role:
+    role = session.scalar(select(Role).where(Role.key == "customer"))
+    if role is None:
+        role = Role(key="customer", name="Customer")
+        session.add(role)
+        session.flush()
+    return role
+
+
+def test_register_customer_creates_pending_user_and_issues_otp(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    _seed_customer_role(db_session)
+    phone = "+962790000201"
+    result = register_customer(db_session, phone, "StrongPass123456!", auth_settings)
+    assert result.record is not None
+    assert result.code is not None
+    assert len(result.code) == 6
+    assert result.record.phone_e164 == phone
+    assert result.record.purpose == "registration"
+    assert result.record.consumed_at is None
+    user = db_session.scalar(
+        select(User).where(User.phone_e164 == phone)
+    )
+    assert user is not None
+    assert user.status == "pending"
+    assert user.phone_verified_at is None
+
+
+def test_register_customer_idempotent_for_existing_active_user(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    _seed_customer_role(db_session)
+    phone = "+962790000202"
+    # First registration creates the user.
+    result = register_customer(db_session, phone, "StrongPass123456!", auth_settings)
+    assert result.record is not None
+    # Verify the OTP to activate the user.
+    user = verify_phone(db_session, phone, result.code, auth_settings)
+    assert user.status == "active"
+    # Re-registration for an active user returns no OTP.
+    result2 = register_customer(db_session, phone, "StrongPass123456!", auth_settings)
+    assert result2.record is None
+    assert result2.code is None
+
+
+def test_verify_phone_activates_user(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    _seed_customer_role(db_session)
+    phone = "+962790000203"
+    result = register_customer(db_session, phone, "StrongPass123456!", auth_settings)
+    user = verify_phone(db_session, phone, result.code, auth_settings)
+    assert user.status == "active"
+    assert user.phone_verified_at is not None
+
+
+def test_verify_phone_rejects_expired_otp(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    _seed_customer_role(db_session)
+    phone = "+962790000204"
+    now = datetime.now(timezone.utc)
+    # Register but do NOT verify: keep the OTP unconsumed so we can expire it.
+    result = register_customer(db_session, phone, "StrongPass123456!", auth_settings)
+    code_row = db_session.scalar(
+        select(PhoneVerificationCode)
+        .where(
+            PhoneVerificationCode.phone_e164 == phone,
+            PhoneVerificationCode.purpose == "registration",
+            PhoneVerificationCode.consumed_at.is_(None),
+        )
+    )
+    code_row.created_at = now - timedelta(minutes=2)
+    code_row.expires_at = now - timedelta(minutes=1)
+    db_session.flush()
+    with pytest.raises(InvalidOtp):
+        verify_otp(
+            db_session, phone, "registration", result.code, auth_settings, now=now
+        )
+
+
+def test_verify_phone_rejects_consumed_otp(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    _seed_customer_role(db_session)
+    phone = "+962790000205"
+    result = register_customer(db_session, phone, "StrongPass123456!", auth_settings)
+    verify_otp(
+        db_session, phone, "registration", result.code, auth_settings
+    )
+    with pytest.raises(InvalidOtp):
+        verify_otp(
+            db_session, phone, "registration", result.code, auth_settings
+        )
+
+
+def test_verify_phone_rejects_after_max_failed_attempts(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    _seed_customer_role(db_session)
+    phone = "+962790000206"
+    result = register_customer(db_session, phone, "StrongPass123456!", auth_settings)
+    wrong_code = "000000" if result.code != "000000" else "000001"
+    start = datetime.now(timezone.utc)
+    # First 5 failures consume the code (each raises InvalidOtp). Advance now
+    # after each attempt so the previous backoff window has expired.
+    for i in range(MAX_FAILED_ATTEMPTS_PER_CODE):
+        with pytest.raises(InvalidOtp):
+            verify_otp(
+                db_session, phone, "registration", wrong_code, auth_settings,
+                now=start + timedelta(seconds=i * 40),
+            )
+    # The OTP row must be consumed.
+    code_row = db_session.scalar(
+        select(PhoneVerificationCode)
+        .where(
+            PhoneVerificationCode.phone_e164 == phone,
+            PhoneVerificationCode.purpose == "registration",
+        )
+    )
+    assert code_row.consumed_at is not None
+    # A sixth attempt must be rate-limited (blocked_until is set).
+    with pytest.raises(OtpRateLimited):
+        verify_otp(
+            db_session, phone, "registration", result.code, auth_settings
+        )
+
+
+def _seed_admin_user(
+    db_session: Session, username: str = "sofra.admin", phone: str = "+962790000301"
+) -> User:
+    admin_role = db_session.scalar(select(Role).where(Role.key == "admin"))
+    if admin_role is None:
+        admin_role = Role(key="admin", name="Admin")
+        db_session.add(admin_role)
+        db_session.flush()
+    user = User(
+        id=uuid.uuid4(),
+        phone_e164=phone,
+        password_hash=hash_password("StrongAdminPass123456!"),
+        role_id=admin_role.id,
+        status="active",
+        phone_verified_at=datetime.now(timezone.utc),
+        username=username,
+        full_name="Test Administrator",
+    )
+    db_session.add(user)
+    db_session.flush()
+    return user
+
+
+def _seed_admin_mfa_credential(db_session: Session, user: User) -> None:
+    from app.models.authentication import AdminMfaCredential
+
+    cred = AdminMfaCredential(
+        user_id=user.id,
+        encrypted_secret=b"x" * 32,
+        enabled_at=datetime.now(timezone.utc),
+    )
+    db_session.add(cred)
+    db_session.flush()
+
+
+def test_admin_login_fails_when_no_admin_user(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    from app.services.admin_username_login import AdminUsernameLoginRejected
+
+    with pytest.raises(AdminUsernameLoginRejected):
+        login_admin_by_username(
+            db_session, "nonexistent.admin", "WrongPass123456!", auth_settings
+        )
+
+
+def test_admin_login_fails_with_wrong_password(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    from app.services.admin_username_login import AdminUsernameLoginRejected
+
+    _seed_admin_user(db_session)
+    with pytest.raises(AdminUsernameLoginRejected):
+        login_admin_by_username(
+            db_session, "sofra.admin", "WrongPass123456!", auth_settings
+        )
+
+
+def test_admin_login_rejects_inactive_account(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    from app.services.admin_username_login import AdminUsernameLoginRejected
+
+    admin_role = db_session.scalar(select(Role).where(Role.key == "admin"))
+    if admin_role is None:
+        admin_role = Role(key="admin", name="Admin")
+        db_session.add(admin_role)
+        db_session.flush()
+    user = User(
+        id=uuid.uuid4(),
+        phone_e164="+962790000302",
+        password_hash=hash_password("StrongAdminPass123456!"),
+        role_id=admin_role.id,
+        status="suspended",
+        phone_verified_at=datetime.now(timezone.utc),
+        username="sofra.admin.suspended",
+        full_name="Suspended Administrator",
+    )
+    db_session.add(user)
+    db_session.flush()
+    with pytest.raises(AdminUsernameLoginRejected):
+        login_admin_by_username(
+            db_session, "sofra.admin.suspended", "StrongAdminPass123456!", auth_settings
+        )
+
+
+def test_admin_login_requires_mfa_enrollment(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    from app.services.admin_username_login import AdminUsernameLoginRejected
+
+    _seed_admin_user(db_session)
+    # No AdminMfaCredential: login must reject with MFA-not-enrolled.
+    with pytest.raises(AdminUsernameLoginRejected) as exc:
+        login_admin_by_username(
+            db_session, "sofra.admin", "StrongAdminPass123456!", auth_settings
+        )
+    assert "MFA is not enrolled" in str(exc.value)
+
+
+def test_admin_login_returns_challenge_when_mfa_enrolled(
+    db_session: Session, auth_settings: AuthSettings
+) -> None:
+    from app.services.admin_username_login import login_admin_by_username
+
+    user = _seed_admin_user(db_session)
+    _seed_admin_mfa_credential(db_session, user)
+    result = login_admin_by_username(
+        db_session, "sofra.admin", "StrongAdminPass123456!", auth_settings
+    )
+    assert result.pair is None
+    assert result.challenge is not None
+    assert result.challenge.token is not None
+    assert result.requires_password_change is False

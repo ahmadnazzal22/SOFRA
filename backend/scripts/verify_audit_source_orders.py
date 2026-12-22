@@ -36,6 +36,8 @@ if __package__ in (None, ""):  # allow ``python scripts/verify_audit_source_orde
 from sqlalchemy import create_engine, text  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
 
+from app.db.session import _get_search_path  # noqa: E402
+
 BLOCKED_DATABASES = {
     "sofra",
     "sofra_dev",
@@ -78,10 +80,11 @@ def check(url_text: str) -> dict[str, object]:
     engine = create_engine(url_text, pool_pre_ping=True)
     try:
         with engine.connect() as conn:
+            conn.execute(text(f"SET search_path TO {_get_search_path()}"))
             conn.execute(text("SET TRANSACTION READ ONLY"))
-            exists = conn.scalar(text("SELECT to_regclass('public.orders')"))
+            exists = conn.scalar(text("SELECT to_regclass('orders')"))
             if exists is None:
-                raise RuntimeError("the source has no public.orders table")
+                raise RuntimeError("the source has no orders table")
             total = int(conn.scalar(text("SELECT count(*) FROM orders")) or 0)
             non_test = int(
                 conn.scalar(

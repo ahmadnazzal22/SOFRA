@@ -159,9 +159,6 @@ def get_order_tracking_compat(
     if delivery is not None and delivery.courier_id is not None:
         courier_user = session.get(User, delivery.courier_id)
         if courier_user is not None:
-            profile = session.scalar(
-                select(CourierProfile).where(CourierProfile.user_id == courier_user.id)
-            )
             courier_out = _TrackingCourier(
                 display_name=courier_user.full_name
                 or courier_user.username

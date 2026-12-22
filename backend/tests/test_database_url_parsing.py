@@ -15,23 +15,20 @@ Covers:
 
 from __future__ import annotations
 
-import os
 import sys
 from unittest.mock import patch
 
 import pytest
-from sqlalchemy.engine import make_url
 
 # Ensure backend is on path
 sys.path.insert(0, r"C:\dev\SOFRA\backend")
 
 from app.core.config import (
-    _sanitize_database_url,
     _classify_url_error,
     _database_url_from_environment,
-    get_database_url,
-    get_test_database_url,
+    _sanitize_database_url,
     get_expected_test_database_name,
+    get_test_database_url,
 )
 
 
