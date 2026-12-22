@@ -1,21 +1,26 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import os
 import secrets
-import threading
 import uuid
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
 
-from sqlalchemy import select
+from cryptography.fernet import Fernet, InvalidToken
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.auth_settings import AuthSettings
-from app.models.authentication import PhoneVerificationCode, PhoneVerificationLimit
+from app.models.authentication import (
+    PhoneVerificationCode,
+    PhoneVerificationLimit,
+    TestOtpCode,
+)
 
 
 class OtpError(RuntimeError):
@@ -49,6 +54,18 @@ class OtpDeliveryError(OtpError):
 # guessed wrong this many times it is consumed (invalidated) so only a freshly
 # requested code can be verified.
 MAX_FAILED_ATTEMPTS_PER_CODE = 5
+
+
+def _encrypt_code(code: str, key: bytes) -> str:
+    """Encrypt a 6-digit OTP code with Fernet (32-byte key)."""
+    f = Fernet(base64.urlsafe_b64encode(key))
+    return f.encrypt(code.encode()).decode()
+
+
+def _decrypt_code(encrypted: str, key: bytes) -> str:
+    """Decrypt a Fernet-encrypted OTP code. Raises InvalidToken on wrong key."""
+    f = Fernet(base64.urlsafe_b64encode(key))
+    return f.decrypt(encrypted.encode()).decode()
 
 
 @dataclass(frozen=True)
@@ -128,7 +145,11 @@ class TestOtpProvider:
     - SOFRA_TEST_NEON_BRANCH_ID=br-dark-cloud-belnx5ue
     - DATABASE_URL targets the sofra_test database
 
-    Stores OTP codes in a thread-safe in-memory map keyed by phone_e164+purpose.
+    Stores OTP codes in the durable ``test_otp_codes`` table so multiple
+    backend instances against the same Neon test database share a single OTP
+    store that survives restarts. The plaintext code is never persisted:
+    rows store Fernet ciphertext when ``AUTH_OTP_ENCRYPTION_KEY`` is
+    configured, or plaintext when it is absent (local dev only).
     Authorized testers retrieve codes via the protected /test/otp endpoint.
     Never logs or exposes OTP codes in public API responses.
     Preserves all security controls (expiry, rate limits, attempt limits, one-time use).
@@ -136,8 +157,6 @@ class TestOtpProvider:
 
     enabled = True
 
-    _store: dict[tuple[str, str], tuple[str, datetime]] = {}
-    _lock = threading.Lock()
     _required_project_id = "shiny-haze-64305107"
     _required_branch_id = "br-dark-cloud-belnx5ue"
 
@@ -158,6 +177,7 @@ class TestOtpProvider:
         # Verify DATABASE_URL targets sofra_test
         try:
             from app.core.config import get_database_url
+
             if get_database_url().database != "sofra_test":
                 return False
         except Exception:
@@ -165,26 +185,86 @@ class TestOtpProvider:
         return True
 
     @classmethod
-    def store_otp(cls, phone_e164: str, purpose: str, code: str, expires_at: datetime) -> None:
-        with cls._lock:
-            cls._store[(phone_e164, purpose)] = (code, expires_at)
+    def store_otp(
+        cls,
+        session: Session,
+        phone_e164: str,
+        purpose: str,
+        code: str,
+        expires_at: datetime,
+        *,
+        encryption_key: bytes | None = None,
+    ) -> None:
+        # Invalidate any prior unconsumed code for this phone+purpose so only
+        # the latest code is verifiable (single active code per purpose).
+        session.execute(
+            delete(TestOtpCode).where(
+                TestOtpCode.phone_e164 == phone_e164,
+                TestOtpCode.purpose == purpose,
+                TestOtpCode.consumed_at.is_(None),
+            )
+        )
+        stored_code = (
+            _encrypt_code(code, encryption_key) if encryption_key is not None else code
+        )
+        session.add(
+            TestOtpCode(
+                phone_e164=phone_e164,
+                purpose=purpose,
+                code=stored_code,
+                expires_at=expires_at,
+            )
+        )
+        session.flush()
 
     @classmethod
-    def retrieve_otp(cls, phone_e164: str, purpose: str) -> tuple[str, datetime] | None:
-        with cls._lock:
-            entry = cls._store.get((phone_e164, purpose))
-            if entry is None:
+    def retrieve_otp(
+        cls,
+        session: Session,
+        phone_e164: str,
+        purpose: str,
+        *,
+        encryption_key: bytes | None = None,
+    ) -> tuple[str, datetime] | None:
+        record = session.scalar(
+            select(TestOtpCode)
+            .where(
+                TestOtpCode.phone_e164 == phone_e164,
+                TestOtpCode.purpose == purpose,
+                TestOtpCode.consumed_at.is_(None),
+            )
+            .with_for_update()
+        )
+        if record is None:
+            return None
+        if datetime.now(timezone.utc) > record.expires_at:
+            record.consumed_at = datetime.now(timezone.utc)
+            session.flush()
+            return None
+        stored_code = record.code
+        if encryption_key is not None:
+            try:
+                stored_code = _decrypt_code(stored_code, encryption_key)
+            except InvalidToken:
                 return None
-            code, expires_at = entry
-            if datetime.now(timezone.utc) > expires_at:
-                del cls._store[(phone_e164, purpose)]
-                return None
-            return entry
+        return stored_code, record.expires_at
 
     @classmethod
-    def consume_otp(cls, phone_e164: str, purpose: str) -> None:
-        with cls._lock:
-            cls._store.pop((phone_e164, purpose), None)
+    def consume_otp(
+        cls, session: Session, phone_e164: str, purpose: str
+    ) -> None:
+        record = session.scalar(
+            select(TestOtpCode)
+            .where(
+                TestOtpCode.phone_e164 == phone_e164,
+                TestOtpCode.purpose == purpose,
+                TestOtpCode.consumed_at.is_(None),
+            )
+            .with_for_update()
+        )
+        if record is not None:
+            record.consumed_at = datetime.now(timezone.utc)
+            session.flush()
 
     def send(
         self,
@@ -344,7 +424,14 @@ def issue_otp(
     # Store OTP in test provider if active (test deployment only).
     # This allows authorized testers to retrieve the code via the protected endpoint.
     if TestOtpProvider._is_test_environment():
-        TestOtpProvider.store_otp(phone_e164, purpose, code, record.expires_at)
+        TestOtpProvider.store_otp(
+            session,
+            phone_e164,
+            purpose,
+            code,
+            record.expires_at,
+            encryption_key=settings.otp_encryption_key,
+        )
 
     return record, code
 
@@ -402,7 +489,7 @@ def verify_otp(
 
     # Consume OTP from test provider if active.
     if TestOtpProvider._is_test_environment():
-        TestOtpProvider.consume_otp(phone_e164, purpose)
+        TestOtpProvider.consume_otp(session, phone_e164, purpose)
 
     return record
 
@@ -422,4 +509,4 @@ def consume_failed_delivery(session: Session, record_id: uuid.UUID) -> None:
 
     # Clean up test provider store if active.
     if TestOtpProvider._is_test_environment():
-        TestOtpProvider.consume_otp(record.phone_e164, record.purpose)
+        TestOtpProvider.consume_otp(session, record.phone_e164, record.purpose)

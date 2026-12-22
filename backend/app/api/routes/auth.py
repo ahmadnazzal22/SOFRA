@@ -27,6 +27,7 @@ from app.schemas.auth import (
     AdminMfaEnrollmentRequestBody,
     AdminMfaEnrollmentResponse,
     AdminMfaReplacementActivationRequest,
+    ChangePasswordRequest,
     ForgotPasswordRequest,
     GoogleLoginRequest,
     GoogleNonceResponse,
@@ -46,7 +47,6 @@ from app.schemas.auth import (
     TokenResponse,
     UserResponse,
     VerifyPhoneRequest,
-    ChangePasswordRequest,
 )
 from app.schemas.google_oauth import (
     GoogleConfigResponse,
@@ -57,10 +57,10 @@ from app.schemas.google_oauth import (
     GoogleRegisterRequest,
 )
 from app.services.admin_username_login import (
-    AdminUsernameChallenge,
     AdminUsernameLoginRejected,
     login_admin_by_username,
 )
+from app.services.audit import record_event
 from app.services.auth import (
     AuthenticationRejected,
     OtpRequest,
@@ -75,8 +75,6 @@ from app.services.auth import (
     verify_admin_mfa,
     verify_phone,
 )
-from app.services.otp import TestOtpProvider
-from app.services.phone import normalize_phone
 from app.services.google_accounts import (
     GoogleAccountUnavailable as GoogleLoginAccountUnavailable,
 )
@@ -130,13 +128,13 @@ from app.services.otp import (
     OtpDeliveryError,
     OtpDispatcher,
     OtpRateLimited,
+    TestOtpProvider,
     default_otp_dispatcher,
 )
-from app.services.password import hash_password, verify_password
-from app.services.audit import record_event
 from app.services.otp_providers import generate_message_id
 from app.services.otp_reconciliation import record_delivery_result
-from app.services.phone import InvalidPhoneNumber
+from app.services.password import hash_password, verify_password
+from app.services.phone import InvalidPhoneNumber, normalize_phone
 from app.services.sessions import (
     revoke_all_sessions,
     revoke_session,
@@ -330,9 +328,15 @@ def retrieve_test_otp(
                 }
             ],
         ) from exc
-    entry = TestOtpProvider.retrieve_otp(phone_e164, body.purpose)
+    entry = TestOtpProvider.retrieve_otp(
+        session,
+        phone_e164,
+        body.purpose,
+        encryption_key=settings.otp_encryption_key,
+    )
     if entry is None:
         raise HTTPException(status_code=404, detail="No valid OTP found for this phone and purpose")
+    session.flush()
 
     code, expires_at = entry
     return TestOtpRetrieveResponse(
