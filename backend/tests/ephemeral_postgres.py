@@ -208,7 +208,7 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
                     # unix_socket_directories: the distro default
                     # /var/run/postgresql is not writable by the test user
                     # on CI runners (lock-file Permission denied at start).
-                    f"-p {port} -h 127.0.0.1 -c unix_socket_directories={Path('C:/Windows/Temp').as_posix()}",
+                    f"-p {port} -h 127.0.0.1 -c unix_socket_directories={workdir.as_posix()}",
                     "-w",
                     "start",
                 ]
