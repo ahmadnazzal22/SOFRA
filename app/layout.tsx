@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Alexandria, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
+import "./components/design-system.css";
 
 const display = Alexandria({
   subsets: ["arabic", "latin"],

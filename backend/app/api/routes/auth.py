@@ -73,8 +73,6 @@ from app.services.auth import (
     verify_admin_mfa,
     verify_phone,
 )
-from app.services.otp import TestOtpProvider
-from app.services.phone import normalize_phone
 from app.services.google_accounts import (
     GoogleAccountUnavailable as GoogleLoginAccountUnavailable,
 )
@@ -128,11 +126,12 @@ from app.services.otp import (
     OtpDeliveryError,
     OtpDispatcher,
     OtpRateLimited,
+    TestOtpProvider,
     default_otp_dispatcher,
 )
 from app.services.otp_providers import generate_message_id
 from app.services.otp_reconciliation import record_delivery_result
-from app.services.phone import InvalidPhoneNumber
+from app.services.phone import InvalidPhoneNumber, normalize_phone
 from app.services.sessions import (
     revoke_all_sessions,
     revoke_session,
@@ -325,7 +324,7 @@ def retrieve_test_otp(
                 }
             ],
         ) from exc
-    entry = TestOtpProvider.retrieve_otp(phone_e164, body.purpose)
+    entry = TestOtpProvider.retrieve_otp(session, phone_e164, body.purpose)
     if entry is None:
         raise HTTPException(status_code=404, detail="No valid OTP found for this phone and purpose")
 

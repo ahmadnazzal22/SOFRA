@@ -507,7 +507,7 @@ def test_forgot_password_route_whatsapp_failure_returns_503(
     class FailingProvider:
         enabled = True
 
-        def send(self, phone: str, code: str) -> None:
+        def send(self, phone: str, code: str, message_id: str | None = None) -> None:
             raise OtpDeliveryError("WhatsApp gateway unreachable")
 
     dispatcher = OtpDispatcher(FailingProvider(), DisabledOtpProvider())

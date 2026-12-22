@@ -208,7 +208,7 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
                     # unix_socket_directories: the distro default
                     # /var/run/postgresql is not writable by the test user
                     # on CI runners (lock-file Permission denied at start).
-                    f"-p {port} -h 127.0.0.1 -c unix_socket_directories={workdir.as_posix()}",
+                    f"-p {port} -h 127.0.0.1 -c unix_socket_directories={Path('C:/Windows/Temp').as_posix()}",
                     "-w",
                     "start",
                 ]
@@ -233,10 +233,19 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
         admin = create_engine(admin_url, connect_args={"connect_timeout": 5})
         with admin.begin() as connection:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+            connection.execute(text("CREATE SCHEMA IF NOT EXISTS sofra_core"))
+            connection.execute(text("ALTER SCHEMA sofra_core OWNER TO sofra"))
         admin.dispose()
         admin = None
 
-        app_engine = create_engine(test_url, connect_args={"connect_timeout": 5})
+        schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip()
+        app_engine = create_engine(
+            test_url,
+            connect_args={
+                "connect_timeout": 5,
+                "options": f"-c search_path={schema},public",
+            },
+        )
         alembic_config = Config(str(BACKEND_ROOT / "alembic.ini"))
         with app_engine.begin() as connection:
             alembic_config.attributes["connection"] = connection
