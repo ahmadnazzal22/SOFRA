@@ -24,7 +24,7 @@
 - All 960 local tracked files have corresponding files on GitHub
 - All 960 GitHub files have corresponding local tracked files
 - 959 files have matching git blob SHAs between local and origin
-- 1 Arabic filename file `DATA/عربية_متابعة_الطلبات_الربيعية_2026_نسخة_خاطفة_مكررة.md`: excluded from the automated `git hash-object` pass because git cannot process the Unicode filename directly, then verified separately by decoding git's octal-escaped path and comparing raw bytes (see Section 7)
+- 1 Arabic filename file `DATA/قوائم_المطاعم_بدون_السعر_السابق_والموقع.md`: excluded from the automated `git hash-object` pass because git cannot process the Unicode filename directly, then verified separately by decoding git's octal-escaped path and comparing raw bytes (see Section 7)
 - 0 files with different git blob SHAs (no content differences at the git level)
 
 **Note:** Earlier content-via-SHA-256 comparison showed 177 "different" files, but these are solely CRLF vs LF line-ending differences that git auto-normalizes (`core.autocrlf=true`). When comparing git blob SHAs (the prescribed method), all files match.
@@ -66,9 +66,9 @@
 
 ## 7. Arabic Filename Byte Verification (Follow-up)
 
-Target: `DATA/عربية_متابعة_الطلبات_الربيعية_2026_نسخة_خاطفة_مكررة.md`
+Target (exact decoded path): `DATA/قوائم_المطاعم_بدون_السعر_السابق_والموقع.md`
 
-Method (no direct Unicode path passed to Git): git's `core.quotePath` octal-escaped output from `git ls-files` was decoded to UTF-8 to open the local file; the GitHub blob SHA was obtained by parsing `git ls-tree -r origin/fix/semgrep-security-remediation` bytes; the blob bytes were read via `git cat-file blob <sha>`.
+Method (no direct Unicode path passed to Git): git's `core.quotePath` octal-escaped output from `git ls-files` was decoded to UTF-8 to open the local file; the GitHub blob SHA was obtained by parsing `git ls-tree -r origin/fix/semgrep-security-remediation` bytes; the blob bytes were read via `git cat-file blob <sha>`; the URL-encoded path was also fetched from `raw.githubusercontent.com` and matched byte-for-byte.
 
 | Check | Result |
 |-------|--------|
@@ -77,7 +77,8 @@ Method (no direct Unicode path passed to Git): git's `core.quotePath` octal-esca
 | Local size | 210942 bytes |
 | GitHub blob size (`git cat-file -s`) | 210942 bytes |
 | Local SHA-256 | `e30c934904166812c6d96718885b24e0ecee3dcb60012bc5d8694050f007410b` |
-| GitHub SHA-256 | `e30c934904166812c6d96718885b24e0ecee3dcb60012bc5d8694050f007410b` |
+| GitHub SHA-256 (`git cat-file blob`) | `e30c934904166812c6d96718885b24e0ecee3dcb60012bc5d8694050f007410b` |
+| GitHub SHA-256 (live `raw.githubusercontent.com`) | `e30c934904166812c6d96718885b24e0ecee3dcb60012bc5d8694050f007410b` |
 | GitHub Git blob SHA | `9785779c01b711ba4a8e36d147649b9d83426850` |
 | Exact byte match | **YES** |
 
