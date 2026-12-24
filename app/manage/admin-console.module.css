@@ -1,9 +1,10 @@
 /* ==========================================================================
-   SOFRA Admin — unified with Customer design system ("Midnight Kitchen")
-   CSS Modules retained: all class names unchanged so Admin components keep
-   working. Only color/geometry tokens are remapped to match Customer.
+   SOFRA Admin Console — aligned to Customer design tokens ("Midnight Kitchen").
+   All CSS Module class names preserved. Uses CSS variables from globals.css.
+   RTL support via [dir="rtl"] and responsive media queries included.
    ========================================================================== */
 
+/* ------------------------------------------------------------------ login page */
 .loginPage {
   min-height: 100vh;
   display: grid;
@@ -19,11 +20,11 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 46px clamp(36px, 7vw, 104px);
-  color: var(--ink-inverse);
+  color: #fffaf1;
   background:
-    radial-gradient(ellipse at 82% 18%, rgba(255, 92, 57, 0.20), transparent 31%),
-    radial-gradient(ellipse at 18% 82%, rgba(53, 214, 160, 0.55), transparent 39%),
-    linear-gradient(142deg, var(--surface-tint) 0%, var(--surface) 48%, var(--surface-sunk) 100%);
+    radial-gradient(ellipse at 82% 18%, rgb(191 152 94 / 20%), transparent 31%),
+    radial-gradient(ellipse at 18% 82%, rgb(57 104 83 / 55%), transparent 39%),
+    linear-gradient(142deg, #193c31 0%, #274d3e 48%, #315747 100%);
   overflow: hidden;
   position: relative;
 }
@@ -32,12 +33,12 @@
   content: "";
   width: 400px;
   height: 400px;
-  border: 1px solid color-mix(in srgb, var(--ink-inverse) 12%, transparent);
+  border: 1px solid rgb(255 250 241 / 12%);
   border-radius: 50%;
   position: absolute;
   inset-inline-end: -140px;
   bottom: -180px;
-  box-shadow: 0 0 0 42px color-mix(in srgb, var(--ink-inverse) 3%, transparent), 0 0 0 84px color-mix(in srgb, var(--ink-inverse) 3%, transparent);
+  box-shadow: 0 0 0 42px rgb(255 250 241 / 3%), 0 0 0 84px rgb(255 250 241 / 3%);
   pointer-events: none;
 }
 
@@ -48,7 +49,6 @@
   gap: 12px;
   font-size: 19px;
   font-weight: 800;
-  color: var(--ink-inverse);
 }
 
 .loginBrand small,
@@ -66,8 +66,8 @@
   height: 44px;
   display: grid;
   place-items: center;
-  color: var(--ink-inverse);
-  background: var(--primary);
+  color: #fffaf1;
+  background: var(--accent-deep);
   border-radius: 15px;
 }
 
@@ -89,7 +89,7 @@
 }
 
 .loginMessage .eyebrow {
-  color: var(--accent);
+  color: var(--signal);
 }
 
 .loginMessage h1 {
@@ -97,13 +97,13 @@
   font-size: clamp(40px, 5vw, 64px);
   line-height: 1.28;
   letter-spacing: -0.04em;
-  color: var(--ink-inverse);
+  color: var(--ink);
 }
 
 .loginMessage p {
   max-width: 390px;
   margin: 0;
-  color: color-mix(in srgb, var(--ink-inverse) 76%, transparent);
+  color: var(--ink-soft);
   font-size: 16px;
   line-height: 1.9;
 }
@@ -112,7 +112,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: color-mix(in srgb, var(--ink-inverse) 78%, transparent);
+  color: var(--ink-soft);
   font-size: 13px;
 }
 
@@ -125,7 +125,7 @@
 
 .loginCard h2 {
   margin: 12px 0 8px;
-  color: var(--ink-inverse);
+  color: var(--ink);
   font-size: 29px;
   letter-spacing: -0.03em;
 }
@@ -139,7 +139,6 @@
 
 .mobileBrand {
   display: none;
-  color: var(--ink);
 }
 
 .formStack {
@@ -179,7 +178,7 @@
   background: var(--surface);
   font: inherit;
   font-size: 13px;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
 }
 
 .formStack input:focus,
@@ -205,27 +204,27 @@
   justify-content: center;
   gap: 9px;
   border: 0;
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   color: var(--ink-inverse);
   background: var(--primary);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 150ms ease, transform 150ms ease;
+  transition: background var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 
 .primaryButton {
   margin-top: 7px;
 }
 
-.primaryButton:hover,
-.secondaryButton:hover {
+.primaryButton:hover:not(:disabled),
+.secondaryButton:hover:not(:disabled) {
   background: var(--primary-deep);
 }
 
-.primaryButton:active,
-.secondaryButton:active {
+.primaryButton:active:not(:disabled),
+.secondaryButton:active:not(:disabled) {
   transform: translateY(1px);
 }
 
@@ -272,7 +271,7 @@
   align-content: center;
   justify-items: center;
   gap: 14px;
-  color: var(--ink-muted);
+  color: var(--ink-soft);
   background: var(--paper);
   font: 14px var(--font-sans);
 }
@@ -282,13 +281,14 @@
   height: 54px;
   display: grid;
   place-items: center;
-  border-radius: 18px;
-  color: var(--ink-inverse);
+  border-radius: var(--r-sm);
+  color: #fffaf1;
   background: var(--primary);
   font-size: 22px;
   font-weight: 800;
 }
 
+/* ------------------------------------------------------------------ console shell */
 .console {
   min-height: 100vh;
   display: flex;
@@ -328,17 +328,13 @@
   margin-bottom: 5px;
   padding: 12px 13px;
   border: 0;
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   color: var(--ink-soft);
   background: transparent;
   font: inherit;
   font-size: 13px;
-  text-align: start;
+  text-align: right;
   cursor: pointer;
-}
-
-[dir="rtl"] .navItem {
-  text-align: end;
 }
 
 .navItem:hover {
@@ -347,7 +343,7 @@
 }
 
 .navActive {
-  color: var(--primary);
+  color: var(--primary-deep);
   background: var(--primary-soft);
   font-weight: 700;
 }
@@ -355,7 +351,7 @@
 .sidebarBottom {
   margin-top: auto;
   padding-top: 18px;
-  border-block-start: 1px solid var(--line-strong);
+  border-block-start: 1px solid var(--line);
 }
 
 .accountChip {
@@ -363,7 +359,7 @@
   align-items: center;
   gap: 10px;
   padding: 9px 5px 16px;
-  color: var(--ink);
+  color: var(--ink-soft);
   font-size: 12px;
   font-weight: 700;
 }
@@ -378,9 +374,9 @@
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  color: var(--primary-deep);
-  background: var(--primary-soft);
+  border-radius: var(--r-sm);
+  color: var(--ink-soft);
+  background: var(--surface-sunk);
 }
 
 .signOutButton {
@@ -390,7 +386,7 @@
   gap: 10px;
   padding: 11px 9px;
   border: 0;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
   background: transparent;
   font: inherit;
   font-size: 12px;
@@ -403,7 +399,7 @@
 }
 
 .workspace {
-  width: min(calc(100% - 248px), 1580px);
+  width: min(100% - 248px, 1580px);
   margin: 0 auto;
   padding: 31px clamp(22px, 4vw, 58px) 56px;
 }
@@ -437,10 +433,14 @@
   gap: 8px;
   padding: 9px 12px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  color: var(--ink-muted);
+  border-radius: var(--r-md);
+  color: var(--ink-soft);
   background: var(--surface);
   font-size: 10px;
+}
+
+.topbarMeta .onlineDot {
+  margin: 0;
 }
 
 .pageGrid {
@@ -452,8 +452,8 @@
 .panel {
   min-width: 0;
   padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
@@ -509,13 +509,13 @@
   flex: 0 0 auto;
   place-items: center;
   border: 0;
-  border-radius: var(--r-sm);
-  color: var(--ink-inverse);
+  border-radius: var(--r-xs);
+  color: #fff;
   background: var(--primary);
   cursor: pointer;
 }
 
-.iconButton:hover {
+.iconButton:hover:not(:disabled) {
   background: var(--primary-deep);
 }
 
@@ -528,14 +528,14 @@
 .branchCard {
   min-width: 0;
   padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
   background: var(--surface);
 }
 
 .brandSelected {
-  border-color: var(--primary);
-  background: var(--primary-soft);
+  border-color: var(--line-strong);
+  background: var(--surface-tint);
 }
 
 .brandSelect,
@@ -549,13 +549,8 @@
   color: inherit;
   background: transparent;
   font: inherit;
-  text-align: start;
+  text-align: right;
   cursor: pointer;
-}
-
-[dir="rtl"] .brandSelect,
-[dir="rtl"] .branchSelect {
-  text-align: end;
 }
 
 .logoTile,
@@ -566,8 +561,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: var(--r-sm);
-  color: var(--primary-deep);
-  background: var(--primary-soft);
+  color: var(--ink-soft);
+  background: var(--surface-sunk);
 }
 
 .branchPin {
@@ -603,14 +598,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 11px 0 0;
+  margin: 11px 0 0 49px;
 }
 
 .smallAction {
   min-height: 27px;
   padding: 0 9px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
   color: var(--ink-soft);
   background: var(--surface-sunk);
   font: inherit;
@@ -618,8 +613,8 @@
   cursor: pointer;
 }
 
-.smallAction:hover {
-  border-color: var(--line);
+.smallAction:hover:not(:disabled) {
+  border-color: var(--line-strong);
   color: var(--ink);
   background: var(--surface-tint);
 }
@@ -645,7 +640,7 @@
 }
 
 .editDetails summary:hover {
-  color: var(--primary);
+  color: var(--ink);
 }
 
 .editForm {
@@ -656,7 +651,7 @@
   margin-top: 8px;
   padding: 9px;
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   background: var(--surface);
 }
 
@@ -665,7 +660,7 @@
   height: 33px;
   flex: 1;
   border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   padding: 0 8px;
   color: var(--ink);
   font: inherit;
@@ -673,7 +668,7 @@
 }
 
 .editForm input:focus {
-  outline: 2px solid color-mix(in srgb, var(--primary) 18%, transparent);
+  outline: 2px solid var(--primary-soft);
   border-color: var(--primary);
 }
 
@@ -683,7 +678,7 @@
   margin-bottom: 18px;
   padding: 13px;
   border: 1px dashed var(--line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: var(--surface-sunk);
 }
 
@@ -706,7 +701,7 @@
   min-height: 37px;
   padding: 0 12px;
   justify-self: start;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   font-size: 11px;
 }
 
@@ -714,7 +709,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin: 10px 0 0;
+  margin: 10px 0 0 49px;
   color: var(--ink-muted);
   font-size: 10px;
 }
@@ -738,7 +733,7 @@
   margin-top: 12px;
   padding: 11px;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   color: var(--primary-deep);
   background: var(--primary-soft);
   font: inherit;
@@ -758,13 +753,13 @@
 }
 
 .emptyState strong {
-  color: var(--ink);
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
 .emptyState span {
   max-width: 250px;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
   font-size: 10px;
   line-height: 1.7;
 }
@@ -804,17 +799,13 @@
   min-height: 39px;
   padding: 0 10px;
   border: 1px solid transparent;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   color: var(--ink-soft);
   background: transparent;
   font: inherit;
   font-size: 11px;
-  text-align: start;
+  text-align: right;
   cursor: pointer;
-}
-
-[dir="rtl"] .menuItem {
-  text-align: end;
 }
 
 .menuItem span:nth-child(2) {
@@ -834,8 +825,8 @@
 }
 
 .menuSelected {
-  border-color: var(--line-strong);
-  color: var(--primary);
+  border-color: var(--line);
+  color: var(--primary-deep);
   background: var(--primary-soft);
   font-weight: 700;
 }
@@ -848,7 +839,7 @@
 .categoryCard {
   padding: 15px;
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: var(--surface-sunk);
 }
 
@@ -896,7 +887,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0 3px;
-  border-bottom: 1px solid var(--line);
+  border-block-end: 1px solid var(--line);
 }
 
 .itemIdentity {
@@ -938,7 +929,7 @@
 .priceInput input {
   height: 33px;
   padding: 0 7px;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   font-size: 10px;
 }
 
@@ -960,8 +951,8 @@
   height: 32px;
   padding: 0 10px;
   border: 0;
-  border-radius: var(--r-sm);
-  color: var(--ink-inverse);
+  border-radius: var(--r-xs);
+  color: #fff;
   background: var(--primary);
   font: inherit;
   font-size: 10px;
@@ -998,7 +989,7 @@
 }
 
 .hoursList {
-  border-top: 1px solid var(--line);
+  border-block-start: 1px solid var(--line);
 }
 
 .dayRow {
@@ -1006,13 +997,13 @@
   display: flex;
   align-items: center;
   gap: 15px;
-  border-bottom: 1px solid var(--line);
+  border-block-end: 1px solid var(--line);
 }
 
 .dayRow > strong {
   width: 68px;
   flex: 0 0 auto;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
   font-size: 11px;
 }
 
@@ -1027,10 +1018,10 @@
   align-items: center;
   gap: 8px;
   padding: 6px 9px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm);
-  color: var(--primary-deep);
-  background: var(--surface-tint);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  color: var(--ink);
+  background: var(--surface-sunk);
   font: inherit;
   font-size: 10px;
   cursor: pointer;
@@ -1055,9 +1046,9 @@
 
 .hourReviewButton {
   padding: 5px 7px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm);
-  color: var(--primary-deep);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  color: var(--ink);
   background: var(--surface);
   font: inherit;
   font-size: 9px;
@@ -1070,7 +1061,7 @@
 }
 
 .timeInactive {
-  border-color: color-mix(in srgb, var(--line) 50%, transparent);
+  border-color: var(--line);
   color: var(--ink-muted);
   background: var(--surface-sunk);
 }
@@ -1086,7 +1077,7 @@
   gap: 8px;
   margin-top: 14px;
   padding: 11px;
-  border-radius: var(--r-md);
+  border-radius: var(--r-xs);
   color: var(--signal);
   background: var(--signal-soft);
   font-size: 10px;
@@ -1117,21 +1108,16 @@
   gap: 9px;
   margin-bottom: 16px;
   padding: 12px 14px;
-  border-radius: var(--r-md);
-  color: var(--ink-muted);
-  background: var(--surface-tint);
+  border: 1px solid var(--danger-soft);
+  border-radius: var(--r-xs);
+  color: var(--danger);
+  background: var(--danger-soft);
   font-size: 12px;
   line-height: 1.55;
 }
 
-.errorBanner {
-  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
-  color: var(--danger);
-  background: var(--danger-soft);
-}
-
 .noticeBanner {
-  border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
+  border-color: var(--success-soft);
   color: var(--success);
   background: var(--success-soft);
 }
@@ -1171,23 +1157,19 @@
   width: 100%;
   padding: 11px;
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  color: var(--ink);
+  border-radius: var(--r-xs);
+  color: var(--ink-soft);
   background: var(--surface);
-  text-align: start;
+  text-align: right;
   font: inherit;
   cursor: pointer;
-}
-
-[dir="rtl"] .sourceBatch,
-[dir="rtl"] .sourceRestaurant {
-  text-align: end;
 }
 
 .sourceBatch strong,
 .sourceRestaurant strong {
   overflow-wrap: anywhere;
   font-size: 11px;
+  color: var(--ink);
 }
 
 .sourceBatch span,
@@ -1200,14 +1182,14 @@
 
 .sourceBatchSelected,
 .sourceRestaurantSelected {
-  border-color: var(--primary);
-  background: var(--primary-soft);
+  border-color: var(--line-strong);
+  background: var(--surface-tint);
 }
 
 .sourceItem {
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   background: var(--surface);
 }
 
@@ -1220,7 +1202,7 @@
 }
 
 .sourceMenuList strong {
-  color: var(--ink);
+  color: var(--ink-soft);
 }
 
 .sourceItemHeading,
@@ -1255,8 +1237,8 @@
 
 .sourceItemMeta span {
   padding: 4px 7px;
-  border-radius: var(--r-sm);
-  background: var(--surface-tint);
+  border-radius: var(--r-xs);
+  background: var(--surface-sunk);
 }
 
 .proposedHours {
@@ -1269,7 +1251,7 @@
 .proposedHours span {
   padding: 7px;
   border: 1px dashed var(--line);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   color: var(--signal);
   background: var(--signal-soft);
   font-size: 9px;
@@ -1287,12 +1269,13 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding: 9px;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   background: var(--surface-sunk);
   font-size: 10px;
   line-height: 1.6;
 }
 
+/* ------------------------------------------------------------------ responsive */
 @media (max-width: 1050px) {
   .pageGrid {
     grid-template-columns: 1fr;
@@ -1324,7 +1307,7 @@
   .mobileBrand {
     display: block;
     margin-bottom: 50px;
-    color: var(--ink);
+    color: var(--primary-deep);
     font-size: 20px;
     font-weight: 800;
   }
@@ -1353,7 +1336,7 @@
     padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
     border: 0;
     border-block-start: 1px solid var(--line);
-    background: var(--surface);
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
     backdrop-filter: blur(12px);
   }
 
@@ -1430,7 +1413,7 @@
   }
 }
 
-/* Administration panels (users, orders, RBAC and branch exceptions). */
+/* ------------------------------------------------------------------ administration panels */
 .filterBar {
   display: flex;
   align-items: center;
@@ -1446,10 +1429,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   padding: 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
   background: var(--surface-sunk);
-  color: var(--ink);
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
@@ -1515,7 +1498,7 @@
   width: 12px;
   height: 12px;
   margin-top: 4px;
-  border: 3px solid color-mix(in srgb, var(--line) 50%, transparent);
+  border: 3px solid var(--line);
   border-radius: 50%;
   background: var(--primary);
 }
@@ -1534,8 +1517,37 @@
 
 .timelineRow p {
   margin: 6px 0 0;
-  color: var(--ink);
+  color: var(--ink-soft);
   font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ RTL support */
+[dir="rtl"] .sidebar {
+  border-inline-start: none;
+  border-inline-end: 1px solid var(--line);
+}
+
+[dir="rtl"] .topbarMeta,
+[dir="rtl"] .navItem,
+[dir="rtl"] .brandSelect,
+[dir="rtl"] .branchSelect {
+  text-align: left;
+}
+
+[dir="rtl"] .breadcrumb {
+  direction: rtl;
+}
+
+[dir="rtl"] .panelHeader {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .editDetails summary::-webkit-details-marker {
+  display: none;
+}
+
+[dir="rtl"] .dayRow > strong {
+  text-align: left;
 }
 
 @media (max-width: 760px) {

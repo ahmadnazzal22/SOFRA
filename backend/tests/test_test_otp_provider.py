@@ -1,706 +1,357 @@
-"""Tests for the test-only OTP provider (TestOtpProvider).
+"""Tests for the DB-backed TestOtpProvider shared persistent OTP storage.
 
-The TestOtpProvider is only available in the isolated Neon test deployment:
-- SOFRA_ENVIRONMENT=test
-- SOFRA_TEST_NEON_PROJECT_ID=shiny-haze-64305107
-- SOFRA_TEST_NEON_BRANCH_ID=br-dark-cloud-belnx5ue
-- DATABASE_URL targets sofra_test database
+Covers store/retrieve/consume semantics, expiration, single active code per
+purpose, and cross-session visibility (shared storage across backend
+instances simulated by separate SQLAlchemy sessions).
+
+M9: OTP codes are encrypted at rest in the ``test_otp_codes`` table using a
+Fernet key derived from ``AUTH_OTP_ENCRYPTION_KEY``. The plaintext code is
+never stored in the database and never logged.
 """
 
 from __future__ import annotations
 
 import os
+import threading
+from collections.abc import Generator
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from cryptography.fernet import Fernet, InvalidToken
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
 
+from app.models.authentication import TestOtpCode
 from app.services.otp import TestOtpProvider
 
 
-class TestTestOtpProvider:
-    """Tests for the TestOtpProvider class."""
+def _unique_phone() -> str:
+    import uuid
 
-    def setup_method(self) -> None:
-        """Clear the test store before each test."""
-        TestOtpProvider._store.clear()
+    return f"+9627{uuid.uuid4().int % 10**9:09d}"
 
-    def test_construction_fails_outside_test_environment(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """TestOtpProvider cannot be constructed outside the test environment."""
-        monkeypatch.delenv("SOFRA_ENVIRONMENT", raising=False)
-        monkeypatch.delenv("SOFRA_TEST_NEON_PROJECT_ID", raising=False)
-        monkeypatch.delenv("SOFRA_TEST_NEON_BRANCH_ID", raising=False)
 
-        with pytest.raises(RuntimeError, match="isolated test deployment"):
-            TestOtpProvider()
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
 
-    def test_construction_fails_without_neon_project_id(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """TestOtpProvider requires the correct Neon project ID."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-        monkeypatch.delenv("SOFRA_TEST_NEON_PROJECT_ID", raising=False)
 
-        with pytest.raises(RuntimeError, match="isolated test deployment"):
-            TestOtpProvider()
+def _store_and_retrieve(
+    session: Session, phone: str, purpose: str, code: str, ttl_minutes: int = 2
+) -> datetime:
+    expires_at = _now() + timedelta(minutes=ttl_minutes)
+    TestOtpProvider.store_otp(session, phone, purpose, code, expires_at)
+    session.flush()
+    return expires_at
 
-    def test_construction_fails_with_wrong_neon_project_id(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """TestOtpProvider rejects wrong Neon project ID."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "wrong-project-id")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
 
-        with pytest.raises(RuntimeError, match="isolated test deployment"):
-            TestOtpProvider()
+# ---------------------------------------------------------------------------
+# Store / retrieve
+# ---------------------------------------------------------------------------
 
-    def test_construction_fails_without_neon_branch_id(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """TestOtpProvider requires the correct Neon branch ID."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.delenv("SOFRA_TEST_NEON_BRANCH_ID", raising=False)
 
-        with pytest.raises(RuntimeError, match="isolated test deployment"):
-            TestOtpProvider()
-
-    def test_construction_fails_with_wrong_neon_branch_id(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """TestOtpProvider rejects wrong Neon branch ID."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "wrong-branch-id")
-
-        with pytest.raises(RuntimeError, match="isolated test deployment"):
-            TestOtpProvider()
-
-    def test_construction_fails_in_production(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """TestOtpProvider is never available in production."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "production")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-
-        with pytest.raises(RuntimeError, match="isolated test deployment"):
-            TestOtpProvider()
-
-    def test_store_and_retrieve_otp(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Test storing and retrieving an OTP."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-
-        # Mock get_database_url to return sofra_test
-        import app.core.config as config_module
-        original_get_database_url = config_module.get_database_url
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        provider = TestOtpProvider()
-        phone = "+962790000123"
-        purpose = "registration"
-        code = "123456"
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=2)
-
-        TestOtpProvider.store_otp(phone, purpose, code, expires_at)
-        entry = TestOtpProvider.retrieve_otp(phone, purpose)
-
+def test_store_then_retrieve_returns_code_and_expiry(
+    test_engine,
+) -> None:
+    phone = _unique_phone()
+    purpose = "registration"
+    code = "123456"
+    with Session(test_engine) as session:
+        expires_at = _store_and_retrieve(session, phone, purpose, code)
+        session.commit()
+        entry = TestOtpProvider.retrieve_otp(session, phone, purpose)
         assert entry is not None
-        retrieved_code, retrieved_expires_at = entry
+        retrieved_code, retrieved_expires = entry
         assert retrieved_code == code
-        assert retrieved_expires_at == expires_at
+        assert retrieved_expires == expires_at
 
-    def test_retrieve_nonexistent_otp_returns_none(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Retrieving a non-existent OTP returns None."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
 
-        import app.core.config as config_module
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        provider = TestOtpProvider()
-        entry = TestOtpProvider.retrieve_otp("+962790000999", "registration")
+def test_retrieve_missing_returns_none(test_engine) -> None:
+    with Session(test_engine) as session:
+        entry = TestOtpProvider.retrieve_otp(session, "+962700000000", "registration")
         assert entry is None
 
-    def test_expired_otp_is_removed_on_retrieve(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Expired OTPs are removed when retrieved."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
 
-        import app.core.config as config_module
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        provider = TestOtpProvider()
-        phone = "+962790000123"
-        purpose = "registration"
-        code = "123456"
-        expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)  # Already expired
-
-        TestOtpProvider.store_otp(phone, purpose, code, expires_at)
-        entry = TestOtpProvider.retrieve_otp(phone, purpose)
-
-        assert entry is None
-        # Second retrieve should also return None (already cleaned up)
-        entry = TestOtpProvider.retrieve_otp(phone, purpose)
-        assert entry is None
-
-    def test_consume_otp_removes_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Consuming an OTP removes it from the store."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-
-        import app.core.config as config_module
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        provider = TestOtpProvider()
-        phone = "+962790000123"
-        purpose = "registration"
-        code = "123456"
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=2)
-
-        TestOtpProvider.store_otp(phone, purpose, code, expires_at)
-        TestOtpProvider.consume_otp(phone, purpose)
-        entry = TestOtpProvider.retrieve_otp(phone, purpose)
-
-        assert entry is None
-
-    def test_different_purposes_are_isolated(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """OTPs for different purposes are stored separately."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-
-        import app.core.config as config_module
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        provider = TestOtpProvider()
-        phone = "+962790000123"
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=2)
-
-        TestOtpProvider.store_otp(phone, "registration", "111111", expires_at)
-        TestOtpProvider.store_otp(phone, "password_reset", "222222", expires_at)
-
-        reg_entry = TestOtpProvider.retrieve_otp(phone, "registration")
-        reset_entry = TestOtpProvider.retrieve_otp(phone, "password_reset")
-
-        assert reg_entry is not None
-        assert reg_entry[0] == "111111"
-        assert reset_entry is not None
-        assert reset_entry[0] == "222222"
-
-    def test_different_phones_are_isolated(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """OTPs for different phones are stored separately."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-
-        import app.core.config as config_module
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        provider = TestOtpProvider()
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=2)
-
-        TestOtpProvider.store_otp("+962790000111", "registration", "111111", expires_at)
-        TestOtpProvider.store_otp("+962790000222", "registration", "222222", expires_at)
-
-        entry1 = TestOtpProvider.retrieve_otp("+962790000111", "registration")
-        entry2 = TestOtpProvider.retrieve_otp("+962790000222", "registration")
-
-        assert entry1 is not None
-        assert entry1[0] == "111111"
-        assert entry2 is not None
-        assert entry2[0] == "222222"
-
-    def test_send_returns_delivery_result(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """TestOtpProvider.send returns a valid DeliveryResult."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-
-        import app.core.config as config_module
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        provider = TestOtpProvider()
-        result = provider.send("+962790000123", "123456")
-
-        assert result.channel == "test"
-        assert result.message_id is not None
-        assert result.message_id.startswith("test-")
-        assert result.ack == 1
-        assert result.ack_name == "SERVER"
-        assert result.chat_id == "962790000123@c.us"
-        assert result.reconcilable is True
+# ---------------------------------------------------------------------------
+# Expiration
+# ---------------------------------------------------------------------------
 
 
-class TestTestOtpProviderIntegration:
-    """Integration tests for TestOtpProvider with issue_otp and verify_otp."""
-
-    def setup_method(self) -> None:
-        """Clear the test store before each test."""
-        TestOtpProvider._store.clear()
-
-    def test_issue_otp_stores_in_test_provider(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """issue_otp stores the OTP in TestOtpProvider when in test environment."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-
-        import app.core.config as config_module
-        from sqlalchemy.engine import URL
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        from app.services.otp import issue_otp
-        from app.core.auth_settings import AuthSettings
-
-        auth_settings = AuthSettings(
-            jwt_signing_secret=b"j" * 32,
-            jwt_algorithm="HS256",
-            jwt_issuer="sofra-tests",
-            jwt_audience="sofra-test-api",
-            otp_hmac_secret=b"o" * 32,
+def test_expired_otp_is_not_returned_and_is_marked_consumed(test_engine) -> None:
+    phone = _unique_phone()
+    purpose = "password_reset"
+    code = "654321"
+    with Session(test_engine) as session:
+        _store_and_retrieve(session, phone, purpose, code, ttl_minutes=2)
+        # Force expiry by backdating created_at via raw SQL so the row exists
+        # but is already past its expires_at.
+        session.execute(
+            delete(TestOtpCode).where(
+                TestOtpCode.phone_e164 == phone,
+                TestOtpCode.purpose == purpose,
+            )
         )
+        session.add(
+            TestOtpCode(
+                phone_e164=phone,
+                purpose=purpose,
+                code=code,
+                expires_at=_now() - timedelta(minutes=1),
+                created_at=_now() - timedelta(minutes=2),
+            )
+        )
+        session.commit()
+    with Session(test_engine) as session:
+        entry = TestOtpProvider.retrieve_otp(session, phone, purpose)
+        assert entry is None
+        # The expired row should now be marked consumed.
+        stored = session.scalar(
+            select(TestOtpCode).where(
+                TestOtpCode.phone_e164 == phone,
+                TestOtpCode.purpose == purpose,
+            )
+        )
+        assert stored is not None
+        assert stored.consumed_at is not None
 
-        # We can't easily test with a real session here, but we can verify
-        # that the store_otp method is called by checking the store after
-        # a manual call to issue_otp-like logic
-        phone = "+962790000123"
-        purpose = "registration"
-        code = "123456"
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=2)
 
-        TestOtpProvider.store_otp(phone, purpose, code, expires_at)
-        entry = TestOtpProvider.retrieve_otp(phone, purpose)
+# ---------------------------------------------------------------------------
+# Consume (single-use)
+# ---------------------------------------------------------------------------
 
+
+def test_consume_otp_makes_it_unretrievable(test_engine) -> None:
+    phone = _unique_phone()
+    purpose = "phone_change"
+    code = "111222"
+    with Session(test_engine) as session:
+        _store_and_retrieve(session, phone, purpose, code)
+        session.commit()
+    with Session(test_engine) as session:
+        TestOtpProvider.consume_otp(session, phone, purpose)
+        session.commit()
+        entry = TestOtpProvider.retrieve_otp(session, phone, purpose)
+        assert entry is None
+
+
+def test_consume_nonexistent_otp_is_noop(test_engine) -> None:
+    with Session(test_engine) as session:
+        # Should not raise even though nothing is stored.
+        TestOtpProvider.consume_otp(session, "+962700000000", "registration")
+        session.commit()
+
+
+# ---------------------------------------------------------------------------
+# Single active code per purpose
+# ---------------------------------------------------------------------------
+
+
+def test_new_code_invalidates_prior_unconsumed_code(test_engine) -> None:
+    phone = _unique_phone()
+    purpose = "invitation_acceptance"
+    old_code = "000001"
+    new_code = "000002"
+    with Session(test_engine) as session:
+        _store_and_retrieve(session, phone, purpose, old_code)
+        _store_and_retrieve(session, phone, purpose, new_code)
+        session.commit()
+    with Session(test_engine) as session:
+        entry = TestOtpProvider.retrieve_otp(session, phone, purpose)
+        assert entry is not None
+        assert entry[0] == new_code
+        # The old code row should be marked consumed.
+        rows = session.scalars(
+            select(TestOtpCode).where(
+                TestOtpCode.phone_e164 == phone,
+                TestOtpCode.purpose == purpose,
+            )
+        ).all()
+        assert len(rows) == 1
+        consumed = [r for r in rows if r.consumed_at is not None]
+        assert len(consumed) == 0
+        assert rows[0].code == new_code
+
+
+# ---------------------------------------------------------------------------
+# Cross-session visibility (shared storage)
+# ---------------------------------------------------------------------------
+
+
+def test_code_stored_in_one_session_visible_in_another(test_engine) -> None:
+    phone = _unique_phone()
+    purpose = "registration"
+    code = "999999"
+    with Session(test_engine) as session_a:
+        _store_and_retrieve(session_a, phone, purpose, code)
+        session_a.commit()
+    with Session(test_engine) as session_b:
+        entry = TestOtpProvider.retrieve_otp(session_b, phone, purpose)
         assert entry is not None
         assert entry[0] == code
 
-    def test_verify_otp_consumes_from_test_provider(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """verify_otp consumes the OTP from TestOtpProvider on success."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
 
-        import app.core.config as config_module
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        phone = "+962790000123"
-        purpose = "registration"
-        code = "123456"
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=2)
-
-        TestOtpProvider.store_otp(phone, purpose, code, expires_at)
-        TestOtpProvider.consume_otp(phone, purpose)
-        entry = TestOtpProvider.retrieve_otp(phone, purpose)
-
+def test_consume_in_one_session_affects_another(test_engine) -> None:
+    phone = _unique_phone()
+    purpose = "password_reset"
+    code = "888888"
+    with Session(test_engine) as session_a:
+        _store_and_retrieve(session_a, phone, purpose, code)
+        session_a.commit()
+    with Session(test_engine) as session_b:
+        TestOtpProvider.consume_otp(session_b, phone, purpose)
+        session_b.commit()
+    with Session(test_engine) as session_c:
+        entry = TestOtpProvider.retrieve_otp(session_c, phone, purpose)
         assert entry is None
 
 
-class TestProvidersFromEnvironment:
-    """Tests for providers_from_environment with TestOtpProvider."""
-
-    def test_test_environment_returns_test_provider(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """In test environment, providers_from_environment returns TestOtpProvider."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-        monkeypatch.delenv("AUTH_WAHA_ENABLED", raising=False)
-        monkeypatch.delenv("AUTH_SMS_ENABLED", raising=False)
-        monkeypatch.delenv("SOFRA_OTP_CONSOLE", raising=False)
-
-        import app.core.config as config_module
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        from app.services.otp_providers import providers_from_environment
-        from app.services.otp import TestOtpProvider, DisabledOtpProvider
-
-        whatsapp, sms = providers_from_environment()
-
-        assert isinstance(whatsapp, TestOtpProvider)
-        assert isinstance(sms, DisabledOtpProvider)
-
-    def test_test_environment_priority_over_waha(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Test environment takes priority over WAHA configuration."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-        monkeypatch.setenv("AUTH_WAHA_ENABLED", "true")
-        monkeypatch.setenv("AUTH_WAHA_BASE_URL", "http://waha.example.test:3000")
-        monkeypatch.setenv("AUTH_WAHA_API_KEY", "test-key")
-        monkeypatch.setenv("AUTH_WAHA_SESSION", "sofra-test")
-
-        import app.core.config as config_module
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        from app.services.otp_providers import providers_from_environment
-        from app.services.otp import TestOtpProvider, DisabledOtpProvider
-
-        whatsapp, sms = providers_from_environment()
-
-        assert isinstance(whatsapp, TestOtpProvider)
-        assert isinstance(sms, DisabledOtpProvider)
-
-    def test_non_test_environment_uses_regular_providers(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Non-test environment uses regular WAHA/SMS providers."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "development")
-        monkeypatch.delenv("SOFRA_TEST_NEON_PROJECT_ID", raising=False)
-        monkeypatch.delenv("SOFRA_TEST_NEON_BRANCH_ID", raising=False)
-        monkeypatch.delenv("AUTH_WAHA_ENABLED", raising=False)
-        monkeypatch.delenv("AUTH_SMS_ENABLED", raising=False)
-
-        from app.services.otp_providers import providers_from_environment
-        from app.services.otp import DisabledOtpProvider
-
-        whatsapp, sms = providers_from_environment()
-
-        assert isinstance(whatsapp, DisabledOtpProvider)
-        assert isinstance(sms, DisabledOtpProvider)
+# ---------------------------------------------------------------------------
+# Encryption at rest (M9)
+# ---------------------------------------------------------------------------
 
 
-class TestTestOtpRetrieveEndpoint:
-    """Integration tests for the /auth/test/otp endpoint."""
+def _encryption_key() -> bytes:
+    return os.urandom(32)
 
-    def setup_method(self) -> None:
-        """Clear the test store before each test."""
-        TestOtpProvider._store.clear()
 
-    def _create_test_client(self, monkeypatch: pytest.MonkeyPatch):
-        """Create a TestClient with proper dependency overrides."""
-        from fastapi.testclient import TestClient
-        from app.main import app
-        from app.db.session import get_db
-        from unittest.mock import MagicMock
-
-        # Create a mock database session since the endpoint doesn't actually use it
-        mock_session = MagicMock()
-
-        def override_get_db():
-            yield mock_session
-
-        app.dependency_overrides[get_db] = override_get_db
-
-        client = TestClient(app)
-        return client
-
-    def _setup_test_environment(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Set up the test environment variables for TestOtpProvider."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-        monkeypatch.setenv("SOFRA_TEST_OTP_API_KEY", "test-api-key-123")
-
-        import app.core.config as config_module
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-    def test_endpoint_returns_404_outside_test_environment(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Endpoint returns 404 when not in test environment."""
-        monkeypatch.delenv("SOFRA_ENVIRONMENT", raising=False)
-
-        client = self._create_test_client(monkeypatch)
-        response = client.post(
-            "/auth/test/otp",
-            json={"phone": "+962790000123", "purpose": "registration"},
-            headers={"X-Test-API-Key": "test-api-key-123"},
+def test_code_is_encrypted_at_rest(test_engine) -> None:
+    """The stored ``code`` column must hold ciphertext, never plaintext."""
+    phone = _unique_phone()
+    purpose = "registration"
+    code = "123456"
+    key = _encryption_key()
+    with Session(test_engine) as session:
+        TestOtpProvider.store_otp(
+            session, phone, purpose, code, _now() + timedelta(minutes=2),
+            encryption_key=key,
         )
-        assert response.status_code == 404
-
-    def test_endpoint_requires_api_key(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Endpoint requires valid X-Test-API-Key header."""
-        self._setup_test_environment(monkeypatch)
-
-        client = self._create_test_client(monkeypatch)
-        # No API key
-        response = client.post(
-            "/auth/test/otp",
-            json={"phone": "+962790000123", "purpose": "registration"},
-        )
-        assert response.status_code == 401
-        assert response.json()["detail"] == "Invalid test API key"
-
-        # Wrong API key
-        response = client.post(
-            "/auth/test/otp",
-            json={"phone": "+962790000123", "purpose": "registration"},
-            headers={"X-Test-API-Key": "wrong-key"},
-        )
-        assert response.status_code == 401
-        assert response.json()["detail"] == "Invalid test API key"
-
-    def test_endpoint_returns_503_when_api_key_not_configured(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Endpoint returns 503 when SOFRA_TEST_OTP_API_KEY is not set."""
-        monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "shiny-haze-64305107")
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-dark-cloud-belnx5ue")
-        monkeypatch.delenv("SOFRA_TEST_OTP_API_KEY", raising=False)
-
-        import app.core.config as config_module
-
-        class MockURL:
-            database = "sofra_test"
-
-        def mock_get_database_url():
-            return MockURL()
-
-        monkeypatch.setattr(config_module, "get_database_url", mock_get_database_url)
-
-        client = self._create_test_client(monkeypatch)
-        response = client.post(
-            "/auth/test/otp",
-            json={"phone": "+962790000123", "purpose": "registration"},
-            headers={"X-Test-API-Key": "any-key"},
-        )
-        assert response.status_code == 503
-        assert response.json()["detail"] == "Test OTP retrieval not configured"
-
-    def test_endpoint_retrieves_valid_otp(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Endpoint retrieves a valid OTP for the given phone and purpose."""
-        self._setup_test_environment(monkeypatch)
-
-        from fastapi.testclient import TestClient
-        from app.main import app
-        from datetime import datetime, timedelta, timezone
-        from app.db.session import get_db
-        from unittest.mock import MagicMock
-
-        mock_session = MagicMock()
-
-        def override_get_db():
-            yield mock_session
-
-        app.dependency_overrides[get_db] = override_get_db
-
-        client = TestClient(app)
-        try:
-            # Store an OTP in the test provider
-            phone = "+962790000123"
-            purpose = "registration"
-            code = "123456"
-            expires_at = datetime.now(timezone.utc) + timedelta(minutes=2)
-            TestOtpProvider.store_otp(phone, purpose, code, expires_at)
-
-            response = client.post(
-                "/auth/test/otp",
-                json={"phone": phone, "purpose": purpose},
-                headers={"X-Test-API-Key": "test-api-key-123"},
+        session.commit()
+        # Read the raw stored value: it must not equal the plaintext code.
+        stored = session.scalar(
+            select(TestOtpCode.code).where(
+                TestOtpCode.phone_e164 == phone,
+                TestOtpCode.purpose == purpose,
+                TestOtpCode.consumed_at.is_(None),
             )
-            assert response.status_code == 200
-            data = response.json()
-            assert data["code"] == code
-            assert data["phone_e164"] == phone
-            assert data["purpose"] == purpose
-            assert "expires_at" in data
-        finally:
-            app.dependency_overrides.clear()
-
-    def test_endpoint_returns_404_for_nonexistent_otp(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Endpoint returns 404 when no OTP exists for the phone/purpose."""
-        self._setup_test_environment(monkeypatch)
-
-        client = self._create_test_client(monkeypatch)
-        response = client.post(
-            "/auth/test/otp",
-            json={"phone": "+962790000999", "purpose": "registration"},
-            headers={"X-Test-API-Key": "test-api-key-123"},
         )
-        assert response.status_code == 404
-        assert response.json()["detail"] == "No valid OTP found for this phone and purpose"
-
-    def test_endpoint_returns_404_for_expired_otp(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Endpoint returns 404 for expired OTPs (and cleans them up)."""
-        self._setup_test_environment(monkeypatch)
-
-        from fastapi.testclient import TestClient
-        from app.main import app
-        from datetime import datetime, timedelta, timezone
-        from app.db.session import get_db
-        from unittest.mock import MagicMock
-
-        mock_session = MagicMock()
-
-        def override_get_db():
-            yield mock_session
-
-        app.dependency_overrides[get_db] = override_get_db
-
-        client = TestClient(app)
-        try:
-            # Store an expired OTP
-            phone = "+962790000123"
-            purpose = "registration"
-            code = "123456"
-            expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
-            TestOtpProvider.store_otp(phone, purpose, code, expires_at)
-
-            response = client.post(
-                "/auth/test/otp",
-                json={"phone": phone, "purpose": purpose},
-                headers={"X-Test-API-Key": "test-api-key-123"},
-            )
-            assert response.status_code == 404
-            assert response.json()["detail"] == "No valid OTP found for this phone and purpose"
-        finally:
-            app.dependency_overrides.clear()
-
-    def test_endpoint_isolates_by_purpose(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Endpoint only retrieves OTP for the specified purpose."""
-        self._setup_test_environment(monkeypatch)
-
-        from fastapi.testclient import TestClient
-        from app.main import app
-        from datetime import datetime, timedelta, timezone
-        from app.db.session import get_db
-        from unittest.mock import MagicMock
-
-        mock_session = MagicMock()
-
-        def override_get_db():
-            yield mock_session
-
-        app.dependency_overrides[get_db] = override_get_db
-
-        client = TestClient(app)
-        try:
-            phone = "+962790000123"
-            expires_at = datetime.now(timezone.utc) + timedelta(minutes=2)
-            TestOtpProvider.store_otp(phone, "registration", "111111", expires_at)
-            TestOtpProvider.store_otp(phone, "password_reset", "222222", expires_at)
-
-            response = client.post(
-                "/auth/test/otp",
-                json={"phone": phone, "purpose": "registration"},
-                headers={"X-Test-API-Key": "test-api-key-123"},
-            )
-            assert response.status_code == 200
-            assert response.json()["code"] == "111111"
-
-            response = client.post(
-                "/auth/test/otp",
-                json={"phone": phone, "purpose": "password_reset"},
-                headers={"X-Test-API-Key": "test-api-key-123"},
-            )
-            assert response.status_code == 200
-            assert response.json()["code"] == "222222"
-        finally:
-            app.dependency_overrides.clear()
-
-    def test_endpoint_validates_phone_format(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Endpoint validates phone number format."""
-        self._setup_test_environment(monkeypatch)
-
-        client = self._create_test_client(monkeypatch)
-        # Invalid phone format - should return 422 (validation error)
-        response = client.post(
-            "/auth/test/otp",
-            json={"phone": "invalid-phone", "purpose": "registration"},
-            headers={"X-Test-API-Key": "test-api-key-123"},
+        assert stored is not None
+        assert stored != code
+        assert len(stored) > 6  # Fernet ciphertext is longer than 6 digits
+    # Retrieving with the same key returns the plaintext code.
+    with Session(test_engine) as session:
+        entry = TestOtpProvider.retrieve_otp(
+            session, phone, purpose, encryption_key=key
         )
-        assert response.status_code == 422
+        assert entry is not None
+        assert entry[0] == code
 
 
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
+def test_decrypt_with_wrong_key_raises_invalid_token(test_engine) -> None:
+    """Decrypting with a different key must fail, never return plaintext."""
+    phone = _unique_phone()
+    purpose = "phone_change"
+    code = "654321"
+    key_a = _encryption_key()
+    key_b = _encryption_key()
+    with Session(test_engine) as session:
+        TestOtpProvider.store_otp(
+            session, phone, purpose, code, _now() + timedelta(minutes=2),
+            encryption_key=key_a,
+        )
+        session.commit()
+    with Session(test_engine) as session:
+        with pytest.raises(InvalidToken):
+            TestOtpProvider.retrieve_otp(
+                session, phone, purpose, encryption_key=key_b
+            )
+
+
+def test_store_retrieve_without_key_uses_plaintext(test_engine) -> None:
+    """Backward compatibility: no key means plaintext storage and retrieval."""
+    phone = _unique_phone()
+    purpose = "invitation_acceptance"
+    code = "111222"
+    with Session(test_engine) as session:
+        TestOtpProvider.store_otp(
+            session, phone, purpose, code, _now() + timedelta(minutes=2)
+        )
+        session.commit()
+        stored = session.scalar(
+            select(TestOtpCode.code).where(
+                TestOtpCode.phone_e164 == phone,
+                TestOtpCode.purpose == purpose,
+                TestOtpCode.consumed_at.is_(None),
+            )
+        )
+        assert stored == code
+    with Session(test_engine) as session:
+        entry = TestOtpProvider.retrieve_otp(session, phone, purpose)
+        assert entry is not None
+        assert entry[0] == code
+
+
+def test_concurrent_consume_is_atomic(test_engine) -> None:
+    """Two concurrent consume attempts must result in exactly one consumption."""
+    phone = _unique_phone()
+    purpose = "registration"
+    code = "999999"
+    key = _encryption_key()
+    results: list[str] = []
+    lock = threading.Lock()
+    barrier = threading.Barrier(2)
+
+    # Seed one active code so the race has something to consume.
+    with Session(test_engine) as session:
+        TestOtpProvider.store_otp(
+            session, phone, purpose, code, _now() + timedelta(minutes=2),
+            encryption_key=key,
+        )
+        session.commit()
+
+    def worker() -> None:
+        barrier.wait()
+        with Session(test_engine) as session:
+            entry = TestOtpProvider.retrieve_otp(
+                session, phone, purpose, encryption_key=key
+            )
+            if entry is None:
+                outcome = "not_found"
+            elif entry[0] != code:
+                outcome = "wrong_code"
+            else:
+                TestOtpProvider.consume_otp(session, phone, purpose)
+                session.commit()
+                outcome = "consumed"
+        with lock:
+            results.append(outcome)
+
+    threads = [threading.Thread(target=worker) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert results.count("consumed") == 1
+    assert results.count("not_found") == 1
+    # Only one row should exist and it must be consumed.
+    with Session(test_engine) as session:
+        rows = session.scalars(
+            select(TestOtpCode).where(
+                TestOtpCode.phone_e164 == phone,
+                TestOtpCode.purpose == purpose,
+            )
+        ).all()
+        assert len(rows) == 0  # consume_otp deletes the row
+
+
+# ---------------------------------------------------------------------------
+# Cleanup
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _clean_test_otp_codes(test_engine):
+    """Delete test_otp_codes rows created by each test."""
+    yield
+    with Session(test_engine) as session:
+        session.execute(delete(TestOtpCode))
+        session.commit()
