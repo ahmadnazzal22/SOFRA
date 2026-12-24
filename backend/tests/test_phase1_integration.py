@@ -213,6 +213,21 @@ APPROVED_EXTERNAL_REVISIONS: dict[str, dict[str, str]] = {
         "purpose_table": "test_otp_codes",
         "purpose_constraint": "ck_test_otp_codes_expires_after_creation",
     },
+    # Admin/staff first-login password change gate: additive flag on users.
+    "pw_change_req": {
+        "down_revision": "f03866d88101",
+        "filename": "m20261221_password_change_required.py",
+        "purpose_table": "users",
+        "purpose_constraint": "password_change_required",
+    },
+    # Merge of the two f03866d88101 heads (password_change_required and
+    # test_otp_codes). Schema no-op; resolves the multiple-head graph.
+    "merge_pwchange_testotp": {
+        "down_revision": ("pw_change_req", "t20261220testotp"),
+        "filename": "z20261224_merge_pwchange_testotp_heads.py",
+        "purpose_table": "users",
+        "purpose_constraint": "password_change_required",
+    },
 }
 PEER_BACKEND = Path(
     os.getenv("SOFRA_PEER_BACKEND", r"C:\dev\SOFRA-opencode\backend")
@@ -1713,9 +1728,13 @@ def test_alembic_head_unchanged_and_no_integration_revision() -> None:
         assert spec["purpose_table"] in source
         assert spec["purpose_constraint"] in source
 
-    approved_parents = {
-        spec["down_revision"] for spec in APPROVED_EXTERNAL_REVISIONS.values()
-    }
+    approved_parents: set[str] = set()
+    for spec in APPROVED_EXTERNAL_REVISIONS.values():
+        down = spec["down_revision"]
+        if isinstance(down, (tuple, list)):
+            approved_parents.update(str(item) for item in down)
+        elif down is not None:
+            approved_parents.add(str(down))
     expected_heads = sorted(
         revision_id
         for revision_id in APPROVED_EXTERNAL_REVISIONS

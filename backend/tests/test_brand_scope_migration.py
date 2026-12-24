@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import runpy
 from pathlib import Path
 
@@ -44,7 +45,13 @@ def test_migration_extends_the_single_head_without_rewriting_history() -> None:
 
 def test_phase_d_upgrade_and_downgrade_roundtrip_on_isolated_cluster() -> None:
     with ephemeral_test_database() as database:
-        engine = create_engine(database.test_url)
+        engine = create_engine(
+            database.test_url,
+            connect_args={
+                "connect_timeout": 5,
+                "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+            },
+        )
         try:
             with engine.begin() as connection:
                 config = Config(str(BACKEND_ROOT / "alembic.ini"))

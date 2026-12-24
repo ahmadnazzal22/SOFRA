@@ -13,11 +13,10 @@ from __future__ import annotations
 
 import os
 import threading
-from collections.abc import Generator
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import InvalidToken
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 

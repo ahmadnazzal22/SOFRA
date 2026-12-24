@@ -7,6 +7,7 @@ downgrade is proven reversible *and* proven to refuse destroying an audit trail.
 
 from __future__ import annotations
 
+import os
 import uuid
 from pathlib import Path
 from typing import Any, Callable
@@ -60,7 +61,13 @@ def _tables(engine: Any) -> set[str]:
 
 def test_upgrade_widens_the_three_constraints_and_adds_the_six_tables() -> None:
     with ephemeral_test_database() as database:
-        engine = create_engine(database.test_url)
+        engine = create_engine(
+            database.test_url,
+            connect_args={
+                "connect_timeout": 5,
+                "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+            },
+        )
         try:
             assert NEW_TABLES <= _tables(engine), NEW_TABLES - _tables(engine)
 
@@ -111,7 +118,13 @@ def test_upgrade_widens_the_three_constraints_and_adds_the_six_tables() -> None:
 
 def test_downgrade_reverses_the_revision_then_upgrades_again() -> None:
     with ephemeral_test_database() as database:
-        engine = create_engine(database.test_url)
+        engine = create_engine(
+            database.test_url,
+            connect_args={
+                "connect_timeout": 5,
+                "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+            },
+        )
         try:
             with engine.connect() as connection:
                 revision = connection.scalar(
@@ -132,6 +145,9 @@ def test_downgrade_reverses_the_revision_then_upgrades_again() -> None:
                 "u20261211_user_username",
                 "v20261211_staff_role",
                 "f03866d88101",
+                "t20261220testotp",
+                "pw_change_req",
+                "merge_pwchange_testotp",
             }
 
             _run(engine, command.downgrade, PARENT_REVISION)
@@ -159,7 +175,13 @@ def test_downgrade_reverses_the_revision_then_upgrades_again() -> None:
 
 def test_downgrade_refuses_while_an_exception_trail_exists() -> None:
     with ephemeral_test_database() as database:
-        engine = create_engine(database.test_url)
+        engine = create_engine(
+            database.test_url,
+            connect_args={
+                "connect_timeout": 5,
+                "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+            },
+        )
         try:
             user_id = uuid.uuid4()
             with engine.begin() as connection:

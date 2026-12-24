@@ -461,7 +461,7 @@ export default function AdminConsole() {
       );
     }
     await loadZones(zonesBranchId);
-  }, [zonesBranchId]);
+  }, [loadZones, zonesBranchId]);
 
   const createZone = useCallback(async (body: {
     name: string;

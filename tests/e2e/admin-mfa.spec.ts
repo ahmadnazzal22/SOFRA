@@ -3,8 +3,6 @@ import {
   adminCredentials,
   assertAuthenticated,
   assertNotAuthenticated,
-  completeMfaChallenge,
-  signInAs,
   signOut,
   totpCode,
   waitForNextTotpWindow,

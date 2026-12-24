@@ -113,11 +113,9 @@ function CourierPageBody() {
     setTab("deliveries");
   }, []);
 
-  const startDir = dir === "rtl" ? "right" : "left";
-  const endDir = dir === "rtl" ? "left" : "right";
 
   return (
-    <div style={pageStyle(dir, startDir, endDir)}>
+    <div style={pageStyle(dir)}>
       {toasts.map((tst) => (
         <div key={tst.id} style={toastStyle(tst.variant)}>
           <span style={{ fontWeight: 600 }}>{tst.title}</span>
@@ -136,15 +134,11 @@ function CourierPageBody() {
           loginError={loginError}
           busy={busy}
           handleLogin={handleLogin}
-          startDir={startDir}
-          endDir={endDir}
         />
       ) : (
         <DashboardShell
           t={t}
           dir={dir}
-          startDir={startDir}
-          endDir={endDir}
           tab={tab}
           setTab={setTab}
           onLogout={handleLogout}
@@ -163,8 +157,6 @@ function LoginPanel({
   loginError,
   busy,
   handleLogin,
-  startDir,
-  endDir,
 }: {
   t: Translate;
   username: string;
@@ -174,11 +166,9 @@ function LoginPanel({
   loginError: string;
   busy: boolean;
   handleLogin: (e: React.FormEvent<HTMLFormElement>) => void;
-  startDir: string;
-  endDir: string;
 }) {
   return (
-    <section style={loginSectionStyle(startDir, endDir)}>
+    <section style={loginSectionStyle()}>
         <Card className="card">
           <CardHead title={t("courier.loginTitle")} subtitle={t("courier.loginSub")} />
           <CardBody className="card-body">
@@ -228,23 +218,19 @@ function LoginPanel({
 function DashboardShell({
   t,
   dir,
-  startDir,
-  endDir,
   tab,
   setTab,
   onLogout,
 }: {
   t: Translate;
   dir: string;
-  startDir: string;
-  endDir: string;
   tab: Tab;
   setTab: (id: Tab) => void;
   onLogout: () => void;
 }) {
   return (
     <div style={shellStyle(dir)}>
-      <header style={headStyle(startDir, endDir)}>
+      <header style={headStyle()}>
         <div>
           <h1 style={h1Style()}>{t("courier.dashboardTitle")}</h1>
           <p className="muted" style={{ margin: 0 }}>{t("courier.dashboardSub")}</p>
@@ -265,27 +251,27 @@ function DashboardShell({
         label={t("customer.navLabel")}
         baseId="courier-nav"
       />
-      <div style={panelsStyle(startDir, endDir)}>
+      <div style={panelsStyle()}>
         <TabPanel id="deliveries" baseId="courier-nav" hidden={tab !== "deliveries"}>
-          <DeliveriesPanel t={t} startDir={startDir} endDir={endDir} />
+          <DeliveriesPanel t={t} />
         </TabPanel>
         <TabPanel id="offers" baseId="courier-nav" hidden={tab !== "offers"}>
-          <OffersPanel t={t} startDir={startDir} endDir={endDir} />
+          <OffersPanel t={t} />
         </TabPanel>
         <TabPanel id="tracking" baseId="courier-nav" hidden={tab !== "tracking"}>
-          <TrackingPanel t={t} startDir={startDir} endDir={endDir} />
+          <TrackingPanel t={t} />
         </TabPanel>
         <TabPanel id="wallet" baseId="courier-nav" hidden={tab !== "wallet"}>
-          <WalletPanel t={t} startDir={startDir} endDir={endDir} />
+          <WalletPanel t={t} />
         </TabPanel>
       </div>
     </div>
   );
 }
 
-type DeliveriesPanelProps = { t: Translate; startDir: string; endDir: string };
+type DeliveriesPanelProps = { t: Translate };
 
-function DeliveriesPanel({ t, startDir, endDir }: DeliveriesPanelProps) {
+function DeliveriesPanel({ t }: DeliveriesPanelProps) {
   const { toast } = useToast();
   const [data, setData] = useState<CourierDelivery[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -366,9 +352,9 @@ function deliveryStateVariant(state: string): BadgeVariant {
   }
 }
 
-type OffersPanelProps = { t: Translate; startDir: string; endDir: string };
+type OffersPanelProps = { t: Translate };
 
-function OffersPanel({ t, startDir, endDir }: OffersPanelProps) {
+function OffersPanel({ t }: OffersPanelProps) {
   const { toast } = useToast();
   const [data, setData] = useState<CourierOffer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -431,7 +417,7 @@ function OffersPanel({ t, startDir, endDir }: OffersPanelProps) {
     return <EmptyState title={t("courier.noOffers")} body={t("courier.dashboardSub")} />;
 
   return (
-    <div style={offersGridStyle(startDir, endDir)}>
+    <div style={offersGridStyle()}>
       {data.map((offer) => (
         <Card key={offer.id} className="card">
           <CardHead title={t("customer.colOrder")} subtitle={offer.id} />
@@ -478,9 +464,9 @@ function OffersPanel({ t, startDir, endDir }: OffersPanelProps) {
   );
 }
 
-type TrackingPanelProps = { t: Translate; startDir: string; endDir: string };
+type TrackingPanelProps = { t: Translate };
 
-function TrackingPanel({ t, startDir, endDir }: TrackingPanelProps) {
+function TrackingPanel({ t }: TrackingPanelProps) {
   const { toast } = useToast();
   const [data, setData] = useState<CourierDelivery | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -505,7 +491,7 @@ function TrackingPanel({ t, startDir, endDir }: TrackingPanelProps) {
   };
 
   return (
-    <div style={trackingPanelStyle(startDir, endDir)}>
+    <div style={trackingPanelStyle()}>
       <Field label={t("customer.colOrder")} required>
         <Input
           id="tracking-order-id"
@@ -574,9 +560,9 @@ function TrackingPanel({ t, startDir, endDir }: TrackingPanelProps) {
   );
 }
 
-type WalletPanelProps = { t: Translate; startDir: string; endDir: string };
+type WalletPanelProps = { t: Translate };
 
-function WalletPanel({ t, startDir, endDir }: WalletPanelProps) {
+function WalletPanel({ t }: WalletPanelProps) {
   const { toast } = useToast();
   const [data, setData] = useState<CourierWallet | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -664,7 +650,7 @@ function WalletPanel({ t, startDir, endDir }: WalletPanelProps) {
 
 /* ------------------------------------------------------------------ styles */
 
-function pageStyle(dir: string, startDir: string, endDir: string): CSSProperties {
+function pageStyle(dir: string): CSSProperties {
   return {
     direction: dir as "ltr" | "rtl",
     minHeight: "100vh",
@@ -708,7 +694,7 @@ function closeBtnStyle(): CSSProperties {
   } as CSSProperties;
 }
 
-function loginSectionStyle(startDir: string, endDir: string): CSSProperties {
+function loginSectionStyle(): CSSProperties {
   return {
     display: "flex",
     flexDirection: "column",
@@ -716,26 +702,6 @@ function loginSectionStyle(startDir: string, endDir: string): CSSProperties {
     justifyContent: "center",
     minHeight: "100vh",
     padding: "var(--s-4)",
-  } as CSSProperties;
-}
-
-function cardStyle(): CSSProperties {
-  return {
-    maxWidth: 420,
-    width: "100%",
-    margin: "0 auto",
-    border: "1px solid var(--line)",
-    borderRadius: "var(--r-lg)",
-    background: "var(--paper)",
-  } as CSSProperties;
-}
-
-function cardBodyStyle(): CSSProperties {
-  return {
-    display: "flex",
-    flexDirection: "column",
-    gap: "var(--s-3)",
-    padding: "var(--s-5)",
   } as CSSProperties;
 }
 
@@ -764,7 +730,7 @@ function shellStyle(dir: string): CSSProperties {
   } as CSSProperties;
 }
 
-function headStyle(startDir: string, endDir: string): CSSProperties {
+function headStyle(): CSSProperties {
   return {
     display: "flex",
     alignItems: "center",
@@ -780,7 +746,7 @@ function h1Style(): CSSProperties {
   } as CSSProperties;
 }
 
-function panelsStyle(startDir: string, endDir: string): CSSProperties {
+function panelsStyle(): CSSProperties {
   return {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
@@ -788,35 +754,7 @@ function panelsStyle(startDir: string, endDir: string): CSSProperties {
   } as CSSProperties;
 }
 
-function tableWrapStyle(startDir: string, endDir: string): CSSProperties {
-  return {
-    overflowX: "auto",
-    marginBlockStart: "var(--s-4)",
-  } as CSSProperties;
-}
-
-function dataTableStyle(): CSSProperties {
-  return {
-    width: "100%",
-    borderCollapse: "collapse",
-    fontSize: "0.85rem",
-  } as CSSProperties;
-}
-
-function tableRowStyle(): CSSProperties {
-  return {
-    borderBottom: "1px solid var(--line)",
-  } as CSSProperties;
-}
-
-function cellStyle(): CSSProperties {
-  return {
-    padding: `var(--s-2) var(--s-3)`,
-    textAlign: "left",
-  } as CSSProperties;
-}
-
-function offersGridStyle(startDir: string, endDir: string): CSSProperties {
+function offersGridStyle(): CSSProperties {
   return {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
@@ -824,57 +762,10 @@ function offersGridStyle(startDir: string, endDir: string): CSSProperties {
   } as CSSProperties;
 }
 
-function offerCardStyle(): CSSProperties {
-  return {
-    border: "1px solid var(--line)",
-    borderRadius: "var(--r-md)",
-    background: "var(--paper)",
-    overflow: "hidden",
-    display: "flex",
-    flexDirection: "column",
-  } as CSSProperties;
-}
-
-function clusterBetweenStyle(startDir: string, endDir: string): CSSProperties {
-  return {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "var(--s-2)",
-    marginBlockEnd: "var(--s-2)",
-    fontSize: "0.85rem",
-  } as CSSProperties;
-}
-
-function cardFootStyle(startDir: string, endDir: string): CSSProperties {
-  return {
-    display: "flex",
-    gap: "var(--s-2)",
-    padding: `var(--s-3) var(--s-5)`,
-    borderTop: "1px solid var(--line)",
-  } as CSSProperties;
-}
-
-function trackingPanelStyle(startDir: string, endDir: string): CSSProperties {
+function trackingPanelStyle(): CSSProperties {
   return {
     maxWidth: 520,
     margin: "0 auto",
-  } as CSSProperties;
-}
-
-function walletPanelStyle(startDir: string, endDir: string): CSSProperties {
-  return {
-    maxWidth: 700,
-    margin: "0 auto",
-  } as CSSProperties;
-}
-
-function sectionHeadStyle(startDir: string, endDir: string): CSSProperties {
-  return {
-    display: "flex",
-    alignItems: "end",
-    justifyContent: "space-between",
-    margin: `var(--s-5) 0 var(--s-3)`,
   } as CSSProperties;
 }
 

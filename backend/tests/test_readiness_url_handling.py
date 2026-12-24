@@ -19,9 +19,8 @@ import json
 import logging
 from unittest.mock import patch
 
-import pytest
-from sqlalchemy.engine import make_url
 from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 
 from app.core.config import get_database_url
 

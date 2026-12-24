@@ -8,6 +8,7 @@ environment remains the owner's decision.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any, Callable
 
@@ -82,7 +83,13 @@ def test_revision_graph_has_one_head_and_expected_parent() -> None:
 
 def test_from_zero_build_and_reversible_round_trip() -> None:
     with ephemeral_test_database() as database:
-        engine = create_engine(database.test_url)
+        engine = create_engine(
+            database.test_url,
+            connect_args={
+                "connect_timeout": 5,
+                "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+            },
+        )
         try:
             tables = set(inspect(engine).get_table_names())
             assert TRACKING_TABLES <= tables, tables

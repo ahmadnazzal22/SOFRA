@@ -18,7 +18,6 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, event, text
 
-from app.core.config import get_database_url
 from app.db.migration_target import resolve_migration_target
 from app.db.session import _get_search_path
 
