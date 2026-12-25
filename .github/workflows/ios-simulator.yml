@@ -1,0 +1,148 @@
+name: iOS simulator build and test
+
+# Free path to iOS verification without a Mac:
+#   * public repository  -> standard macOS runners are free and unlimited;
+#   * private repository -> GitHub Free includes 2,000 minutes/month, macOS is
+#     billed at a 10x multiplier (~200 macOS minutes).
+# This workflow needs no signing identity, certificate, provisioning profile or
+# Apple account: simulator builds are unsigned. It cannot produce a signed IPA
+# and it does not publish to TestFlight or the App Store.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, integration/phase-closure]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/ios-simulator.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/ios-simulator.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-simulator:
+    name: Build launch and test on an iOS simulator
+    # macos-latest is the safest label for a workflow that cannot be rehearsed
+    # locally; switch to macos-26 / macos-26-xlarge only if a specific Xcode is
+    # required (both labels exist, see docs.github.com/actions/reference/runners).
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      FLUTTER_VERSION: "3.47.9"
+      # The chat screen talks to the backend through this compile-time constant.
+      # A runner-local backend is not started here, so the value is only a
+      # placeholder that keeps the build reproducible.
+      SOFRA_API_BASE_URL: "http://127.0.0.1:8000"
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+
+      - name: Show the runner toolchain
+        run: |
+          set -euo pipefail
+          xcode-select -p
+          xcodebuild -version
+          sw_vers
+
+      - name: Install the pinned Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Show the Flutter version
+        run: flutter --version
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Unit and widget tests
+        run: flutter test --reporter expanded
+
+      - name: Inspect the signing configuration
+        run: |
+          set -euo pipefail
+          PROJECT=ios/Runner.xcodeproj/project.pbxproj
+          BUNDLE_ID="$(grep -m1 'PRODUCT_BUNDLE_IDENTIFIER = ' "$PROJECT" \
+            | sed -e 's/.*= //' -e 's/;//' -e 's/"//g')"
+          echo "Bundle identifier: $BUNDLE_ID"
+          if [ "$BUNDLE_ID" != "com.sofra.sofraClient" ]; then
+            echo "::error::Unexpected bundle identifier $BUNDLE_ID."
+            exit 1
+          fi
+          if grep -q 'DEVELOPMENT_TEAM = ' "$PROJECT"; then
+            echo "::notice::A development team is configured in the project."
+          else
+            echo "::notice::No Apple Developer team is configured; signed builds and "
+            echo "::notice::TestFlight are blocked until the owner supplies credentials "
+            echo "::notice::(see .github/workflows/ios-release.yml)."
+          fi
+
+      - name: Build the unsigned release app (device, no codesign)
+        run: |
+          set -euo pipefail
+          flutter build ios --release --no-codesign \
+            --dart-define=SOFRA_API_BASE_URL="$SOFRA_API_BASE_URL"
+
+      - name: Build the iOS simulator app
+        run: |
+          set -euo pipefail
+          flutter build ios --simulator --debug \
+            --dart-define=SOFRA_API_BASE_URL="$SOFRA_API_BASE_URL"
+
+      - name: Boot a simulator, install and launch the app
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > "$RUNNER_TEMP/simulator_udid"
+          import json
+          import subprocess
+
+          devices = json.loads(
+              subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
+          )
+          for runtime, entries in devices["devices"].items():
+              if "iOS" not in runtime:
+                  continue
+              for device in entries:
+                  if device.get("isAvailable") and device["name"].startswith("iPhone"):
+                      print(device["udid"])
+                      raise SystemExit(0)
+          raise SystemExit("No available iPhone simulator runtime was found.")
+          PY
+          UDID="$(cat "$RUNNER_TEMP/simulator_udid")"
+          echo "Using simulator $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$UDID" com.sofra.sofraClient
+
+      - name: Package the simulator app
+        run: |
+          set -euo pipefail
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/ios/iphonesimulator/Runner.app \
+            "$RUNNER_TEMP/Runner-simulator.app.zip"
+
+      - name: Upload the simulator artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Runner-simulator-app
+          path: ${{ runner.temp }}/Runner-simulator.app.zip
+          if-no-files-found: error
+          retention-days: 7

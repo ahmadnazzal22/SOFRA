@@ -1,0 +1,172 @@
+name: Android signed release
+
+# Owner-gated build of a Play-uploadable, correctly signed AAB/APK.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   ANDROID_KEYSTORE_BASE64     base64 of the upload keystore (.jks)
+#   ANDROID_KEYSTORE_PASSWORD   store password
+#   ANDROID_KEY_ALIAS           upload key alias
+#   ANDROID_KEY_PASSWORD        key password
+# Optional repository variable:
+#   SOFRA_API_BASE_URL          https:// API origin baked into the release build
+# Optional secret for Play upload (only with publish_to_play = true):
+#   PLAY_SERVICE_ACCOUNT_JSON   Play Console service-account JSON
+#
+# The workflow never creates a keystore: the upload key belongs to the owner.
+# It fails closed when signing material is missing, and it verifies the signer
+# of both artifacts so a debug-signed build can never be uploaded by accident.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_to_play:
+        description: Upload the signed AAB to the Play internal track as a draft
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  signed-release:
+    name: Build and verify the signed release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      FLUTTER_VERSION: "3.47.9"
+      SOFRA_API_BASE_URL: ${{ vars.SOFRA_API_BASE_URL }}
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+
+      - name: Check the release prerequisites
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository secret for $name."
+              missing=1
+            fi
+          done
+          if [ -z "${SOFRA_API_BASE_URL:-}" ]; then
+            echo "::error::Set the repository variable SOFRA_API_BASE_URL to the https:// API origin."
+            missing=1
+          fi
+          case "${SOFRA_API_BASE_URL:-}" in
+            https://*) ;;
+            *) echo "::error::SOFRA_API_BASE_URL must start with https://."; missing=1 ;;
+          esac
+          exit "$missing"
+
+      - name: Install the pinned Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Unit and widget tests
+        run: flutter test
+
+      - name: Materialise the owner upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
+          {
+            echo "storeFile=upload-keystore.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+          # Prove the Materialised keystore is readable with the supplied
+          # password before Gradle spends time building.
+          keytool -list -keystore android/app/upload-keystore.jks \
+            -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
+
+      - name: Build the signed app bundle and APK
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release \
+            --dart-define=SOFRA_API_BASE_URL="$SOFRA_API_BASE_URL"
+          flutter build apk --release \
+            --dart-define=SOFRA_API_BASE_URL="$SOFRA_API_BASE_URL"
+
+      - name: Verify the APK signer
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -1)"
+          "$APKSIGNER" verify --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signer.txt"
+          if grep -qi "CN=Android Debug" "$RUNNER_TEMP/apk-signer.txt"; then
+            echo "::error::The release APK is debug-signed; refusing to publish."
+            exit 1
+          fi
+
+      - name: Verify the bundle signer
+        run: |
+          set -euo pipefail
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify -strict -verbose -certs "$AAB" \
+            | tee "$RUNNER_TEMP/aab-signer.txt"
+          if ! grep -q "jar verified" "$RUNNER_TEMP/aab-signer.txt"; then
+            echo "::error::jarsigner did not verify the app bundle."
+            exit 1
+          fi
+          if grep -qi "CN=Android Debug" "$RUNNER_TEMP/aab-signer.txt"; then
+            echo "::error::The release bundle is debug-signed; refusing to publish."
+            exit 1
+          fi
+
+      - name: Remove the keystore before uploading artifacts
+        if: always()
+        run: |
+          rm -f android/app/upload-keystore.jks android/key.properties
+
+      - name: Upload the signed artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sofra-android-release
+          path: |
+            mobile/build/app/outputs/bundle/release/app-release.aab
+            mobile/build/app/outputs/flutter-apk/app-release.apk
+            ${{ runner.temp }}/apk-signer.txt
+            ${{ runner.temp }}/aab-signer.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish the AAB to Play (internal, draft)
+        if: inputs.publish_to_play
+        uses: r0adkll/upload-google-play@v1.1.5
+        with:
+          serviceAccountJson: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.sofra.sofra_client
+          releaseFiles: mobile/build/app/outputs/bundle/release/app-release.aab
+          track: internal
+          status: draft
+          changesNotSentForReview: true
