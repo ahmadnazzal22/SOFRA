@@ -16,6 +16,7 @@ The outbox lives in PostgreSQL and every test runs on the disposable
 
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Generator
 from datetime import datetime, timedelta, timezone
@@ -316,7 +317,13 @@ def test_d_two_workers_never_send_the_same_row(monkeypatch) -> None:
     )
 
     with ephemeral_test_database() as database:
-        engine = create_engine(database.test_url)
+        engine = create_engine(
+        database.test_url,
+        connect_args={
+            "connect_timeout": 5,
+            "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+        },
+    )
         try:
             with Session(engine) as setup:
                 seed_global_roles(setup)

@@ -50,7 +50,11 @@ def _engine():
     url = (os.getenv("TEST_DATABASE_URL") or "").strip()
     if not url:
         raise SystemExit("TEST_DATABASE_URL is not set")
-    engine = create_engine(url, connect_args={"connect_timeout": 5})
+    schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core"
+    engine = create_engine(
+        url,
+        connect_args={"connect_timeout": 5, "options": f"-c search_path={schema},public"},
+    )
     with engine.connect() as connection:
         name = connection.scalar(text("SELECT current_database()"))
     if name != EXPECTED_DATABASE:

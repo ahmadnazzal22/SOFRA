@@ -1,0 +1,29 @@
+﻿2026-12-16 02:16:26.820969+03:00 auth.session.created {'reason': 'new_login'}
+2026-12-16 02:16:26.829650+03:00 auth.courier_login.succeeded {'session_id': '7df7695a-a8a4-4dd9-87fa-23e7fe70656d', 'client_ip': '127.0.0.1'}
+2026-12-16 02:18:12.040357+03:00 auth.refresh.rotated {'session_id': '7df7695a-a8a4-4dd9-87fa-23e7fe70656d'}
+2026-12-16 02:18:27.580702+03:00 auth.session.created {'reason': 'new_login'}
+2026-12-16 02:18:27.589659+03:00 auth.courier_login.succeeded {'session_id': 'a442baf9-daf8-4847-b395-f96f1773a23b', 'client_ip': '127.0.0.1'}
+---refresh sessions state---
+python.exe : Traceback (most recent call last):
+At line:4 char:1
++ & "C:\dev\SOFRA\backend\.venv\Scripts\python.exe" "C:\Users\ahmad\App ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "C:\Users\ahmad\AppData\Local\Temp\kilo\audituser.py", line 19, in <module>
+    cur.execute(
+    ~~~~~~~~~~~^
+        "select id, revoked_at is not null as revoked, revoke_reason, created_at, expires_at "
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        "from sofra_core.refresh_sessions where user_id=%s::uuid order by created_at desc limit 6",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        (uid,),
+        ^^^^^^^
+    )
+    ^
+  File "C:\dev\SOFRA\backend\.venv\Lib\site-packages\psycopg\cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UndefinedColumn: column "expires_at" does not exist
+LINE 1: ...s not null as revoked, revoke_reason, created_at, expires_at...
+                                                             ^

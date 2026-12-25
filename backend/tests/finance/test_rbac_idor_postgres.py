@@ -15,6 +15,7 @@ import hashlib
 import hmac
 import importlib.util
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -173,8 +174,24 @@ def ephemeral_pg() -> Any:
             conn.execute(text("CREATE DATABASE sofra_test"))
         admin.dispose()
 
+        schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core"
+        admin_db = create_engine(
+            f"postgresql+psycopg://postgres@127.0.0.1:{port}/sofra_test",
+            connect_args={"connect_timeout": 5},
+        )
+        with admin_db.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+            conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{schema}"'))
+        admin_db.dispose()
+
         url = f"postgresql+psycopg://postgres@127.0.0.1:{port}/sofra_test"
-        engine = create_engine(url, connect_args={"connect_timeout": 5})
+        engine = create_engine(
+            url,
+            connect_args={
+                "connect_timeout": 5,
+                "options": f"-c search_path={schema},public",
+            },
+        )
         config = Config(str(ROOT / "alembic.ini"))
         with engine.begin() as connection:
             config.attributes["connection"] = connection

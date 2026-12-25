@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ channel: 'chrome' });
+const page = await browser.newPage();
+const msgs = [];
+page.on('console', m => msgs.push(`[${m.type()}] ${m.text()}`));
+page.on('pageerror', e => msgs.push(`[pageerror] ${e.message}`));
+await page.goto('http://127.0.0.1:3102/courier', { waitUntil: 'networkidle', timeout: 30000 });
+console.log('URL:', page.url());
+console.log('username count:', await page.locator('input[name="username"]').count());
+console.log('--- console messages ---');
+for (const m of msgs) console.log(m);
+await browser.close();

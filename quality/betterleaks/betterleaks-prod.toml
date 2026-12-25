@@ -1,0 +1,21 @@
+title = "SOFRA production secret scan"
+
+[allowlist]
+description = "Tool caches, dependencies, disposable worktrees, tests and docs are not production secrets."
+paths = [
+  '''(^|/)\.worktrees/''',
+  '''(^|/)\.git/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)quality/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)\.next/''',
+  '''(^|/)tests?/''',
+  '''(^|/)docs/''',
+  '''(^|/)screenshots/''',
+  '''(^|/)scratch_canary/''',
+  '''(^|/)test-results/''',
+  '''(^|/)playwright-report/''',
+  '''(^|/)fixtures?/''',
+  '''\.lock$''',
+  '''\.md$''',
+]

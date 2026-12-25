@@ -1,0 +1,5 @@
+9 [View] click=False enabled=True bounds=[42,1807][1038,1865] text='' desc='إثبات التسليم'
+10 [Button] click=True enabled=True bounds=[42,1896][1038,2033] text='' desc='none'
+11 [EditText] click=True enabled=True bounds=[42,2064][1038,2201] text='' desc=''
+12 [Button] click=True enabled=True bounds=[42,2232][1038,2358] text='' desc='تأكيد'
+14 [View] click=True enabled=True bounds=[0,0][1080,1765] text='' desc='تمويه'

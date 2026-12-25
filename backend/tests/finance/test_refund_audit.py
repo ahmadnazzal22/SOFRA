@@ -68,12 +68,15 @@ def _settled_refund(
         order_id=order_id, idempotency_key=f"pay.audit.{key}", provider_code="paytabs"
     )
     service.mark_payment_captured(intent.id, f"capture.audit.{key}")
+    # Maker-checker: the request creator may never approve its own refund,
+    # so the refund is requested by an actor other than the service admin.
     requested = service.request_refund(
         payment_intent_id=intent.id,
         amount=Decimal(amount),
         reason="audit fixture",
         commission_policy="keep",
         idempotency_key=f"refund.audit.{key}",
+        requested_by="test.refund-requester",
     )
     service.approve_refund(requested.id)
     settled = service.submit_refund(requested.id)

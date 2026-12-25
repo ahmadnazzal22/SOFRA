@@ -6,6 +6,7 @@ two real connections racing the same key on a disposable cluster.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Generator
 
 import pytest
@@ -258,7 +259,13 @@ def test_concurrent_completion_with_one_key_transitions_once() -> None:
     from tests.ephemeral_postgres import ephemeral_test_database
 
     with ephemeral_test_database() as database:
-        engine = create_engine(database.test_url)
+        engine = create_engine(
+        database.test_url,
+        connect_args={
+            "connect_timeout": 5,
+            "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+        },
+    )
         try:
             _run_same_key_race(engine)
         finally:

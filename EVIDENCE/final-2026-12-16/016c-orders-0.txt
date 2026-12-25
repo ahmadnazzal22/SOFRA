@@ -1,0 +1,3 @@
+6 [TextView] click=False enabled=True bounds=[133,1032][947,1103] text="System UI isn't responding" desc=''
+10 [Button] click=True enabled=True bounds=[70,1142][1010,1268] text='Close app' desc=''
+11 [Button] click=True enabled=True bounds=[70,1268][1010,1394] text='Wait' desc=''

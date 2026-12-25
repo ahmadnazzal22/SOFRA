@@ -1,0 +1,3 @@
+﻿('auth.courier_login.succeeded', datetime.datetime(2026, 12, 16, 2, 4, 35, 88840, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')), 'Dart/3.13 (dart:io)', None)
+---count by event (Dart UA, 25m)---
+('auth.courier_login.succeeded', 1)

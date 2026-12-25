@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "KORSERA_CODEQL_SARIF_TEMPLATE_NOT_A_SCAN_RESULT",
+          "version": "0.0.0-template",
+          "informationUri": "https://docs.github.com/en/code-security/code-scanning/integrating-with-code-scanning/uploading-a-sarif-file-to-github",
+          "rules": []
+        }
+      },
+      "results": [],
+      "properties": {
+        "korsera.templateOnly": true,
+        "korsera.status": "TEMPLATE_ONLY_NOT_A_CODEQL_ANALYSIS",
+        "korsera.warning": "This file is a schema-valid SARIF 2.1.0 TEMPLATE, not a CodeQL result. It contains zero results by construction. Do NOT upload it as evidence of a scan. Replace it with the SARIF produced by 'codeql database analyze' or github/codeql-action/analyze before any upload."
+      }
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+phone=+962793787719
+username=qa.admin.mfa
+password=QaMfaProbe!X2qGM0QsIJer9
+totp_secret=6AUYQCU5ZMF7D6RUL6E2OJZCQ6CGUE4R

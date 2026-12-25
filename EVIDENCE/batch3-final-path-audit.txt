@@ -1,0 +1,68 @@
+SOFRA Batch 3 final path audit
+Target old path: docs/financial
+Search patterns: docs/financial, docs\financial, docs/archive/2026-11-20-financial-research
+Result: 0 old-path hits (the report file itself is excluded from the scan list)
+Directories checked: . (all project files outside .git, node_modules, .next, .venv, .worktrees)
+Directories excluded: .git, node_modules, .next, .venv, .worktrees
+
+All matches (new path references only):
+./FINANCIAL_TECHNOLOGY_RESEARCH.md:27:| Local project docs (`docs/finance/*`, `docs/archive/2026-11-20-financial-research/*`, `PRODUCT_ROADMAP.md`) | Prior decisions and blocked approvals | Used as authoritative context. Worktree-only PayTabs adapter was **not** copied. |
+./backend/docs/SOFRA_CREDENTIALS_PERMISSIONS_UI_FINAL_VERIFICATION_REPORT.md:102:- Stale names were found in `docs/archive/2026-11-20-financial-research/05-component-assessment.md`, `docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md`, and older reports: `PAYMENTS_PROVIDER`, `PAYTABS_API_URL`. No code reads them. These are documentation-only defects and were not rewritten because they sit in Freebuff financial handoff material.
+./backend/docs/SOFRA_PHASE3_PLANNING_FINAL_REPORT.md:42:- `docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md`
+./docs/archive/2026-11-20-financial-research/00-phase1-audit.md:64:Full details in `docs/archive/2026-11-20-financial-research/04-worktree-audit.md`.
+./docs/archive/2026-11-20-financial-research/02-architecture.md:27:docs/archive/2026-11-20-financial-research/                   Architecture, operations, verification register
+./docs/archive/2026-11-20-financial-research/04-worktree-audit.md:52:- No source worktree, git state, database, credential or provider account was altered. Only `docs/archive/2026-11-20-financial-research/*.md` files in main were written.
+./docs/archive/2026-11-20-financial-research/05-component-assessment.md:5:Status: **assessment complete; integration NOT authorized**. This document records read-only verification of the three protected financial components. No source worktree, git state, database, migration, credential, provider account or test environment was changed by this work. The only files written are under `docs/archive/2026-11-20-financial-research/` in the main worktree.
+./docs/archive/2026-11-20-financial-research/07-verification-register.md:11:| 1 | Phase 1 existing-system audit | Complete (read-only) | `docs/archive/2026-11-20-financial-research/00-phase1-audit.md`, `04-worktree-audit.md` | None | None | N/A | N/A | None | None | Secondary worktrees inspected read-only only |
+./docs/archive/2026-11-20-financial-research/07-verification-register.md:12:| 2 | GitHub OSS research | Complete | `docs/archive/2026-11-20-financial-research/01-github-research.md` | None | None | N/A | N/A | None | None | Star/activity figures are snapshots |
+./docs/archive/2026-11-20-financial-research/07-verification-register.md:13:| 3 | Architecture | Complete (draft reconciled with audit) | `docs/archive/2026-11-20-financial-research/02-architecture.md` | None | None | N/A | N/A | Owner approval of integration plan | None | Dashboard intentionally deferred |
+./docs/archive/2026-11-20-financial-research/07-verification-register.md:14:| 4 | Security threat assessment | Complete (design level) | `docs/archive/2026-11-20-financial-research/03-security.md` | None | None | N/A | N/A | Least-privileged DB roles in production | None | Controls not yet implemented |
+./docs/archive/2026-11-20-financial-research/07-verification-register.md:15:| 5 | Read-only verification of 3 protected components | Complete | `docs/archive/2026-11-20-financial-research/05-component-assessment.md` | None | None | Source/constraint/test files read; no tests executed | N/A — recorded logs not reproduced; no claim of pass | Owner approval of KORSERA worktree | None | No source worktree altered; PayTabs/COD decisions are ADAPT |
+./docs/archive/2026-11-20-financial-research/07-verification-register.md:16:| 6 | Precision policy assessment + migration plan | Complete | `docs/archive/2026-11-20-financial-research/06-precision-policy.md` | None | None | Source/constraint/test files read; no tests executed | N/A — catalog `811 passed, 4 skipped` is recorded evidence only | **Owner approval required** | Isolated `sofra_test` DB for future verification | Main remains Numeric(10,3); proposed canonical is Numeric(12,3) |
+./docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:120:| `docs/archive/2026-11-20-financial-research/00-phase1-audit.md` | Main-worktree baseline; fail-closed stub; missing finance domains |
+./docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:121:| `docs/archive/2026-11-20-financial-research/01-github-research.md` | OSS research; no new core dependency recommended |
+./docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:122:| `docs/archive/2026-11-20-financial-research/02-architecture.md` | Draft canonical architecture; finance modules, APIs, events, transaction boundaries |
+./docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:123:| `docs/archive/2026-11-20-financial-research/03-security.md` | Threat/control assessment |
+./docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:124:| `docs/archive/2026-11-20-financial-research/04-worktree-audit.md` | Protected-worktree inventory and owner decision record |
+./docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:125:| `docs/archive/2026-11-20-financial-research/05-component-assessment.md` | Verified PayTabs/COD/precision assessment; reuse decisions; integration sequence |
+./docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:126:| `docs/archive/2026-11-20-financial-research/06-precision-policy.md` | Complete money inventory; `NUMERIC(12,3)` policy and migration plan |
+./docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:127:| `docs/archive/2026-11-20-financial-research/07-verification-register.md` | Status register; actual results must be recorded there |
+./docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:20:- The only new file is `docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md` in `main`.
+./docs/pricing/completion-register.md:11:| 2 | GitHub/OSS research and comparison matrix | **Not completed this pass** | No new comparison matrix was produced; the existing `docs/archive/2026-11-20-financial-research/01-github-research.md` covers payment-ledger research, not promotions. Remaining work, not a hidden gap. |
+backend/docs/SOFRA_CREDENTIALS_PERMISSIONS_UI_FINAL_VERIFICATION_REPORT.md:102:- Stale names were found in `docs/archive/2026-11-20-financial-research/05-component-assessment.md`, `docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md`, and older reports: `PAYMENTS_PROVIDER`, `PAYTABS_API_URL`. No code reads them. These are documentation-only defects and were not rewritten because they sit in Freebuff financial handoff material.
+backend/docs/SOFRA_PHASE3_PLANNING_FINAL_REPORT.md:42:- `docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md`
+docs/archive/2026-11-20-financial-research/00-phase1-audit.md:64:Full details in `docs/archive/2026-11-20-financial-research/04-worktree-audit.md`.
+docs/archive/2026-11-20-financial-research/02-architecture.md:27:docs/archive/2026-11-20-financial-research/                   Architecture, operations, verification register
+docs/archive/2026-11-20-financial-research/04-worktree-audit.md:52:- No source worktree, git state, database, credential or provider account was altered. Only `docs/archive/2026-11-20-financial-research/*.md` files in main were written.
+docs/archive/2026-11-20-financial-research/05-component-assessment.md:5:Status: **assessment complete; integration NOT authorized**. This document records read-only verification of the three protected financial components. No source worktree, git state, database, migration, credential, provider account or test environment was changed by this work. The only files written are under `docs/archive/2026-11-20-financial-research/` in the main worktree.
+docs/archive/2026-11-20-financial-research/07-verification-register.md:11:| 1 | Phase 1 existing-system audit | Complete (read-only) | `docs/archive/2026-11-20-financial-research/00-phase1-audit.md`, `04-worktree-audit.md` | None | None | N/A | N/A | None | None | Secondary worktrees inspected read-only only |
+docs/archive/2026-11-20-financial-research/07-verification-register.md:12:| 2 | GitHub OSS research | Complete | `docs/archive/2026-11-20-financial-research/01-github-research.md` | None | None | N/A | N/A | None | None | Star/activity figures are snapshots |
+docs/archive/2026-11-20-financial-research/07-verification-register.md:13:| 3 | Architecture | Complete (draft reconciled with audit) | `docs/archive/2026-11-20-financial-research/02-architecture.md` | None | None | N/A | N/A | Owner approval of integration plan | None | Dashboard intentionally deferred |
+docs/archive/2026-11-20-financial-research/07-verification-register.md:14:| 4 | Security threat assessment | Complete (design level) | `docs/archive/2026-11-20-financial-research/03-security.md` | None | None | N/A | N/A | Least-privileged DB roles in production | None | Controls not yet implemented |
+docs/archive/2026-11-20-financial-research/07-verification-register.md:15:| 5 | Read-only verification of 3 protected components | Complete | `docs/archive/2026-11-20-financial-research/05-component-assessment.md` | None | None | Source/constraint/test files read; no tests executed | N/A — recorded logs not reproduced; no claim of pass | Owner approval of KORSERA worktree | None | No source worktree altered; PayTabs/COD decisions are ADAPT |
+docs/archive/2026-11-20-financial-research/07-verification-register.md:16:| 6 | Precision policy assessment + migration plan | Complete | `docs/archive/2026-11-20-financial-research/06-precision-policy.md` | None | None | Source/constraint/test files read; no tests executed | N/A — catalog `811 passed, 4 skipped` is recorded evidence only | **Owner approval required** | Isolated `sofra_test` DB for future verification | Main remains Numeric(10,3); proposed canonical is Numeric(12,3) |
+docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:120:| `docs/archive/2026-11-20-financial-research/00-phase1-audit.md` | Main-worktree baseline; fail-closed stub; missing finance domains |
+docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:121:| `docs/archive/2026-11-20-financial-research/01-github-research.md` | OSS research; no new core dependency recommended |
+docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:122:| `docs/archive/2026-11-20-financial-research/02-architecture.md` | Draft canonical architecture; finance modules, APIs, events, transaction boundaries |
+docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:123:| `docs/archive/2026-11-20-financial-research/03-security.md` | Threat/control assessment |
+docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:124:| `docs/archive/2026-11-20-financial-research/04-worktree-audit.md` | Protected-worktree inventory and owner decision record |
+docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:125:| `docs/archive/2026-11-20-financial-research/05-component-assessment.md` | Verified PayTabs/COD/precision assessment; reuse decisions; integration sequence |
+docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:126:| `docs/archive/2026-11-20-financial-research/06-precision-policy.md` | Complete money inventory; `NUMERIC(12,3)` policy and migration plan |
+docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:127:| `docs/archive/2026-11-20-financial-research/07-verification-register.md` | Status register; actual results must be recorded there |
+docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md:20:- The only new file is `docs/archive/2026-11-20-financial-research/08-freebuff-handoff.md` in `main`.
+docs/pricing/completion-register.md:11:| 2 | GitHub/OSS research and comparison matrix | **Not completed this pass** | No new comparison matrix was produced; the existing `docs/archive/2026-11-20-financial-research/01-github-research.md` covers payment-ledger research, not promotions. Remaining work, not a hidden gap. |
+
+Old path (docs/financial and docs\financial) matches: 0
+
+New path check: docs/archive/2026-11-20-financial-research/
+00-phase1-audit.md
+01-github-research.md
+02-architecture.md
+03-security.md
+04-worktree-audit.md
+05-component-assessment.md
+06-precision-policy.md
+07-verification-register.md
+08-freebuff-handoff.md
+File count in new folder: 9
+Old folder docs/financial is empty: 0 entries

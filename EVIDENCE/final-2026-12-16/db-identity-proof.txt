@@ -1,0 +1,8 @@
+﻿current_database/schema: ('sofra_test', 'sofra_core')
+courier_login.succeeded last30m (count, latest): (353, datetime.datetime(2026, 12, 16, 1, 57, 40, 354935, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+recent: ('auth.courier_login.succeeded', datetime.datetime(2026, 12, 16, 1, 57, 40, 354935, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+recent: ('auth.courier_login.succeeded', datetime.datetime(2026, 12, 16, 1, 57, 22, 113350, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+recent: ('auth.courier_login.succeeded', datetime.datetime(2026, 12, 16, 1, 57, 21, 779709, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+recent: ('auth.courier_login.succeeded', datetime.datetime(2026, 12, 16, 1, 57, 21, 505553, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+recent: ('auth.courier_login.succeeded', datetime.datetime(2026, 12, 16, 1, 57, 21, 217469, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+qa.courier.e2e in sofra_test: ('qa.courier.e2e', 'active')

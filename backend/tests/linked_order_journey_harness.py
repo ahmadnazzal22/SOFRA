@@ -81,7 +81,11 @@ def base_environment() -> dict[str, str]:
 
 
 def seed_users(database_url: str) -> dict[str, Any]:
-    engine = create_engine(database_url, connect_args={"connect_timeout": 5})
+    schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core"
+    engine = create_engine(
+        database_url,
+        connect_args={"connect_timeout": 5, "options": f"-c search_path={schema},public"},
+    )
     try:
         with Session(engine) as db:
             for key in ("customer", "courier", "admin"):
@@ -133,7 +137,11 @@ def seed_users(database_url: str) -> dict[str, Any]:
 
 
 def seeded_catalog(database_url: str) -> dict[str, Any]:
-    engine = create_engine(database_url, connect_args={"connect_timeout": 5})
+    schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core"
+    engine = create_engine(
+        database_url,
+        connect_args={"connect_timeout": 5, "options": f"-c search_path={schema},public"},
+    )
     try:
         with Session(engine) as db:
             row = db.execute(

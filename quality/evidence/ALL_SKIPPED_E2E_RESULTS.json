@@ -1,0 +1,72 @@
+{
+  "result": "FAIL",
+  "run_id": "f2c4872cd70a",
+  "recorded_at": "2026-12-25T02:32:41.047832+00:00",
+  "full_suite_discovery": "43 tests in 13 files (npx playwright test --list)",
+  "phases": {
+    "A": {
+      "discovered": 24,
+      "passed": 21,
+      "failed": 3,
+      "skipped": 0,
+      "other": 0
+    },
+    "B": {
+      "discovered": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "other": 0
+    },
+    "C": {
+      "discovered": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "other": 0
+    }
+  },
+  "commands": {
+    "phase-A/B backend": "C:\\dev\\SOFRA\\backend\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 65260",
+    "phase-A/B Next": "C:\\Program Files\\nodejs\\node.EXE C:\\dev\\SOFRA\\node_modules\\next\\dist\\bin\\next start --hostname 127.0.0.1 --port 65261",
+    "phase-A Playwright": "C:\\Program Files\\nodejs\\npm.CMD exec playwright -- test tests/e2e/a11y.spec.ts tests/e2e/auth.spec.ts tests/e2e/conversation.spec.ts tests/e2e/customer-order-lifecycle.spec.ts tests/e2e/mfa-expiry.spec.ts tests/e2e/navigation.spec.ts tests/e2e/responsive.spec.ts --reporter=json --output quality/evidence/all-skipped-artifacts/A",
+    "phase-B Playwright": "C:\\Program Files\\nodejs\\npm.CMD exec playwright -- test tests/e2e/finance-dashboard-synthetic.spec.ts --reporter=json --output quality/evidence/all-skipped-artifacts/B",
+    "phase-C harness": "C:\\dev\\SOFRA\\backend\\.venv\\Scripts\\python.exe C:\\dev\\SOFRA\\backend\\tests\\linked_order_journey_harness.py"
+  },
+  "verified_baseline_skips_passed": 17,
+  "unverified_baseline_skips": [
+    "a11y.spec.ts :: the conversation skip link also reaches its main landmark",
+    "customer-order-lifecycle.spec.ts :: pending orders cancel directly and report the returned status",
+    "customer-order-lifecycle.spec.ts :: timeline shows the backend actor and accepted orders request cancellation"
+  ],
+  "blockers": [
+    "3 baseline-skipped tests were not verified as passed"
+  ],
+  "secretValuesRecorded": false,
+  "realCredentialsUsed": false,
+  "productionDataUsed": false,
+  "globalRolesSeeded": [],
+  "syntheticJournals": 12,
+  "ledgerBalanced": true,
+  "realRegistrationOtpVerificationAndLogin": "PASS",
+  "phaseAExitCode": 1,
+  "phaseBExitCode": 0,
+  "phaseCProof": {
+    "playwright_test_passed": true,
+    "flutter_accepted_order_verified": true,
+    "backend_accepted_order_verified": true,
+    "passed_count": 1,
+    "failed_count": 0
+  },
+  "phaseCExitCode": 0,
+  "linked_order_id": "f0316021-555a-4e0a-a8c2-1f0b25fb9fb4",
+  "linked_detail": "status=accepted, total=1.250, events=2",
+  "totals": {
+    "discovered": 26,
+    "passed": 23,
+    "skipped": 0,
+    "failed": 3,
+    "executed": 26
+  },
+  "error": "3 baseline-skipped tests were not verified as passed"
+}

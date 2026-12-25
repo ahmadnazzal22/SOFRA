@@ -302,13 +302,15 @@ def test_login_replaces_old_session_and_refresh_reuse_revokes_current(
     first = login(
         db_session, user.phone_e164, "correct-horse-battery-staple", auth_settings
     )
-    first_session = db_session.get(RefreshSession, first.session_id)
+    assert first.pair is not None
+    first_session = db_session.get(RefreshSession, first.pair.session_id)
     assert first_session is not None and first_session.revoked_at is None
     second = login(
         db_session, user.phone_e164, "correct-horse-battery-staple", auth_settings
     )
+    assert second.pair is not None
     assert first_session.revoked_at is not None
-    current_session = db_session.get(RefreshSession, second.session_id)
+    current_session = db_session.get(RefreshSession, second.pair.session_id)
     assert current_session is not None and current_session.revoked_at is None
     assert (
         db_session.scalar(
@@ -319,14 +321,16 @@ def test_login_replaces_old_session_and_refresh_reuse_revokes_current(
         == 1
     )
     rotated_access, replacement, _ = rotate_refresh_token(
-        db_session, second.refresh_token, auth_settings
+        db_session, second.pair.refresh_token, auth_settings
     )
     assert decode_access_token(rotated_access, auth_settings)["sid"] == str(
-        second.session_id
+        second.pair.session_id
     )
-    assert hash_refresh_token(replacement) != hash_refresh_token(second.refresh_token)
+    assert hash_refresh_token(replacement) != hash_refresh_token(
+        second.pair.refresh_token
+    )
     with pytest.raises(RefreshReuseDetected):
-        rotate_refresh_token(db_session, second.refresh_token, auth_settings)
+        rotate_refresh_token(db_session, second.pair.refresh_token, auth_settings)
     assert current_session.revoked_at is not None
     assert current_session.revoke_reason == "refresh_token_reuse"
 
@@ -340,10 +344,11 @@ def test_failed_login_is_generic_and_password_reset_revokes_sessions(
         AuthenticationRejected, match="Invalid phone number or password"
     ):
         login(db_session, user.phone_e164, "incorrect-password", auth_settings)
-    pair = login(
+    result = login(
         db_session, user.phone_e164, "correct-horse-battery-staple", auth_settings
     )
-    assert pair.session_id is not None
+    assert result.pair is not None
+    assert result.pair.session_id is not None
 
 
 def test_invitation_acceptance_and_cancellation_are_one_time(

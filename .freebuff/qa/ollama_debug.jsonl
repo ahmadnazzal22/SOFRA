@@ -1,0 +1,6 @@
+{"done_reason": "stop", "content": "{ \"action\": \"tool\", \"tool_name\": \"search_catalog\", \"arguments\": {\"query\": \"chicken_shawarma\", \"city\": null, \"district\": null, \"browse\": false, \"max_price\": 50, \"price_currency\": \"Jordanian Dolar\", \"latitude\": null, \"longitude\": null, \"radius_m\": null, \"limit\": 10}, \"text\": \"\" }"}
+{"done_reason": "stop", "content": "{ \"action\": \"reply\", \"tool_name\": \"none\", \"arguments\": {}, \"text\": \"عذراً، لا أستطيع العثور على شاورما دجاج. يرجى تأكيد اسم الأكلة أو التحقق من صحة المعلومات.\" }"}
+{"done_reason": "stop", "content": "{ \"action\": \"tool\", \"tool_name\": \"search_catalog\", \"arguments\": {\"query\": \"chicken shawarma\", \"side\": \"pepsi\"}, \"text\": \"\" }"}
+{"done_reason": "stop", "content": "{ \"action\": \"reply\", \"tool_name\": \"none\", \"arguments\": {}, \"text\": \"عذراً، يبدو أن اسم الأكلة قد يكون خطأ أو غير موجود. هل يمكنك تأكيد اسم الأكلة؟\" }"}
+{"done_reason": "stop", "content": "{ \"action\": \"reply\", \"tool_name\": \"none\", \"arguments\": {}, \"text\": \"عذراً، لا أستطيع العثور على طلبك. يرجى توضيح ما إذا كان لديك رقم طلب أو معلومات أخرى يمكنني استخدامها لمساعدتك.\"}"}
+{"done_reason": "stop", "content": "{ \"action\": \"reply\", \"tool_name\": \"none\", \"arguments\": {}, \"text\": \"مرحبا! كيف يمكنني مساعدتك اليوم؟\" }"}

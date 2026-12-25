@@ -1,0 +1,54 @@
+{
+  "summary": {
+    "total": 9,
+    "passed": 4,
+    "failed": 5
+  },
+  "results": [
+    {
+      "name": "search_catalog_sweets",
+      "ok": false,
+      "detail": "EXC HTTPException:500: The assistant tool could not complete the request."
+    },
+    {
+      "name": "search_restaurants",
+      "ok": false,
+      "detail": "EXC HTTPException:500: The assistant tool could not complete the request."
+    },
+    {
+      "name": "track_order_not_found",
+      "ok": true,
+      "detail": "HTTPException:500"
+    },
+    {
+      "name": "track_order_missing_id_clarifies",
+      "ok": true,
+      "detail": "أي طلب تود متابعة حالته؟"
+    },
+    {
+      "name": "runtime_sweets_grounded",
+      "ok": false,
+      "detail": "source=policy tools=[] ans=ما قدرت أدور بالكتالوج هسه. جرّب كمان شوي، أو قولي اسم الصنف بدقة."
+    },
+    {
+      "name": "multistep_burger_chicken",
+      "ok": false,
+      "detail": "a1=ما قدرت أدور بالكتالوج هسه. جرّب كمان شوي، أو قولي اسم الصنف | a2=ما قدرت أدور بالكتالوج هسه. جرّب كمان شوي، أو قولي اسم الصنف بدقة."
+    },
+    {
+      "name": "tool_failure_safe",
+      "ok": true,
+      "detail": "ما قدرت أدور بالكتالوج هسه. جرّب كمان شوي، أو قولي اسم الصنف بدقة."
+    },
+    {
+      "name": "ollama_outage_raises_cleanly",
+      "ok": false,
+      "detail": "expected exception"
+    },
+    {
+      "name": "recovery_after_outage",
+      "ok": true,
+      "detail": "يا هلا والله! شو عبالك نطلب اليوم؟"
+    }
+  ]
+}

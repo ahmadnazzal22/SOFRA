@@ -203,6 +203,7 @@ def test_login_failure_and_success_events(
     assert "wrong-horse-battery-staple" not in repr(details)
 
     tokens = login(db_session, phone, "correct-horse-battery-staple", auth_settings)
+    assert tokens.pair is not None
     success_events = [
         row
         for row in _events_for(db_session, user.id)
@@ -211,8 +212,8 @@ def test_login_failure_and_success_events(
     assert len(success_events) == 1
     # The raw refresh token must never appear; only the session id reference.
     success_details = success_events[0].details
-    assert tokens.refresh_token not in repr(success_details)
-    assert success_details["session_id"] == str(tokens.session_id)
+    assert tokens.pair.refresh_token not in repr(success_details)
+    assert success_details["session_id"] == str(tokens.pair.session_id)
     assert set(success_details) <= {
         "session_id",
         "phone_key",
@@ -256,6 +257,7 @@ def test_login_events_capture_client_ip_and_user_agent_without_secrets(
         client_ip="203.0.113.7",
         user_agent=user_agent,
     )
+    assert tokens.pair is not None
     user = db_session.scalar(select(User).where(User.phone_e164 == phone))
     assert user is not None
     events = _events_for(db_session, user.id)
@@ -270,7 +272,7 @@ def test_login_events_capture_client_ip_and_user_agent_without_secrets(
         blob = repr(details)
         assert phone not in blob
         assert "correct-horse-battery-staple" not in blob
-        assert tokens.refresh_token not in blob
+        assert tokens.pair.refresh_token not in blob
     db_session.rollback()
 
 

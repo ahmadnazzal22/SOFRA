@@ -118,10 +118,20 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError:
         _refuse("--created-before must be an ISO-8601 timestamp.")
 
+    import os
+    import re
+
+    schema = (os.getenv("SOFRA_DB_SCHEMA") or "sofra_core").strip() or "sofra_core"
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", schema):
+        _refuse("invalid SOFRA_DB_SCHEMA")
     engine = create_engine(args.database_url, pool_pre_ping=True)
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     session = factory()
     try:
+        from sqlalchemy import text
+
+        if engine.dialect.name == "postgresql":
+            session.execute(text(f'SET search_path TO "{schema}", public'))
         report = audit_succeeded_refunds(
             session, limit=args.limit, created_before=created_before
         )

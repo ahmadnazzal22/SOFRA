@@ -13,12 +13,14 @@ assumed.
 
 from __future__ import annotations
 
+import json
 import os
 import threading
 import time
 from collections.abc import Generator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+from urllib.request import Request, urlopen
 
 import pytest
 from fastapi.testclient import TestClient
@@ -28,9 +30,53 @@ from app.services.ollama_assistant_adapter import OllamaModelAdapter
 from tests.test_http_auth import HttpAuthEnvironment, _auth
 
 MODEL = os.getenv("SOFRA_OLLAMA_MODEL", "").strip()
-pytestmark = pytest.mark.skipif(
-    not MODEL, reason="Set SOFRA_OLLAMA_MODEL to run live local-model tests."
-)
+
+
+def _ollama_reachable() -> bool:
+    base = os.getenv("SOFRA_OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+    try:
+        with urlopen(Request(f"{base}/api/tags", method="GET"), timeout=2):
+            return True
+    except Exception:
+        return False
+
+
+def _ollama_model_available() -> bool:
+    if not MODEL:
+        return False
+    base = os.getenv("SOFRA_OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+    try:
+        with urlopen(Request(f"{base}/api/tags", method="GET"), timeout=2) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return False
+    names = {
+        m.get("name", "")
+        for m in (payload.get("models") or [])
+        if isinstance(m, dict)
+    }
+    if MODEL in names:
+        return True
+    if f"{MODEL}:latest" in names:
+        return True
+    return any(name.split(":", 1)[0] == MODEL for name in names)
+
+
+pytestmark = [
+    pytest.mark.skipif(
+        not MODEL, reason="Set SOFRA_OLLAMA_MODEL to run live local-model tests."
+    ),
+    pytest.mark.skipif(
+        not _ollama_reachable(),
+        reason="Local Ollama daemon is not reachable for live integration tests.",
+    ),
+    pytest.mark.skipif(
+        not _ollama_model_available(),
+        reason=(
+            "Configured SOFRA_OLLAMA_MODEL is not installed in the local Ollama daemon."
+        ),
+    ),
+]
 
 PASSWORD = "correct-horse-battery-staple"
 

@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.models.authentication import AuthAuditLog
 
-_AUDIT_SCHEMA = os.getenv("SOFRA_DB_SCHEMA") or "public"
+_AUDIT_SCHEMA = (os.getenv("SOFRA_DB_SCHEMA") or "sofra_core").strip() or "sofra_core"
 _AUDIT_TABLE = f"{_AUDIT_SCHEMA}.auth_audit_logs"
 _AUDIT_PURGE = f"{_AUDIT_SCHEMA}.auth_audit_log_purge_ids"
 

@@ -1,0 +1,75 @@
+{
+  "summary": {
+    "total": 9,
+    "passed": 7,
+    "failed": 2
+  },
+  "p50_s": 0.079,
+  "p95_s": 0.225,
+  "max_s": 11.628,
+  "rows": [
+    {
+      "case": "tool_search_sweets",
+      "ok": false,
+      "status": 422,
+      "s": 0.081,
+      "detail": "{\"detail\": [{\"type\": \"missing\", \"loc\": [\"body\", \"tool_name\"], \"msg\": \"Field required\"}, {\"type\": \"extra_forbidden\", \"loc\": [\"body\", \"tool\"], \"msg\": \"Extra inputs are not permitted\"}]}"
+    },
+    {
+      "case": "tool_search_restaurants",
+      "ok": false,
+      "status": 422,
+      "s": 0.059,
+      "detail": "{\"detail\": [{\"type\": \"missing\", \"loc\": [\"body\", \"tool_name\"], \"msg\": \"Field required\"}, {\"type\": \"extra_forbidden\", \"loc\": [\"body\", \"tool\"], \"msg\": \"Extra inputs are not permitted\"}]}"
+    },
+    {
+      "case": "tool_track_not_found",
+      "ok": true,
+      "status": 422,
+      "s": 0.059,
+      "detail": "{'s': 422, 'b': {'detail': [{'type': 'missing', 'loc': ['body', 'tool_name'], 'msg': 'Field required'}, {'type': 'extra_forbidden', 'loc': ['body', 'tool'], 'msg': 'Extra inputs are not permitted'}]}}"
+    },
+    {
+      "case": "chat_track_clarifies",
+      "ok": true,
+      "status": 200,
+      "s": 0.061,
+      "detail": "أي طلب تود متابعة حالته؟"
+    },
+    {
+      "case": "chat_track_real_id",
+      "ok": true,
+      "status": 200,
+      "s": 0.225,
+      "detail": "حالة طلبك الآن: جاهز."
+    },
+    {
+      "case": "chat_wifi_out_of_scope",
+      "ok": true,
+      "status": 200,
+      "s": 0.077,
+      "detail": "مش متأكد من هالسؤال، وما عندي معلومة موثقة عنه. بقدر أساعدك بطلب طعام أو مطاعم أو تتبع طلبك — شو بدك تطلب؟"
+    },
+    {
+      "case": "chat_vague_recommend_fast",
+      "ok": true,
+      "status": 200,
+      "s": 0.143,
+      "detail": "أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• المشروبات — 0.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد — 4.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد دجاج 16 قطعة — 16.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد دجاج 4 قطع — 4.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بوستد دجاج 8 قطع — 8.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1"
+    },
+    {
+      "case": "chat_greeting_real_model",
+      "ok": true,
+      "status": 200,
+      "s": 11.628,
+      "detail": "prov=ollama ans=هلا! شو بتحب تاكل اليوم؟ هيك، لدينا كباب دجاج وشورما دجاج روعة. ما رأيك في واحد منهم؟"
+    },
+    {
+      "case": "tool_delivery_invalid_422",
+      "ok": true,
+      "status": 422,
+      "s": 0.079,
+      "detail": "{'detail': [{'type': 'missing', 'loc': ['body', 'tool_name'], 'msg': 'Field required'}, {'type': 'extra_forbidden', 'loc': ['body', 'tool'], 'msg': 'Extra inputs are not permitted'}]}"
+    }
+  ]
+}

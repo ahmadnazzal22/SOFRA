@@ -24,6 +24,7 @@ contact PayTabs and never touch a money row.
 
 from __future__ import annotations
 
+import os
 import time
 from contextlib import contextmanager
 from typing import Any, Generator, Iterator
@@ -85,7 +86,11 @@ def _worker(engine: Engine) -> Iterator[Session]:
 
 def _terminate(admin_url: str, pid: int) -> bool:
     """Kill one backend from a separate privileged connection."""
-    admin_engine = create_engine(admin_url, connect_args={"connect_timeout": 5})
+    schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core"
+    admin_engine = create_engine(
+        admin_url,
+        connect_args={"connect_timeout": 5, "options": f"-c search_path={schema},public"},
+    )
     try:
         with admin_engine.connect() as admin:
             terminated = admin.execute(

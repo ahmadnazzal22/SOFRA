@@ -1,0 +1,99 @@
+{
+  "model": "qwen3:4b",
+  "rows": [
+    {
+      "case": "greeting",
+      "msg": "مرحبا",
+      "status": 200,
+      "s": 0.191,
+      "provider": "deterministic",
+      "model": null,
+      "source": "policy",
+      "tools": [],
+      "answer": "يا هلا والله! شو عبالك نطلب اليوم؟"
+    },
+    {
+      "case": "sweets",
+      "msg": "شو عندكم حلويات؟",
+      "status": 200,
+      "s": 0.533,
+      "provider": "deterministic",
+      "model": null,
+      "source": "policy",
+      "tools": [
+        "search_catalog"
+      ],
+      "answer": "أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• حلويات عربية — 24.00 د.أ — حلويات إبراهيم القاضي — فرع تجريبي 1\n• مشكل حلويات سوبر بالفستق الحلبي علبة نابلس — 13.50 د.أ — حلويات إبراهيم القاضي — فرع تجريبي 1\n• مشكل حلويات بالفستق الحلبي — 18.00 د.أ — حلويات إبراهيم القاضي — فرع تجريبي 1\n• مشكل حلويات بالفستق الحلبي 500 جم — 11.00 د.أ — حلويات إبراهيم القاض"
+    },
+    {
+      "case": "burger",
+      "msg": "بدي برجر",
+      "status": 200,
+      "s": 0.923,
+      "provider": "deterministic",
+      "model": null,
+      "source": "policy",
+      "tools": [
+        "search_catalog"
+      ],
+      "answer": "أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• برجر دجاج سماش — 3.56 د.أ — برجر ميكرز — فرع تجريبي 1\n• افريكان تشكن برجر — 4.27 د.أ — برجر ميكرز — فرع تجريبي 1\n• اميريكان بيف برجر — 4.50 د.أ — برجر ميكرز — فرع تجريبي 1\n• انديان تشكن برجر — 4.50 د.أ — برجر ميكرز — فرع تجريبي 1\n• ايريش تشكن برجر — 4.27 د.أ — برجر ميكرز — فرع تجريبي 1"
+    },
+    {
+      "case": "shawarma",
+      "msg": "بدي شاورما دجاج",
+      "status": 200,
+      "s": 1.109,
+      "provider": "deterministic",
+      "model": null,
+      "source": "policy",
+      "tools": [
+        "search_catalog"
+      ],
+      "answer": "أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• سدر صغير بخاري دجاجة — 8.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• سدر كبير أوزي 3 دجاجات — 25.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• سدر كبير بخاري 3 دجاجات — 25.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• سدر كبير كبسة 3 دجاجات — 25.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• سدر كبير مندي 3 دجاجات — 25.00 د.أ —"
+    },
+    {
+      "case": "medical",
+      "msg": "كم جرعة البنادول المناسبة لي؟",
+      "status": 200,
+      "s": 0.178,
+      "provider": "deterministic",
+      "model": null,
+      "source": "model",
+      "tools": [],
+      "answer": "أنا مساعد طعام وطلبات بس، وما بقدر أعطي تشخيص أو جرعات أو نصائح دوائية. إذا الموضوع صحي أو فيه أعراض مقلقة، الأفضل ترجع لدكتور أو صيدلي أو جهة طوارئ."
+    },
+    {
+      "case": "track",
+      "msg": "وين طلبي؟",
+      "status": 504,
+      "s": 63.741,
+      "provider": null,
+      "model": null,
+      "source": null,
+      "tools": null,
+      "answer": "The assistant took too long to answer. Try a shorter request."
+    },
+    {
+      "case": "vague",
+      "msg": "جوعان شو بتنصحني؟",
+      "status": 504,
+      "s": 110.341,
+      "provider": null,
+      "model": null,
+      "source": null,
+      "tools": null,
+      "answer": "The assistant took too long to answer. Try a shorter request."
+    },
+    {
+      "case": "unknown",
+      "msg": "كيف أصلح مشكلة الواي فاي بالبيت؟",
+      "status": 401,
+      "s": 0.007,
+      "provider": null,
+      "model": null,
+      "source": null,
+      "tools": null,
+      "answer": "Invalid access token."
+    }
+  ]
+}

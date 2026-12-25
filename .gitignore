@@ -71,6 +71,21 @@ __pycache__/
 /quality/tools/
 
 
+# mobile build outputs and release artifacts (regenerable)
+mobile/release-artifacts/
+mobile/build/
+mobile/ios/Pods/
+mobile/android/.gradle/
+mobile/**/build/
+
+# Playwright / test artifacts
+playwright-report/
+test-results/
+coverage/
+
+# local generated logs (source tests and docs stay)
+*.log
+
 # local-only test material: E2E credentials, secrets, scratch
 .env.test.local
 .env.mfa.local

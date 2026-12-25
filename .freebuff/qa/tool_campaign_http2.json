@@ -1,0 +1,74 @@
+{
+  "summary": {
+    "total": 9,
+    "passed": 8,
+    "failed": 1
+  },
+  "p50_s": 0.121,
+  "max_s": 14.029,
+  "rows": [
+    {
+      "case": "tool_search_sweets",
+      "ok": true,
+      "status": 200,
+      "s": 0.897,
+      "detail": "{\"tool_name\": \"search_catalog\", \"result\": {\"query\": \"حلويات\", \"results\": [{\"brand_id\": \"f2f90757-05a5-4368-8258-e5dff4481ba7\", \"brand_name\": \"حلويات إبراهيم القاضي\", \"branch_id\": \""
+    },
+    {
+      "case": "tool_search_restaurants",
+      "ok": false,
+      "status": 200,
+      "s": 0.121,
+      "detail": "{\"tool_name\": \"search_restaurants\", \"result\": {\"results\": [{\"id\": \"00b3e740-dbf5-49d1-b28d-5d2502d8c98d\", \"store_id\": \"209ce5a6-8f74-4b1d-a8fd-e0b584880e32\", \"brand_id\": \"d0ff4ae7-"
+    },
+    {
+      "case": "tool_track_not_found_404",
+      "ok": true,
+      "status": 404,
+      "s": 0.121,
+      "detail": "{'detail': 'Order not found.'}"
+    },
+    {
+      "case": "chat_track_clarifies_fast",
+      "ok": true,
+      "status": 200,
+      "s": 0.079,
+      "detail": "أي طلب تود متابعة حالته؟"
+    },
+    {
+      "case": "chat_track_real_id",
+      "ok": true,
+      "status": 200,
+      "s": 0.124,
+      "detail": "حالة طلبك الآن: جاهز."
+    },
+    {
+      "case": "chat_wifi_out_of_scope",
+      "ok": true,
+      "status": 200,
+      "s": 0.094,
+      "detail": "مش متأكد من هالسؤال، وما عندي معلومة موثقة عنه. بقدر أساعدك بطلب طعام أو مطاعم أو تتبع طلبك — شو بدك تطلب؟"
+    },
+    {
+      "case": "chat_vague_fast",
+      "ok": true,
+      "status": 200,
+      "s": 0.18,
+      "detail": "أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• المشروبات — 0.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد — 4.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد دجاج 16 قطعة — 16.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد دجاج 4 قطع — 4.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بوستد دجاج 8 قطع — 8.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1"
+    },
+    {
+      "case": "chat_greeting_real_model",
+      "ok": true,
+      "status": 200,
+      "s": 14.029,
+      "detail": "prov=ollama ans=هلا! شو بتحب تاكل اليوم؟ هيك، لدينا أحلى الخيارات مثل الشاورما والكباب والحلوى. ما رأيك في أي واحد من هادا؟"
+    },
+    {
+      "case": "tool_delivery_invalid_422",
+      "ok": true,
+      "status": 422,
+      "s": 0.091,
+      "detail": "{'detail': 'Assistant tool arguments are invalid.'}"
+    }
+  ]
+}

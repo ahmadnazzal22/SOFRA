@@ -1,0 +1,8 @@
+9 [Button] click=True bounds=[477,535][603,661] text='' desc='رفض'
+10 [View] click=False bounds=[53,667][1028,748] text='' desc='دخول المندوب'
+11 [View] click=False bounds=[53,761][1028,814] text='' desc='أدخل اسم المستخدم وكلمة المرور اللذين أنشأتهما الإدارة.'
+12 [EditText] click=True bounds=[53,856][1028,992] text='qa.courier.e2e' desc=''
+13 [EditText] click=True bounds=[53,1018][1028,1155] text='' desc=''
+14 [Button] click=True bounds=[53,1197][1028,1323] text='' desc='دخول المندوب'
+15 [Button] click=True bounds=[390,1339][690,1465] text='' desc='لدي حساب، دخول'
+17 [View] click=True bounds=[0,0][1080,535] text='' desc='تمويه'

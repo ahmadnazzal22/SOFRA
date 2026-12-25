@@ -721,6 +721,13 @@ def _extract(
 # ---------------------------------------------------------------------------
 
 
+def _audit_schema() -> str:
+    schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core"
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", schema):
+        raise AuditCopyError("invalid SOFRA_DB_SCHEMA")
+    return schema
+
+
 def build_package(
     *,
     source_url: str,
@@ -741,15 +748,17 @@ def build_package(
         raise AuditCopyError("the output directory is not empty")
 
     pseudonym = Pseudonymizer(key)
+    schema = _audit_schema()
     engine = create_engine(source_url, pool_pre_ping=True)
     try:
         with engine.connect() as conn:
             conn.execute(text("SET TRANSACTION READ ONLY"))
+            conn.execute(text(f'SET search_path TO "{schema}", public'))
             raw, scope = _extract(conn, created_before=created_before, limit=limit)
             revisions = [
                 str(item)
                 for item in conn.execute(
-                    text("SELECT version_num FROM alembic_version")
+                    text(f'SELECT version_num FROM "{schema}".alembic_version')
                 ).scalars()
             ]
             conn.rollback()
@@ -941,13 +950,14 @@ def verify_schema_parity(*, package_dir: str | Path, target_url: str) -> dict[st
     expected = manifest["source"]["schema_revision"]
     revisions: list[str] = []
     issues: dict[str, int] = {}
+    schema = _audit_schema()
     engine = create_engine(target_url, pool_pre_ping=True)
     try:
         with engine.connect() as conn:
             revisions = [
                 str(item)
                 for item in conn.execute(
-                    text("SELECT version_num FROM alembic_version")
+                    text(f'SELECT version_num FROM "{schema}".alembic_version')
                 ).scalars()
             ]
             if len(revisions) != 1:
@@ -957,7 +967,7 @@ def verify_schema_parity(*, package_dir: str | Path, target_url: str) -> dict[st
             for spec in TABLES:
                 exists = conn.scalar(
                     text("SELECT to_regclass(:qualified)"),
-                    {"qualified": f"public.{spec.name}"},
+                    {"qualified": f"{schema}.{spec.name}"},
                 )
                 if exists is None:
                     issues[f"table_missing:{spec.name}"] = 1
@@ -967,9 +977,9 @@ def verify_schema_parity(*, package_dir: str | Path, target_url: str) -> dict[st
                     for name in conn.execute(
                         text(
                             "SELECT column_name FROM information_schema.columns "
-                            "WHERE table_schema = 'public' AND table_name = :name"
+                            "WHERE table_schema = :schema AND table_name = :name"
                         ),
-                        {"name": spec.name},
+                        {"name": spec.name, "schema": schema},
                     ).scalars()
                 }
                 missing = set(spec.columns) - columns
@@ -1051,9 +1061,11 @@ def load_package(
             + ", ".join(sorted(parity["issues"]))
         )
     manifest, rows = read_package(package_dir)
+    schema = _audit_schema()
     engine = create_engine(target_url, pool_pre_ping=True)
     try:
         with engine.begin() as conn:
+            conn.execute(text(f'SET search_path TO "{schema}", public'))
             existing_refunds = conn.scalar(
                 text("SELECT count(*) FROM finance_refunds")
             )
@@ -1218,7 +1230,9 @@ def verify_imported_copy(
     engine: Engine, expected_counts: dict[str, int] | None = None
 ) -> dict[str, Any]:
     issues: dict[str, int] = {}
+    schema = _audit_schema()
     with engine.connect() as conn:
+        conn.execute(text(f'SET search_path TO "{schema}", public'))
         for code, sql in {**_ORPHANS, **_OTHER_CHECKS}.items():
             value = int(conn.scalar(text(sql)) or 0)
             if value:
@@ -1226,7 +1240,7 @@ def verify_imported_copy(
         counts = {}
         for spec in TABLES:
             counts[spec.name] = int(
-                conn.scalar(text(f"SELECT count(*) FROM {spec.name}")) or 0
+                conn.scalar(text(f'SELECT count(*) FROM "{schema}".{spec.name}')) or 0
             )
         coverage = {
             "refunds": int(
@@ -1334,11 +1348,17 @@ def run_on_copy(
     loaded = load_package(
         package_dir=package_dir, target_url=target_url, confirm_target=confirm_target
     )
-    engine = create_engine(target_url, pool_pre_ping=True)
+    schema = _audit_schema()
+    engine = create_engine(
+        target_url,
+        pool_pre_ping=True,
+        connect_args={"options": f"-c search_path={schema},public"},
+    )
     try:
         integrity = verify_imported_copy(engine, verification["counts"])
         with Session(engine) as session:
             try:
+                session.execute(text(f'SET search_path TO "{schema}", public'))
                 audit = audit_succeeded_refunds(session)
             finally:
                 session.rollback()
@@ -1395,3 +1415,5 @@ __all__ = [
     "verify_package",
     "verify_schema_parity",
 ]
+
+

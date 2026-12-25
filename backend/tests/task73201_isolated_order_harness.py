@@ -169,7 +169,14 @@ class Harness:
                     "start",
                 ]
             )
-            admin = create_engine(admin_root, connect_args={"connect_timeout": 5})
+            admin = create_engine(admin_root, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
             with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
                 conn.execute(
                     text("CREATE ROLE sofra LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE")
@@ -177,9 +184,18 @@ class Harness:
                 conn.execute(text(f"CREATE DATABASE {DB_NAME} OWNER sofra"))
             admin.dispose()
 
-            admin_db = create_engine(admin_url, connect_args={"connect_timeout": 5})
+            admin_db = create_engine(admin_url, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
             with admin_db.begin() as conn:
                 conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+                conn.execute(text("CREATE SCHEMA IF NOT EXISTS sofra_core"))
+                conn.execute(text("ALTER SCHEMA sofra_core OWNER TO sofra"))
                 server = conn.execute(
                     text(
                         "SELECT current_database(), inet_server_port(), current_user, "
@@ -188,7 +204,14 @@ class Harness:
                 ).one()
             admin_db.dispose()
 
-            app_engine = create_engine(database_url, connect_args={"connect_timeout": 5})
+            app_engine = create_engine(database_url, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
             engines.append(app_engine)
 
             # Identity is proven before anything is written.
@@ -383,7 +406,14 @@ def cookie_header(cookies: dict[str, str]) -> str:
 
 
 def seed_customers(database_url: str) -> dict[str, Any]:
-    engine = create_engine(database_url, connect_args={"connect_timeout": 5})
+    engine = create_engine(database_url, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
     try:
         with Session(engine) as db:
             for key in ("customer", "courier", "admin"):
@@ -413,7 +443,14 @@ def seed_customers(database_url: str) -> dict[str, Any]:
 
 
 def pick_orderable_catalog(database_url: str) -> dict[str, Any]:
-    engine = create_engine(database_url, connect_args={"connect_timeout": 5})
+    engine = create_engine(database_url, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
     try:
         with Session(engine) as db:
             rows = db.execute(
@@ -469,7 +506,14 @@ def pick_orderable_catalog(database_url: str) -> dict[str, Any]:
 
 
 def db_order_snapshot(database_url: str, order_id: str) -> dict[str, Any] | None:
-    engine = create_engine(database_url, connect_args={"connect_timeout": 5})
+    engine = create_engine(database_url, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
     try:
         with Session(engine) as db:
             order = db.get(Order, order_id)
@@ -526,7 +570,14 @@ def db_order_snapshot(database_url: str, order_id: str) -> dict[str, Any] | None
 
 
 def count_orders(database_url: str, customer_id: str | None = None) -> int:
-    engine = create_engine(database_url, connect_args={"connect_timeout": 5})
+    engine = create_engine(database_url, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
     try:
         with Session(engine) as db:
             query = select(func.count()).select_from(Order)
@@ -538,7 +589,14 @@ def count_orders(database_url: str, customer_id: str | None = None) -> int:
 
 
 def order_id_for_key(database_url: str, customer_id: str, key: str) -> str | None:
-    engine = create_engine(database_url, connect_args={"connect_timeout": 5})
+    engine = create_engine(database_url, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
     try:
         with Session(engine) as db:
             found = db.scalar(
@@ -552,7 +610,14 @@ def order_id_for_key(database_url: str, customer_id: str, key: str) -> str | Non
 
 
 def set_branch_item_price(database_url: str, branch_item_id: str, price: Decimal) -> None:
-    engine = create_engine(database_url, connect_args={"connect_timeout": 5})
+    engine = create_engine(database_url, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
     try:
         with Session(engine) as db, db.begin():
             db.execute(
@@ -564,7 +629,14 @@ def set_branch_item_price(database_url: str, branch_item_id: str, price: Decimal
 
 
 def branch_item_price(database_url: str, branch_item_id: str) -> Decimal:
-    engine = create_engine(database_url, connect_args={"connect_timeout": 5})
+    engine = create_engine(database_url, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
     try:
         with Session(engine) as db:
             return db.scalar(

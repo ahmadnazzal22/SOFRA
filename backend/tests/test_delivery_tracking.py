@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import uuid
 from collections.abc import Generator
 from datetime import datetime, timedelta, timezone
@@ -849,7 +850,13 @@ def test_ping_budget_is_serialised_across_worker_sessions(
     monkeypatch.setattr(tracking, "COURIER_PING_LIMIT", 1)
     start = datetime.now(timezone.utc)
     with ephemeral_test_database() as database:
-        engine = create_engine(database.test_url)
+        engine = create_engine(
+        database.test_url,
+        connect_args={
+            "connect_timeout": 5,
+            "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+        },
+    )
         try:
             _run_ping_budget_race(engine, start, [])
         finally:
@@ -934,7 +941,13 @@ def test_cancellation_and_completion_cannot_both_win() -> None:
     from tests.ephemeral_postgres import ephemeral_test_database
 
     with ephemeral_test_database() as database:
-        engine = create_engine(database.test_url)
+        engine = create_engine(
+        database.test_url,
+        connect_args={
+            "connect_timeout": 5,
+            "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+        },
+    )
         try:
             _run_cancel_completion_race(engine)
         finally:

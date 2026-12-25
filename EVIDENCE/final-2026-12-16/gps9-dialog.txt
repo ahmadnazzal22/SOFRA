@@ -1,0 +1,8 @@
+4 [LinearLayout] click=True enabled=True bounds=[28,476][1052,1923] text='' desc=''
+5 [LinearLayout] click=True enabled=True bounds=[28,476][1052,1923] text='' desc=''
+9 [TextView] click=False enabled=True bounds=[133,697][947,891] text='Allow \u200e\u202bسُفرة\u202c\u200e to access this device’s location?' desc=''
+13 [RadioButton] click=True enabled=True bounds=[133,954][527,1345] text='Precise' desc=''
+14 [RadioButton] click=True enabled=True bounds=[553,954][947,1345] text='Approximate' desc=''
+16 [Button] click=True enabled=True bounds=[133,1408][947,1534] text='While using the app' desc=''
+17 [Button] click=True enabled=True bounds=[133,1555][947,1681] text='Only this time' desc=''
+18 [Button] click=True enabled=True bounds=[133,1702][947,1828] text='Don’t allow' desc=''

@@ -1,0 +1,131 @@
+SCHEMA_VERIFICATION_STARTED_UTC=20261120T025357Z
+COMPOSE_PROJECT=sofra-database-infra
+VOLUME=sofra_infra_pgdata
+SERVER_VERSION=18.7 (Debian 18.7-1.pgdg13+5)
+CHECK SERVER_VERSION=PASS contains='18.7'
+DATABASES=sofra_dev,sofra_test
+CHECK DATABASES=PASS expected='sofra_dev,sofra_test'
+SOFRA_DEV_ALEMBIC_REVISION=d20261120pyld
+SOFRA_DEV_ALEMBIC_REVISION_ROWS=1
+CHECK SOFRA_DEV_ALEMBIC_REVISION=PASS expected='d20261120pyld'
+CHECK SOFRA_DEV_ALEMBIC_REVISION_ROWS=PASS expected='1'
+SOFRA_DEV_PUBLIC_TABLES=50
+SOFRA_DEV_PUBLIC_CONSTRAINTS=661
+SOFRA_DEV_PUBLIC_INDEXES=133
+SOFRA_DEV_NON_INTERNAL_TRIGGERS=9
+CHECK SOFRA_DEV_PUBLIC_TABLES=PASS expected='50'
+CHECK SOFRA_DEV_PUBLIC_CONSTRAINTS=PASS expected='661'
+CHECK SOFRA_DEV_PUBLIC_INDEXES=PASS expected='133'
+CHECK SOFRA_DEV_NON_INTERNAL_TRIGGERS=PASS expected='9'
+SOFRA_DEV_ORDER_CHECK_CONSTRAINTS=ck_orders_cancel_request_by,ck_orders_cancel_request_status,ck_orders_delivery_coordinates,ck_orders_delivery_distance_nonnegative,ck_orders_delivery_fee_nonnegative,ck_orders_discount_total_consistent,ck_orders_discount_within_subtotal,ck_orders_discounts_nonnegative,ck_orders_loyalty_points_nonnegative,ck_orders_payment_status,ck_orders_status,ck_orders_subtotal_nonnegative,ck_orders_test_only,ck_orders_total_consistent,ck_orders_total_nonnegative
+CHECK SOFRA_DEV_ORDER_TOTAL_CONSTRAINT=PASS contains='ck_orders_total_consistent'
+CHECK SOFRA_DEV_ORDER_DISCOUNT_CONSTRAINT=PASS contains='ck_orders_discount_total_consistent'
+SOFRA_DEV_APPEND_ONLY_TRIGGERS=trg_auth_audit_logs_append_only,trg_auth_audit_logs_no_truncate,trg_delivery_fuel_prices_append_only,trg_delivery_fuel_prices_no_truncate,trg_loyalty_ledger_append_only,trg_loyalty_ledger_no_truncate
+CHECK SOFRA_DEV_APPEND_ONLY_TRIGGERS=PASS expected='trg_auth_audit_logs_append_only,trg_auth_audit_logs_no_truncate,trg_delivery_fuel_prices_append_only,trg_delivery_fuel_prices_no_truncate,trg_loyalty_ledger_append_only,trg_loyalty_ledger_no_truncate'
+SOFRA_DEV_GIST_INDEXES=ix_branches_location_gist,ix_delivery_zones_boundary_gist,ix_orders_delivery_location_gist
+CHECK SOFRA_DEV_GIST_INDEXES=PASS expected='ix_branches_location_gist,ix_delivery_zones_boundary_gist,ix_orders_delivery_location_gist'
+SOFRA_DEV_GEOMETRY_COLUMNS=branches.location:srid=4326:type=POINT,delivery_zones.boundary:srid=4326:type=POLYGON,orders.delivery_location:srid=4326:type=POINT
+CHECK SOFRA_DEV_GEOMETRY_COLUMNS=PASS expected='branches.location:srid=4326:type=POINT,delivery_zones.boundary:srid=4326:type=POLYGON,orders.delivery_location:srid=4326:type=POINT'
+SOFRA_DEV_SPATIAL_REF_SYS_ROWS=8500
+CHECK SOFRA_DEV_SPATIAL_REF_SYS_ROWS=PASS expected='8500'
+SOFRA_DEV_ROLE_TABLE_GRANTS=sofra_admin:DELETE,sofra_admin:INSERT,sofra_admin:REFERENCES,sofra_admin:SELECT,sofra_admin:TRIGGER,sofra_admin:TRUNCATE,sofra_admin:UPDATE,sofra_app_dev:DELETE,sofra_app_dev:INSERT,sofra_app_dev:SELECT,sofra_app_dev:UPDATE,sofra_migrations:DELETE,sofra_migrations:INSERT,sofra_migrations:REFERENCES,sofra_migrations:SELECT,sofra_migrations:TRIGGER,sofra_migrations:TRUNCATE,sofra_migrations:UPDATE,sofra_monitor:SELECT
+SOFRA_DEV_APP_GRANTS=DELETE,INSERT,SELECT,UPDATE
+CHECK SOFRA_DEV_APP_GRANTS=PASS expected='DELETE,INSERT,SELECT,UPDATE'
+SOFRA_DEV_APP_TRUNCATE_GRANTS=NONE
+CHECK SOFRA_DEV_APP_TRUNCATE_GRANTS=PASS expected='NONE'
+SOFRA_DEV_MONITOR_WRITE_GRANTS=NONE
+CHECK SOFRA_DEV_MONITOR_WRITE_GRANTS=PASS expected='NONE'
+SOFRA_DEV_DUPLICATE_TABLE_GRANTS=NONE
+CHECK SOFRA_DEV_DUPLICATE_TABLE_GRANTS=PASS expected='NONE'
+SOFRA_DEV_DUPLICATE_TABLE_NAMES=NONE
+CHECK SOFRA_DEV_DUPLICATE_TABLE_NAMES=PASS expected='NONE'
+SOFRA_DEV_TABLE_OWNERS=sofra_admin,sofra_migrations
+CHECK SOFRA_DEV_TABLE_OWNERS=PASS expected='sofra_admin,sofra_migrations'
+SOFRA_DEV_PG_CRON=0
+CHECK SOFRA_DEV_PG_CRON=PASS expected='0'
+SOFRA_DEV_TABLE_SNAPSHOT=public.account_invitations=0,public.admin_mfa_credentials=0,public.admin_mfa_enrollment_requests=0,public.admin_mfa_login_challenges=0,public.alembic_version=1,public.assistant_memory_consents=0,public.assistant_memory_records=0,public.auth_audit_logs=0,public.branch_items=0,public.branch_opening_hours=0,public.branches=0,public.brands=0,public.categories=0,public.delivery_fee_quotes=0,public.delivery_fuel_prices=0,public.delivery_pricing_policies=0,public.delivery_zones=0,public.items=0,public.loyalty_accounts=0,public.loyalty_ledger_entries=0,public.loyalty_program_settings=1,public.loyalty_rewards=0,public.loyalty_tiers=4,public.menus=0,public.order_events=0,public.order_items=0,public.orders=0,public.permissions=14,public.phone_verification_codes=0,public.phone_verification_limits=0,public.promotion_branches=0,public.promotion_categories=0,public.promotion_items=0,public.promotion_redemptions=0,public.promotions=0,public.referral_codes=0,public.referrals=0,public.refresh_sessions=0,public.refresh_token_history=0,public.roles=0,public.source_catalog_items=0,public.source_import_batches=0,public.source_menus=0,public.source_restaurants=0,public.spatial_ref_sys=8500,public.store_memberships=0,public.store_role_permissions=0,public.store_roles=0,public.stores=0,public.users=0
+SOFRA_TEST_ALEMBIC_REVISION=d20261120pyld
+SOFRA_TEST_ALEMBIC_REVISION_ROWS=1
+CHECK SOFRA_TEST_ALEMBIC_REVISION=PASS expected='d20261120pyld'
+CHECK SOFRA_TEST_ALEMBIC_REVISION_ROWS=PASS expected='1'
+SOFRA_TEST_PUBLIC_TABLES=50
+SOFRA_TEST_PUBLIC_CONSTRAINTS=661
+SOFRA_TEST_PUBLIC_INDEXES=133
+SOFRA_TEST_NON_INTERNAL_TRIGGERS=9
+CHECK SOFRA_TEST_PUBLIC_TABLES=PASS expected='50'
+CHECK SOFRA_TEST_PUBLIC_CONSTRAINTS=PASS expected='661'
+CHECK SOFRA_TEST_PUBLIC_INDEXES=PASS expected='133'
+CHECK SOFRA_TEST_NON_INTERNAL_TRIGGERS=PASS expected='9'
+SOFRA_TEST_ORDER_CHECK_CONSTRAINTS=ck_orders_cancel_request_by,ck_orders_cancel_request_status,ck_orders_delivery_coordinates,ck_orders_delivery_distance_nonnegative,ck_orders_delivery_fee_nonnegative,ck_orders_discount_total_consistent,ck_orders_discount_within_subtotal,ck_orders_discounts_nonnegative,ck_orders_loyalty_points_nonnegative,ck_orders_payment_status,ck_orders_status,ck_orders_subtotal_nonnegative,ck_orders_test_only,ck_orders_total_consistent,ck_orders_total_nonnegative
+CHECK SOFRA_TEST_ORDER_TOTAL_CONSTRAINT=PASS contains='ck_orders_total_consistent'
+CHECK SOFRA_TEST_ORDER_DISCOUNT_CONSTRAINT=PASS contains='ck_orders_discount_total_consistent'
+SOFRA_TEST_APPEND_ONLY_TRIGGERS=trg_auth_audit_logs_append_only,trg_auth_audit_logs_no_truncate,trg_delivery_fuel_prices_append_only,trg_delivery_fuel_prices_no_truncate,trg_loyalty_ledger_append_only,trg_loyalty_ledger_no_truncate
+CHECK SOFRA_TEST_APPEND_ONLY_TRIGGERS=PASS expected='trg_auth_audit_logs_append_only,trg_auth_audit_logs_no_truncate,trg_delivery_fuel_prices_append_only,trg_delivery_fuel_prices_no_truncate,trg_loyalty_ledger_append_only,trg_loyalty_ledger_no_truncate'
+SOFRA_TEST_GIST_INDEXES=ix_branches_location_gist,ix_delivery_zones_boundary_gist,ix_orders_delivery_location_gist
+CHECK SOFRA_TEST_GIST_INDEXES=PASS expected='ix_branches_location_gist,ix_delivery_zones_boundary_gist,ix_orders_delivery_location_gist'
+SOFRA_TEST_GEOMETRY_COLUMNS=branches.location:srid=4326:type=POINT,delivery_zones.boundary:srid=4326:type=POLYGON,orders.delivery_location:srid=4326:type=POINT
+CHECK SOFRA_TEST_GEOMETRY_COLUMNS=PASS expected='branches.location:srid=4326:type=POINT,delivery_zones.boundary:srid=4326:type=POLYGON,orders.delivery_location:srid=4326:type=POINT'
+SOFRA_TEST_SPATIAL_REF_SYS_ROWS=8500
+CHECK SOFRA_TEST_SPATIAL_REF_SYS_ROWS=PASS expected='8500'
+SOFRA_TEST_ROLE_TABLE_GRANTS=sofra_admin:DELETE,sofra_admin:INSERT,sofra_admin:REFERENCES,sofra_admin:SELECT,sofra_admin:TRIGGER,sofra_admin:TRUNCATE,sofra_admin:UPDATE,sofra_app_test:DELETE,sofra_app_test:INSERT,sofra_app_test:SELECT,sofra_app_test:UPDATE,sofra_migrations:DELETE,sofra_migrations:INSERT,sofra_migrations:REFERENCES,sofra_migrations:SELECT,sofra_migrations:TRIGGER,sofra_migrations:TRUNCATE,sofra_migrations:UPDATE,sofra_monitor:SELECT
+SOFRA_TEST_APP_GRANTS=DELETE,INSERT,SELECT,UPDATE
+CHECK SOFRA_TEST_APP_GRANTS=PASS expected='DELETE,INSERT,SELECT,UPDATE'
+SOFRA_TEST_APP_TRUNCATE_GRANTS=NONE
+CHECK SOFRA_TEST_APP_TRUNCATE_GRANTS=PASS expected='NONE'
+SOFRA_TEST_MONITOR_WRITE_GRANTS=NONE
+CHECK SOFRA_TEST_MONITOR_WRITE_GRANTS=PASS expected='NONE'
+SOFRA_TEST_DUPLICATE_TABLE_GRANTS=NONE
+CHECK SOFRA_TEST_DUPLICATE_TABLE_GRANTS=PASS expected='NONE'
+SOFRA_TEST_DUPLICATE_TABLE_NAMES=NONE
+CHECK SOFRA_TEST_DUPLICATE_TABLE_NAMES=PASS expected='NONE'
+SOFRA_TEST_TABLE_OWNERS=sofra_admin,sofra_migrations
+CHECK SOFRA_TEST_TABLE_OWNERS=PASS expected='sofra_admin,sofra_migrations'
+SOFRA_TEST_PG_CRON=0
+CHECK SOFRA_TEST_PG_CRON=PASS expected='0'
+SOFRA_TEST_TABLE_SNAPSHOT=public.account_invitations=0,public.admin_mfa_credentials=0,public.admin_mfa_enrollment_requests=0,public.admin_mfa_login_challenges=0,public.alembic_version=1,public.assistant_memory_consents=0,public.assistant_memory_records=0,public.auth_audit_logs=0,public.branch_items=1152,public.branch_opening_hours=154,public.branches=22,public.brands=22,public.categories=22,public.delivery_fee_quotes=0,public.delivery_fuel_prices=0,public.delivery_pricing_policies=0,public.delivery_zones=0,public.items=1152,public.loyalty_accounts=0,public.loyalty_ledger_entries=0,public.loyalty_program_settings=1,public.loyalty_rewards=0,public.loyalty_tiers=4,public.menus=22,public.order_events=0,public.order_items=0,public.orders=0,public.permissions=14,public.phone_verification_codes=0,public.phone_verification_limits=0,public.promotion_branches=0,public.promotion_categories=0,public.promotion_items=0,public.promotion_redemptions=0,public.promotions=0,public.referral_codes=0,public.referrals=0,public.refresh_sessions=0,public.refresh_token_history=0,public.roles=0,public.source_catalog_items=1152,public.source_import_batches=1,public.source_menus=22,public.source_restaurants=22,public.spatial_ref_sys=8500,public.store_memberships=0,public.store_role_permissions=660,public.store_roles=88,public.stores=22,public.users=0
+CHECK DATABASE_SNAPSHOTS_DISTINCT=PASS expected='true'
+DEV_SCHEMA_SEEDS=permissions=14,loyalty_tiers=4,loyalty_program_settings=1
+CHECK DEV_SCHEMA_SEEDS=PASS expected='permissions=14,loyalty_tiers=4,loyalty_program_settings=1'
+DEV_BUSINESS_ROWS_BRANDS=0
+CHECK DEV_BUSINESS_ROWS_BRANDS=PASS expected='0'
+DEV_BUSINESS_ROWS_STORES=0
+CHECK DEV_BUSINESS_ROWS_STORES=PASS expected='0'
+DEV_BUSINESS_ROWS_BRANCHES=0
+CHECK DEV_BUSINESS_ROWS_BRANCHES=PASS expected='0'
+DEV_BUSINESS_ROWS_ITEMS=0
+CHECK DEV_BUSINESS_ROWS_ITEMS=PASS expected='0'
+DEV_BUSINESS_ROWS_BRANCH_ITEMS=0
+CHECK DEV_BUSINESS_ROWS_BRANCH_ITEMS=PASS expected='0'
+DEV_BUSINESS_ROWS_MENUS=0
+CHECK DEV_BUSINESS_ROWS_MENUS=PASS expected='0'
+DEV_BUSINESS_ROWS_ORDERS=0
+CHECK DEV_BUSINESS_ROWS_ORDERS=PASS expected='0'
+DEV_BUSINESS_ROWS_USERS=0
+CHECK DEV_BUSINESS_ROWS_USERS=PASS expected='0'
+DEV_BUSINESS_ROWS_SOURCE_RESTAURANTS=0
+CHECK DEV_BUSINESS_ROWS_SOURCE_RESTAURANTS=PASS expected='0'
+DEV_BUSINESS_ROWS_SOURCE_CATALOG_ITEMS=0
+CHECK DEV_BUSINESS_ROWS_SOURCE_CATALOG_ITEMS=PASS expected='0'
+DEV_BUSINESS_ROWS_SOURCE_IMPORT_BATCHES=0
+CHECK DEV_BUSINESS_ROWS_SOURCE_IMPORT_BATCHES=PASS expected='0'
+TEST_SEED_COUNTS=brands=22,stores=22,branches=22,items=1152,branch_items=1152,hours=154,source_restaurants=22,source_catalog_items=1152
+CHECK TEST_SEED_COUNTS=PASS expected='brands=22,stores=22,branches=22,items=1152,branch_items=1152,hours=154,source_restaurants=22,source_catalog_items=1152'
+SOURCE_CATALOG_SHA256=e30c934904166812c6d96718885b24e0ecee3dcb60012bc5d8694050f007410b
+CHECK SOURCE_CATALOG_SHA256=PASS expected='e30c934904166812c6d96718885b24e0ecee3dcb60012bc5d8694050f007410b'
+ROLE_ATTRIBUTES=sofra_admin:super=true,createdb=true,createrole=true,login=true;sofra_app_dev:super=false,createdb=false,createrole=false,login=true;sofra_app_test:super=false,createdb=false,createrole=false,login=true;sofra_migrations:super=false,createdb=false,createrole=false,login=true;sofra_monitor:super=false,createdb=false,createrole=false,login=true
+CHECK ADMIN_IS_SUPERUSER=PASS contains='sofra_admin:super=true'
+CHECK APP_DEV_IS_NOT_SUPERUSER=PASS contains='sofra_app_dev:super=false'
+CHECK APP_TEST_IS_NOT_SUPERUSER=PASS contains='sofra_app_test:super=false'
+CHECK MIGRATIONS_IS_NOT_SUPERUSER=PASS contains='sofra_migrations:super=false'
+CHECK MONITOR_IS_NOT_SUPERUSER=PASS contains='sofra_monitor:super=false'
+UNEXPECTED_SUPERUSERS=NONE
+CHECK UNEXPECTED_SUPERUSERS=PASS expected='NONE'
+RELEVANT_ROLE_MEMBERSHIPS=pg_read_all_settings<-pg_monitor,pg_read_all_stats<-pg_monitor,pg_read_all_stats<-sofra_monitor,pg_stat_scan_tables<-pg_monitor
+CHECK MONITOR_STATS_MEMBERSHIP=PASS contains='pg_read_all_stats<-sofra_monitor'
+CONNECT_BOUNDARIES=app_dev_to_dev=true,app_dev_to_test=false,app_test_to_test=true,app_test_to_dev=false,monitor_to_dev=true,monitor_to_test=true
+CHECK CONNECT_BOUNDARIES=PASS expected='app_dev_to_dev=true,app_dev_to_test=false,app_test_to_test=true,app_test_to_dev=false,monitor_to_dev=true,monitor_to_test=true'
+PG_CRON_POSTGRES=1
+PG_CRON_JOBS=0
+CHECK PG_CRON_POSTGRES=PASS expected='1'
+CHECK PG_CRON_JOBS=PASS expected='0'
+SUMMARY=failures=0

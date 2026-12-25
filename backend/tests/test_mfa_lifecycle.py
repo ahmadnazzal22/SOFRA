@@ -206,11 +206,12 @@ def test_initial_enrollment_activation_revokes_old_sessions(
     login_result = auth_service.login(
         db_session, target.phone_e164, "test-mfa-password", _settings()
     )
-    assert isinstance(login_result, MfaLoginChallenge)
+    assert login_result.challenge is not None
+    assert isinstance(login_result.challenge, MfaLoginChallenge)
 
     result = verify_admin_login_challenge(
         db_session,
-        login_result.token,
+        login_result.challenge.token,
         totp_code(secret),
         _settings(),
     )

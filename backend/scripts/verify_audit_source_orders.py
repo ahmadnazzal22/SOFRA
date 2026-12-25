@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import NoReturn
@@ -73,25 +74,45 @@ def _guard(url_text: str, confirmed: str) -> str:
     return name
 
 
+def _schema() -> str:
+    schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core"
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", schema):
+        raise RuntimeError(f"Invalid SOFRA_DB_SCHEMA: {schema!r}")
+    return schema
+
+
 def check(url_text: str) -> dict[str, object]:
     """Count orders and non-test orders on a read-only session."""
+    schema = _schema()
     engine = create_engine(url_text, pool_pre_ping=True)
     try:
         with engine.connect() as conn:
             conn.execute(text("SET TRANSACTION READ ONLY"))
-            exists = conn.scalar(text("SELECT to_regclass('public.orders')"))
+            conn.execute(text(f'SET LOCAL search_path TO "{schema}"'))
+            exists = conn.scalar(
+                text("SELECT to_regclass(:name)"),
+                {"name": f"{schema}.orders"},
+            )
             if exists is None:
-                raise RuntimeError("the source has no public.orders table")
-            total = int(conn.scalar(text("SELECT count(*) FROM orders")) or 0)
+                raise RuntimeError(f"the source has no {schema}.orders table")
+            total = int(
+                conn.scalar(text(f'SELECT count(*) FROM "{schema}".orders')) or 0
+            )
             non_test = int(
                 conn.scalar(
-                    text("SELECT count(*) FROM orders WHERE is_test_order IS NOT TRUE")
+                    text(
+                        f'SELECT count(*) FROM "{schema}".orders '
+                        "WHERE is_test_order IS NOT TRUE"
+                    )
                 )
                 or 0
             )
             nulls = int(
                 conn.scalar(
-                    text("SELECT count(*) FROM orders WHERE is_test_order IS NULL")
+                    text(
+                        f'SELECT count(*) FROM "{schema}".orders '
+                        "WHERE is_test_order IS NULL"
+                    )
                 )
                 or 0
             )
