@@ -1,0 +1,5 @@
+/* Branch detail layout helpers, extracted from inline style props. */
+
+.topGap4 {
+  margin-block-start: var(--s-4);
+}

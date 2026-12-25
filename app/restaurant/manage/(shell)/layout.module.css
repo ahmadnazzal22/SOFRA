@@ -1,0 +1,7 @@
+/* Suspense fallback for the restaurant dashboard segment. */
+
+.suspenseFallback {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}

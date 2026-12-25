@@ -1,0 +1,5 @@
+/* Staff page layout helpers, extracted from inline style props. */
+
+.mt4 {
+  margin-block-start: 4px;
+}

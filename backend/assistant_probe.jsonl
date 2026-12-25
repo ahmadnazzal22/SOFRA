@@ -1,0 +1,15 @@
+{"message": "بدي بيتزا مارغريتا", "status": null, "seconds": 240.0, "provider": null, "tools": null, "answer": null, "detail": null, "error": "ReadTimeout('timed out')"}
+{"message": "بدي بيتزا", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "بدي شورما", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "بدي شاورما", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "بدي برغر", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "بدي همبرغر", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "شو عندكم أكل؟", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "بدي أكل خفيف", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "بدي أكل مشبع", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "بدي من مطعم لا كاسا ايطاليانو", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "بدي صنف سعره معروف", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "بدي مارغريتا بدون سعر", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "بدي سوشي", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "زيد بيتزا مارغريتا على طلبي", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}
+{"message": "وين طلبي؟", "status": 401, "seconds": 0.0, "provider": null, "tools": null, "answer": null, "detail": "Invalid access token.", "error": null}

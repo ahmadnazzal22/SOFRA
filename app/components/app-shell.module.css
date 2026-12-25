@@ -1,0 +1,26 @@
+/* Shell layout helpers, extracted from inline style props. */
+
+.spinnerPage {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+.sidebarUser {
+  font-size: 0.82rem;
+  opacity: 0.8;
+}
+
+.signOut.signOut {
+  justify-content: flex-start;
+  color: inherit;
+}
+
+.noStoresCard {
+  max-width: 560px;
+  margin-inline: auto;
+}

@@ -1,0 +1,40 @@
+/* Restaurant login page typography, extracted from inline style props. */
+
+.spinnerPage {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+
+.heroTitle {
+  color: var(--ink-inverse);
+}
+
+.heroBody {
+  max-width: 46ch;
+  opacity: 0.85;
+}
+
+.heroPoints {
+  margin-block-start: 8px;
+}
+
+.heroPoint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  opacity: 0.9;
+}
+
+.heroDot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.footnote {
+  font-size: 0.8rem;
+  opacity: 0.6;
+}

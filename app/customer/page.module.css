@@ -1,0 +1,79 @@
+/* Customer page layout helpers, extracted from inline style props. */
+
+.centerScreen {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+
+.centerBlock {
+  display: grid;
+  place-items: center;
+  min-height: 400px;
+}
+
+.loginCardInner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+  max-width: 400px;
+}
+
+.stackGap2 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.stackGap3 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.stackGap4 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.stackGap5 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.clusterGap1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+.menuItemRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding-block: var(--s-2);
+  border-block-end: 1px solid var(--border-color);
+}
+
+.textCenter {
+  text-align: center;
+}
+
+.text0875 {
+  font-size: 0.875rem;
+}
+
+.mt3 {
+  margin-block-start: var(--s-3);
+}
+
+.py3 {
+  padding-block: var(--s-3);
+}
+
+.semiBold {
+  font-weight: 600;
+}

@@ -1,0 +1,19 @@
+/* Menu page spacing helpers, extracted from inline style props. */
+
+.textSmall {
+  font-size: 0.85rem;
+}
+
+.textXs {
+  font-size: 0.82rem;
+}
+
+.stackGap2 {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.padded {
+  padding: var(--s-4);
+}
