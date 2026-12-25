@@ -1,0 +1,5 @@
+9 [Button] click=True bounds=[477,1949][603,2075] text='' desc='رفض'
+10 [View] click=False bounds=[179,2105][1028,2181] text='' desc='طلباتي'
+11 [Button] click=True bounds=[53,2080][179,2206] text='' desc='تحديث الطلبات'
+12 [View] click=False bounds=[53,2232][1028,2285] text='' desc='An authenticated customer account is required.'
+14 [View] click=True bounds=[0,0][1080,1949] text='' desc='تمويه'

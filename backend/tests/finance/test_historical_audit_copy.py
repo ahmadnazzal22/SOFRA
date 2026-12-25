@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -90,6 +92,13 @@ def _run(args: list[str]) -> None:
         raise RuntimeError(f"{Path(args[0]).name} failed: {detail}")
 
 
+def _audit_schema() -> str:
+    schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core"
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", schema):
+        raise RuntimeError(f"Invalid SOFRA_DB_SCHEMA: {schema!r}")
+    return schema
+
+
 def _create_database(db: EphemeralDatabase, name: str) -> str:
     """Create an empty database with the *migrated* schema of ``sofra_test``.
 
@@ -98,12 +107,15 @@ def _create_database(db: EphemeralDatabase, name: str) -> str:
     weaken either guard, clone the schema that the migration chain produced with
     ``pg_dump --schema-only`` and restore it as the privileged role.
     """
+    schema = _audit_schema()
     admin = create_engine(db.admin_url, isolation_level="AUTOCOMMIT")
     try:
         with admin.connect() as conn:
             conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
             conn.execute(text(f'CREATE DATABASE "{name}" OWNER sofra'))
-            revision = conn.scalar(text("SELECT version_num FROM alembic_version"))
+            revision = conn.scalar(
+                text(f'SELECT version_num FROM "{schema}".alembic_version')
+            )
     finally:
         admin.dispose()
 
@@ -145,18 +157,23 @@ def _create_database(db: EphemeralDatabase, name: str) -> str:
     )
     try:
         with target_engine.begin() as conn:
-            conn.execute(text("GRANT USAGE ON SCHEMA public TO sofra"))
+            conn.execute(text(f'GRANT USAGE ON SCHEMA "{schema}" TO sofra'))
             conn.execute(
-                text("GRANT ALL ON ALL TABLES IN SCHEMA public TO sofra")
+                text(f'GRANT ALL ON ALL TABLES IN SCHEMA "{schema}" TO sofra')
             )
             conn.execute(
-                text("GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO sofra")
+                text(f'GRANT ALL ON ALL SEQUENCES IN SCHEMA "{schema}" TO sofra')
             )
             conn.execute(
-                text("INSERT INTO alembic_version (version_num) VALUES (:v)"),
+                text(
+                    f'INSERT INTO "{schema}".alembic_version (version_num) VALUES (:v)'
+                ),
                 {"v": revision},
             )
-            exists = conn.scalar(text("SELECT to_regclass('public.finance_refunds')"))
+            exists = conn.scalar(
+                text("SELECT to_regclass(:name)"),
+                {"name": f"{schema}.finance_refunds"},
+            )
             assert exists is not None, "the cloned schema is missing finance_refunds"
     finally:
         target_engine.dispose()
@@ -174,6 +191,8 @@ def _seed(engine) -> dict:
         "refunds": [],
     }
     with engine.begin() as conn:
+        schema = _audit_schema()
+        conn.execute(text(f'SET LOCAL search_path TO "{schema}", public'))
         conn.execute(
             text(
                 "INSERT INTO brands (id, name, review_status, is_active, "
@@ -353,7 +372,10 @@ def audit_source(
     isolated_test_database: EphemeralDatabase,
 ) -> AuditSource:
     url = _create_database(isolated_test_database, "sofra_audit_source")
-    engine = create_engine(url)
+    schema = _audit_schema()
+    engine = create_engine(
+        url, connect_args={"options": f"-c search_path={schema},public"}
+    )
     try:
         ids = _seed(engine)
     finally:
@@ -528,9 +550,13 @@ def test_imported_copy_audits_identically(
     tmp_path: Path,
 ) -> None:
     package = _package(tmp_path, audit_source)
-    source_engine = create_engine(audit_source.url)
+    schema = _audit_schema()
+    source_engine = create_engine(
+        audit_source.url, connect_args={"options": f"-c search_path={schema},public"}
+    )
     try:
         with Session(source_engine) as session:
+            session.execute(text(f'SET search_path TO "{schema}", public'))
             expected = audit_succeeded_refunds(session)
     finally:
         source_engine.dispose()
@@ -586,11 +612,17 @@ def test_schema_parity_rejects_a_different_head(
     package = _package(tmp_path, audit_source)
     name = "sofra_audit_headcheck"
     target_url = _create_database(isolated_test_database, name)
-    engine = create_engine(target_url)
+    schema = _audit_schema()
+    engine = create_engine(
+        target_url, connect_args={"options": f"-c search_path={schema},public"}
+    )
     try:
         with engine.begin() as conn:
             conn.execute(
-                text("UPDATE alembic_version SET version_num = 'not-the-head'")
+                text(
+                    f'UPDATE "{schema}".alembic_version '
+                    "SET version_num = 'not-the-head'"
+                )
             )
     finally:
         engine.dispose()

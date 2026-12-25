@@ -1,8 +1,8 @@
-/// Public catalog row as returned by `GET /catalog/search`.
-///
-/// Availability (the item's own flag) and orderability (item availability plus
-/// the branch's open/accepting-orders state) are deliberately separate: a good
-/// item in a closed branch is visible but must never be added to an order.
+// Public catalog row as returned by `GET /catalog/search`.
+//
+// Availability (the item's own flag) and orderability (item availability plus
+// the branch's open/accepting-orders state) are deliberately separate: a good
+// item in a closed branch is visible but must never be added to an order.
 import '../../../core/bidi.dart';
 
 class CatalogSearchResult {

@@ -1,0 +1,12 @@
+﻿ping cols: ['id', 'order_id', 'courier_id', 'latitude', 'longitude', 'accuracy_m', 'segment_distance_m', 'cumulative_distance_m', 'recorded_at', 'received_at']
+pings: 10
+(Decimal('32.0724983'), Decimal('36.1080017'), datetime.datetime(2026, 12, 16, 2, 34, 0, 214000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+(Decimal('32.0745000'), Decimal('36.1099983'), datetime.datetime(2026, 12, 16, 2, 34, 12, 206000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+(Decimal('32.0774620'), Decimal('36.1129595'), datetime.datetime(2026, 12, 16, 2, 34, 23, 190000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+(Decimal('32.0774999'), Decimal('36.1129982'), datetime.datetime(2026, 12, 16, 2, 34, 34, 174000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+(Decimal('32.0775000'), Decimal('36.1129983'), datetime.datetime(2026, 12, 16, 2, 34, 49, 621000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+(Decimal('32.0775000'), Decimal('36.1129983'), datetime.datetime(2026, 12, 16, 2, 35, 0, 207000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+(Decimal('32.0775000'), Decimal('36.1129983'), datetime.datetime(2026, 12, 16, 2, 35, 11, 217000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+(Decimal('32.0775000'), Decimal('36.1129983'), datetime.datetime(2026, 12, 16, 2, 35, 22, 244000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+(Decimal('32.0775000'), Decimal('36.1129983'), datetime.datetime(2026, 12, 16, 2, 35, 33, 294000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+(Decimal('32.0775000'), Decimal('36.1129983'), datetime.datetime(2026, 12, 16, 2, 35, 45, 240000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))

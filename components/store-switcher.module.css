@@ -1,0 +1,16 @@
+/* Store switcher layout, extracted from inline style props. */
+
+.loading {
+  width: 200px;
+}
+
+.switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.select {
+  min-width: 180px;
+}

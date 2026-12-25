@@ -14,8 +14,18 @@ def test_test_url_rejects_development_database(
         "TEST_DATABASE_URL",
         "postgresql+psycopg://sofra:placeholder@127.0.0.1:55432/sofra_dev",
     )
-    with pytest.raises(RuntimeError, match="must target 'sofra_test'"):
+    with pytest.raises(RuntimeError, match=r"must target a 'sofra_test\*' database"):
         get_test_database_url()
+
+
+def test_test_url_accepts_an_isolated_test_database(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "TEST_DATABASE_URL",
+        "postgresql+psycopg://sofra:placeholder@127.0.0.1:55432/sofra_test_unified",
+    )
+    assert get_test_database_url().database == "sofra_test_unified"
 
 
 def test_application_database_engine_is_disabled_during_tests() -> None:
@@ -28,7 +38,8 @@ def test_application_database_engine_is_disabled_during_tests() -> None:
 def test_database_connection_targets_test_database(test_engine: Engine) -> None:
     with test_engine.connect() as connection:
         database_name = connection.scalar(text("SELECT current_database()"))
-    assert database_name == "sofra_test"
+    assert database_name == get_test_database_url().database
+    assert database_name.startswith("sofra_test")
 
 
 def test_simple_sql_query(test_engine: Engine) -> None:
@@ -46,8 +57,16 @@ def test_postgis_extension_is_enabled(test_engine: Engine) -> None:
 
 def test_sqlalchemy_session(test_engine: Engine) -> None:
     with Session(test_engine) as session:
-        assert session.scalar(text("SELECT current_database()")) == "sofra_test"
+        assert (
+            session.scalar(text("SELECT current_database()"))
+            == get_test_database_url().database
+        )
 
 
-def test_test_url_uses_psycopg3() -> None:
-    assert make_url(get_test_database_url()).drivername == "postgresql+psycopg"
+def test_test_url_uses_supported_driver() -> None:
+    # The test database may be reached through either supported driver: Psycopg 3
+    # in container/CI environments and pg8000 where the Psycopg binary is blocked.
+    assert make_url(get_test_database_url()).drivername in {
+        "postgresql+psycopg",
+        "postgresql+pg8000",
+    }

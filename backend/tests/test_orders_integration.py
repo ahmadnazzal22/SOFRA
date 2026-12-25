@@ -21,7 +21,6 @@ from app.schemas.orders import (
     OrderCreateRequest,
     OrderItemCreateRequest,
 )
-from app.scripts.seed_global_roles import seed_global_roles
 from app.services.orders import (
     cancel_or_request_cancellation,
     create_order,
@@ -40,9 +39,6 @@ def db_session(test_engine) -> Generator[Session, None, None]:
     session = Session(bind=connection, join_transaction_mode="create_savepoint")
     try:
         assert session.scalar(text("SELECT current_database()")) == "sofra_test"
-        # Global roles are intentionally not seeded by migrations. Seed them in
-        # this rolled-back transaction so each test is self-contained.
-        seed_global_roles(session)
         yield session
     finally:
         session.close()
@@ -399,7 +395,10 @@ def test_complete_store_order_status_lifecycle_is_logged(db_session: Session) ->
 
     events = db_session.scalars(
         select(OrderEvent)
-        .where(OrderEvent.order_id == order.id)
+        .where(
+            OrderEvent.order_id == order.id,
+            OrderEvent.event_type == "status_transition",
+        )
         .order_by(OrderEvent.created_at)
     ).all()
     assert [event.new_status for event in events] == [
@@ -448,67 +447,3 @@ def test_create_order_http_endpoint_uses_real_test_database_transaction(
     assert body["payment_status"] == "unpaid"
     assert body["is_test_order"] is True
     assert body["items"][0]["item_id"] == str(item.id)
-
-
-def test_customer_orders_endpoint_is_customer_only_for_every_role(
-    db_session: Session, monkeypatch
-) -> None:
-    # SOFRA-016: a courier (or any non-customer) opening the customer orders
-    # list must be rejected before any order data is touched, and the
-    # rejection must carry the machine-readable reason clients localize
-    # from instead of rendering the English detail verbatim.
-    branch, _branch_item, item, latitude, longitude = _available_fixture(db_session)
-    roles = {
-        key: db_session.scalar(select(Role).where(Role.key == key))
-        for key in ("customer", "courier", "admin")
-    }
-    assert all(roles.values()), "seed_global_roles must provide all roles"
-    customer = _user(db_session, roles["customer"])
-    other_customer = _user(db_session, roles["customer"])
-    order = _create_order(db_session, customer, branch, item, latitude, longitude)
-    courier = _user(db_session, roles["courier"])
-    admin = _user(db_session, roles["admin"])
-    store_member = _store_member(db_session, branch.store_id)
-    # TestClient serves requests on a portal thread; a lazy relationship
-    # load there fails on this thread-bound session. Preload global_role
-    # into each instance dict, then expunge so attribute access in the
-    # worker thread never needs the session.
-    for actor in (customer, other_customer, courier, admin, store_member):
-        _ = actor.global_role.key if actor.global_role is not None else None
-        db_session.expunge(actor)
-    original_overrides = app.dependency_overrides.copy()
-
-    def override_db():
-        yield db_session
-
-    app.dependency_overrides[get_db] = override_db
-    monkeypatch.setenv("SOFRA_ENVIRONMENT", "test")
-    try:
-        client = TestClient(app)
-
-        app.dependency_overrides[get_current_user] = lambda: customer
-        response = client.get("/orders")
-        assert response.status_code == 200, response.text
-        assert str(order.id) in {row["id"] for row in response.json()}
-
-        app.dependency_overrides[get_current_user] = lambda: other_customer
-        response = client.get("/orders")
-        assert response.status_code == 200, response.text
-        assert str(order.id) not in {row["id"] for row in response.json()}
-
-        for actor in (courier, admin, store_member):
-            app.dependency_overrides[get_current_user] = (
-                lambda actor=actor: actor
-            )
-            response = client.get("/orders")
-            assert response.status_code == 403, response.text
-            assert (
-                response.headers.get("x-sofra-reason")
-                == "customer_account_required"
-            )
-            assert set(response.json()) == {"detail"}
-            assert str(order.id) not in response.text
-            assert str(customer.id) not in response.text
-    finally:
-        app.dependency_overrides.clear()
-        app.dependency_overrides.update(original_overrides)

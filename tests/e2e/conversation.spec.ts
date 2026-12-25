@@ -52,7 +52,7 @@ test.describe("conversation", () => {
     const chip = page.locator(".cnv-topChip").first();
     await chip.click();
 
-    const dialog = page.getByRole("dialog");
+    const dialog = page.getByRole("dialog", { name: "موقع التوصيل" });
     await expect(dialog).toBeVisible();
     expect(
       await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))),
@@ -70,7 +70,7 @@ test.describe("conversation", () => {
     const trigger = page.getByRole("button", { name: /الحساب/ });
     await trigger.click();
 
-    const dialog = page.getByRole("dialog");
+    const dialog = page.getByRole("dialog", { name: "حسابي" });
     await expect(dialog).toBeVisible();
     expect(
       await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))),

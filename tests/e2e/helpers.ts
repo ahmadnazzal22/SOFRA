@@ -172,7 +172,6 @@ export async function signInAs(page: Page, opts: {
   const codeInput = page.locator(
     'input[inputmode="numeric"], input[pattern="[0-9]{6}"]',
   );
-  const errorBox = page.locator('[role="alert"], .error, [class*="error"]').first();
 
   // Wait for the page to settle after submission.
   await page.waitForResponse((response) =>

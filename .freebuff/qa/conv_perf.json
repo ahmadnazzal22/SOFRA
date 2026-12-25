@@ -1,0 +1,129 @@
+{
+  "summary": {
+    "n": 7,
+    "ok": 7,
+    "errors": 0,
+    "total_p50": 404.0,
+    "total_p95": 38519.8,
+    "total_max": 39313.7,
+    "model_p50": 37939.1,
+    "model_p95": 39102.3,
+    "model_max": 39231.5,
+    "tool_p50": 258.9,
+    "tool_p95": 563.1,
+    "tool_max": 610.4,
+    "rss_mb_max": 129.4,
+    "cpu_samples": 155
+  },
+  "results": [
+    {
+      "msg": "مرحبا",
+      "total_ms": 39313.7,
+      "model_ms": [
+        39231.5
+      ],
+      "tool_ms": [],
+      "tools": [],
+      "source": "model",
+      "err": null,
+      "answer_preview": "هلا! شو بتحب تاكل اليوم؟"
+    },
+    {
+      "msg": "شو عندكم من حلويات؟",
+      "total_ms": 404.0,
+      "model_ms": [],
+      "tool_ms": [
+        {
+          "tool": "search_catalog",
+          "ms": 374.2755999992369
+        }
+      ],
+      "tools": [
+        "search_catalog"
+      ],
+      "source": "policy",
+      "err": null,
+      "answer_preview": "أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• حلويات عربية — 24.00 د.أ — حلويات إبراهيم القاضي — فرع تجريبي 1\n• مشكل حلويات سو"
+    },
+    {
+      "msg": "عندكم كنافة؟",
+      "total_ms": 155.4,
+      "model_ms": [],
+      "tool_ms": [
+        {
+          "tool": "search_catalog",
+          "ms": 129.03209999785759
+        }
+      ],
+      "tools": [
+        "search_catalog"
+      ],
+      "source": "policy",
+      "err": null,
+      "answer_preview": "أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• كنافة اكسترا (1 كغم) — 8.50 د.أ — نفيسة — فرع تجريبي 1\n• كنافة يونانية بالفستق ا"
+    },
+    {
+      "msg": "بدي برغر لشخصين",
+      "total_ms": 630.3,
+      "model_ms": [],
+      "tool_ms": [
+        {
+          "tool": "search_catalog",
+          "ms": 610.3675999984262
+        }
+      ],
+      "tools": [
+        "search_catalog"
+      ],
+      "source": "policy",
+      "err": null,
+      "answer_preview": "أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• برجر دجاج سماش — 3.56 د.أ — برجر ميكرز — فرع تجريبي 1\n• افريكان تشكن برجر — 4.27"
+    },
+    {
+      "msg": "شو أرخص شي عندكم؟",
+      "total_ms": 127.1,
+      "model_ms": [],
+      "tool_ms": [
+        {
+          "tool": "search_catalog",
+          "ms": 106.5288999961922
+        }
+      ],
+      "tools": [
+        "search_catalog"
+      ],
+      "source": "policy",
+      "err": null,
+      "answer_preview": "ما لقيت هالصنف بالمنيو المتوفر عندي حاليًا، بس بقدر أدورلك على بديل قريب منه."
+    },
+    {
+      "msg": "بدي بيتزا",
+      "total_ms": 279.9,
+      "model_ms": [],
+      "tool_ms": [
+        {
+          "tool": "search_catalog",
+          "ms": 258.92429999657907
+        }
+      ],
+      "tools": [
+        "search_catalog"
+      ],
+      "source": "policy",
+      "err": null,
+      "answer_preview": "أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• بيتزا — 4.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بيتزا ألفريدو - صغيرة — 3.00 "
+    },
+    {
+      "msg": "شكرا",
+      "total_ms": 36667.3,
+      "model_ms": [
+        36646.6
+      ],
+      "tool_ms": [],
+      "tools": [],
+      "source": "model",
+      "err": null,
+      "answer_preview": "على الرحب و السعة، شو بتحب تاكل هيك! إذا كان عندك أي سؤال آخر، حضرتك تقولي. شكراً لك!"
+    }
+  ]
+}

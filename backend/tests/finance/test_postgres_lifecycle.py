@@ -8,6 +8,7 @@ with the service's own report helpers. No shared database is contacted.
 
 from __future__ import annotations
 
+import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -770,13 +771,15 @@ def test_postgres_courier_earnings_and_payout_is_balanced(
 def test_postgres_migration_and_finance_tables_are_present(
     lifecycle: LifecycleEnv,
 ) -> None:
+    schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "public"
     with lifecycle.factory() as db:
         tables = set(
             db.execute(
                 text(
                     "SELECT table_name FROM information_schema.tables "
-                    "WHERE table_schema = 'public' AND table_name LIKE 'finance_%'"
-                )
+                    "WHERE table_schema = :schema AND table_name LIKE 'finance_%'"
+                ),
+                {"schema": schema},
             ).scalars()
         )
         assert {

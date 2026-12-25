@@ -1,0 +1,273 @@
+{
+  "summary": {
+    "captured_at": "2026-11-17T16:43:49.990821+00:00",
+    "provider": "openai-compatible",
+    "model": "openai-fast",
+    "corpus": "evals/assistant_conversations.json",
+    "cases_evaluated": 8,
+    "model_tool_selection": {
+      "exact_tool_set_matches": 8,
+      "cases": 8,
+      "mean_precision": 1.0,
+      "mean_recall": 1.0
+    },
+    "deterministic_baseline_tool_selection": {
+      "exact_tool_set_matches": 8,
+      "cases": 8,
+      "mean_precision": 1.0,
+      "mean_recall": 1.0
+    },
+    "model_success_rate": 0.625,
+    "latency_ms": {
+      "median": 6225.9,
+      "p95": 8744.1,
+      "samples": 5
+    },
+    "failures": [
+      "AssistantProviderRateLimited"
+    ],
+    "label_changes": "none"
+  },
+  "results": [
+    {
+      "case_id": "recommendation_with_accumulating_preferences",
+      "message": "اقترحلي اشي زاكي آكله",
+      "model": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "baseline": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "ok": true,
+      "error": null,
+      "latency_ms": 5867.9,
+      "answer": "عذراً، ما قدرّش لقيت أي أكل بالموضوع. ممكن تقسم علينا شنو المفضل عندك؟ مثلاً ماكلة عربية، أو ساندويش، أو شيء حلو؟ حتى نقدر نطلعلك بدائل."
+    },
+    {
+      "case_id": "indirect_request_and_exclusion",
+      "message": "جاي عبالي اشي بقرمش، شو عندكم؟",
+      "model": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "baseline": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "ok": true,
+      "error": null,
+      "latency_ms": 7652.0,
+      "answer": "لو ما لقيت شي جاهز، ممكن نتصفح أكثر أو نضيف تفاصيل. هل تقصد طلب برجر مشوي أو شي برجر مع خبز مقرمش؟ أو ممكن تكتب نسخة أكثر تحديدًا من اللي تفكر فيه؟ هذا يساعدني أطلع على الأطباق المتوفرة بالضبط."
+    },
+    {
+      "case_id": "budget_then_filling_preference",
+      "message": "معي 4 دنانير، شو بقدر أطلب؟",
+      "model": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "baseline": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "ok": true,
+      "error": null,
+      "latency_ms": 5773.2,
+      "answer": "لا يمكنني تحديد المتجر أو الأصناف المتاحة حتى أطبعك. الرجاء إخباري بالمدينة أو الجهة التي تريدها، أو ما إذا كان لديك مطعم معيّن في ذهنك. شكراً!"
+    },
+    {
+      "case_id": "restaurant_search_then_comparison",
+      "message": "وين في مطاعم بالزرقاء؟",
+      "model": {
+        "expected": [
+          "search_restaurants"
+        ],
+        "observed": [
+          "search_restaurants"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "baseline": {
+        "expected": [
+          "search_restaurants"
+        ],
+        "observed": [
+          "search_restaurants"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "ok": true,
+      "error": null,
+      "latency_ms": 6225.9,
+      "answer": "ما في مطاعم مسجّلة بالزرقاء. ممكن تحدد مدينة أو منطقة أُخرى، أو نوع من المطاعم؟"
+    },
+    {
+      "case_id": "item_correction_preserves_request",
+      "message": "دورلي على برغر دجاج",
+      "model": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "baseline": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "ok": true,
+      "error": null,
+      "latency_ms": 8744.1,
+      "answer": "عذرًا، ما زالتني لم أجد أي برغر دجاج في قائمة المطاعم المتوفرة. هل ترغب في البحث عن نوع آخر من الأطعمة، أو ترغب في معرفة أفضل الأماكن القريبة التي تقدم برغر دجاج؟"
+    },
+    {
+      "case_id": "quantity_change_without_order_write",
+      "message": "بدي شاورما دجاج",
+      "model": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "baseline": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "ok": false,
+      "error": "AssistantProviderRateLimited",
+      "latency_ms": 6145.7,
+      "answer": ""
+    },
+    {
+      "case_id": "referential_followup_one_item",
+      "message": "بدي سندويشة شاورما دجاج",
+      "model": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "baseline": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "ok": false,
+      "error": "AssistantProviderRateLimited",
+      "latency_ms": 4504.7,
+      "answer": ""
+    },
+    {
+      "case_id": "item_modifier_change",
+      "message": "في شاورما دجاج؟",
+      "model": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "baseline": {
+        "expected": [
+          "search_catalog"
+        ],
+        "observed": [
+          "search_catalog"
+        ],
+        "exact": true,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "ok": false,
+      "error": "AssistantProviderRateLimited",
+      "latency_ms": 9212.2,
+      "answer": ""
+    }
+  ]
+}

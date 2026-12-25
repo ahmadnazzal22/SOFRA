@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -147,15 +148,29 @@ def _scheduler(database: Any) -> dict[str, Any]:
     return report
 
 
+def _schema() -> str:
+    schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core"
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", schema):
+        raise RuntimeError(f"Invalid SOFRA_DB_SCHEMA: {schema!r}")
+    return schema
+
+
 def _migrations(session: Any) -> dict[str, Any]:
     from alembic.config import Config
     from alembic.script import ScriptDirectory
     from sqlalchemy import text
 
+    schema = _schema()
     config = Config(str(_backend_root() / "alembic.ini"))
     script = ScriptDirectory.from_config(config)
     heads = sorted(set(script.get_heads()))
-    current = session.scalar(text("SELECT version_num FROM alembic_version"))
+    if session.bind.dialect.name == "postgresql":
+        current = session.scalar(
+            text(f'SELECT version_num FROM "{schema}".alembic_version')
+        )
+    else:
+        # SQLite snapshots keep the Alembic revision in the default schema.
+        current = session.scalar(text("SELECT version_num FROM alembic_version"))
     return {
         "check": "migrations",
         "code_heads": heads,
@@ -173,8 +188,22 @@ def _database_report(session: Any) -> dict[str, Any]:
 
     from app.models.finance import FinancePaymentIntent, FinanceRefund
 
+    schema = _schema()
     now = datetime.now(timezone.utc)
-    tables = set(session.scalars(text("SELECT tablename FROM pg_tables")).all())
+    from sqlalchemy import inspect
+
+    inspector = inspect(session.bind)
+    if inspector.dialect.name == "postgresql":
+        tables = set(
+            session.scalars(
+                text("SELECT tablename FROM pg_tables WHERE schemaname = :schema"),
+                {"schema": schema},
+            ).all()
+        )
+    else:
+        # SQLite and other dialects have no pg_tables catalog; reflect the
+        # connection instead so plain handoff snapshots still probe correctly.
+        tables = {table.split(".")[-1] for table in inspector.get_table_names()}
     missing = [name for name in EXPECTED_TABLES if name not in tables]
     statuses = dict(
         session.execute(select(FinanceRefund.status, func.count()).group_by(
@@ -256,15 +285,20 @@ def main(argv: list[str] | None = None) -> int:
     engine = None
     if args.database_url:
         name = _guard(args.database_url, args.confirm_database or "")
-        from sqlalchemy import create_engine
+        from sqlalchemy import create_engine, text
         from sqlalchemy.orm import sessionmaker
 
+        schema = _schema()
         engine = create_engine(args.database_url, pool_pre_ping=True)
         factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
         report["checks"].append(_scheduler(factory))
         session = factory()
         try:
-            report["checks"].extend([_migrations(session), _database_report(session)])
+            if engine.dialect.name == "postgresql":
+                session.execute(text(f'SET search_path TO "{schema}", public'))
+            report["checks"].extend(
+                [_migrations(session), _database_report(session)]
+            )
         except Exception as exc:
             report["checks"].append(
                 {

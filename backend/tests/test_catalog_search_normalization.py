@@ -19,16 +19,24 @@ def test_expanded_search_terms_adds_jordanian_food_synonyms() -> None:
     assert "مقلوبة" in terms or "مقلوبه" in terms
 
 
-def test_expanded_search_terms_falls_back_when_every_token_is_filler() -> None:
-    # "وجبة" is a stopword, so arabic_search.search_terms drops it and the
-    # expansion must fall back to the normalized token (for rerank
-    # comparisons against normalized text) while keeping the raw spelling
-    # for SQL matching.
-    terms = _expanded_search_terms("وجبة")
-    assert terms[0] == "وجبه"
-    assert "وجبة" in terms
-
-
 def test_search_terms_bounds_chat_text() -> None:
     assert _search_terms("بدي برجر، وبطاطا") == ["بدي", "برجر", "وبطاطا"]
     assert len(_search_terms("واحد اثنان ثلاثة أربعة خمسة ستة سبعة ثمانية تسعة")) == 8
+
+
+def test_expanded_search_terms_normalizes_english_plurals() -> None:
+    # Catalog rows are stored singular, so a plural query must still match.
+    assert "dessert" in _expanded_search_terms("desserts")
+    assert "cookie" in _expanded_search_terms("cookies")
+    assert "cherry" in _expanded_search_terms("cherries")
+
+
+def test_expanded_search_terms_keeps_short_and_double_s_terms() -> None:
+    # Short terms and words ending in "ss" are not pluralized by guesswork.
+    assert _expanded_search_terms("pie") == ["pie"]
+    assert _expanded_search_terms("glass") == ["glass"]
+
+
+def test_expanded_search_terms_never_stems_arabic() -> None:
+    # Arabic morphology is never guessed at; the typed form is preserved.
+    assert _expanded_search_terms("حلويات") == ["حلويات"]

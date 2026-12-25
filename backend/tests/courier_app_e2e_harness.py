@@ -88,7 +88,11 @@ def backend_environment() -> dict[str, str]:
 
 def seed(database_url: str) -> dict[str, Any]:
     """Two ready orders, both offered to the courier through the real service."""
-    engine = create_engine(database_url, connect_args={"connect_timeout": 5})
+    schema = os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core"
+    engine = create_engine(
+        database_url,
+        connect_args={"connect_timeout": 5, "options": f"-c search_path={schema},public"},
+    )
     try:
         with Session(engine) as db:
             # Roles are seeded by the application's provisioning path, not by a

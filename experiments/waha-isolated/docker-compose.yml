@@ -1,0 +1,47 @@
+services:
+  waha:
+    image: devlikeapro/waha:gows-2026.10.1
+    container_name: sofra-waha-isolated
+    restart: "no"
+    ports:
+      - "127.0.0.1:3100:3000"
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Amman
+      - WAHA_BASE_URL=http://127.0.0.1:3100
+      # Route webhooks to the isolated local receiver on the compose network (not the host).
+      - WHATSAPP_HOOK_URL=http://webhook-receiver:3101/waha-webhook
+      - WHATSAPP_HOOK_EVENTS=${WHATSAPP_HOOK_EVENTS:-message,message.ack,session.status}
+      - WHATSAPP_HOOK_HMAC_KEY=${WAHA_HOOK_HMAC_KEY}
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    volumes:
+      - waha-isolated-sessions:/app/.sessions
+      - waha-isolated-media:/tmp/whatsapp-files
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-H", "X-Api-Key: ${WAHA_API_KEY}", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  webhook-receiver:
+    image: python:3.12-slim
+    container_name: sofra-waha-webhook-receiver
+    restart: "no"
+    working_dir: /app
+    env_file:
+      - .env
+    environment:
+      - WAHA_HOOK_HMAC_KEY=${WAHA_HOOK_HMAC_KEY}
+    volumes:
+      - ./webhook_receiver.py:/app/webhook_receiver.py:ro
+    command: ["python", "/app/webhook_receiver.py"]
+
+volumes:
+  waha-isolated-sessions:
+    name: waha-isolated-sessions
+  waha-isolated-media:
+    name: waha-isolated-media

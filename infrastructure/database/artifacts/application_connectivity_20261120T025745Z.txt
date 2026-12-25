@@ -1,0 +1,134 @@
+APPLICATION_CONNECTIVITY_STARTED_UTC=20261120T025745Z
+HOST=127.0.0.1
+PORT=55620
+METHOD=psycopg TCP connection through process environment; no credential values are logged
+CASE=app_dev_to_dev ROLE=sofra_app_dev DATABASE=sofra_dev EXPECTED=PASS EXIT=0
+  CURRENT_DATABASE=sofra_dev
+  CURRENT_USER=sofra_app_dev
+  SELECT_PRIVILEGE=true
+  INSERT_PRIVILEGE=true
+  TRUNCATE_PRIVILEGE=false
+  SPATIAL_SELECT_PRIVILEGE=true
+  STATS_SELECT_PRIVILEGE=false
+  RESULT=PASS
+CHECK app_dev_to_dev_EXIT=PASS expected='0'
+CHECK app_dev_to_dev_RESULT=PASS expected='PASS'
+CHECK app_dev_to_dev_DATABASE=PASS expected='sofra_dev'
+CHECK app_dev_to_dev_ROLE=PASS expected='sofra_app_dev'
+CHECK app_dev_to_dev_SELECT=PASS expected='true'
+CHECK app_dev_to_dev_INSERT=PASS expected='true'
+CHECK app_dev_to_dev_TRUNCATE=PASS expected='false'
+CHECK app_dev_to_dev_SPATIAL_SELECT=PASS expected='true'
+CHECK app_dev_to_dev_STATS_SELECT=PASS expected='false'
+CASE=app_test_to_test ROLE=sofra_app_test DATABASE=sofra_test EXPECTED=PASS EXIT=0
+  CURRENT_DATABASE=sofra_test
+  CURRENT_USER=sofra_app_test
+  SELECT_PRIVILEGE=true
+  INSERT_PRIVILEGE=true
+  TRUNCATE_PRIVILEGE=false
+  SPATIAL_SELECT_PRIVILEGE=true
+  STATS_SELECT_PRIVILEGE=false
+  RESULT=PASS
+CHECK app_test_to_test_EXIT=PASS expected='0'
+CHECK app_test_to_test_RESULT=PASS expected='PASS'
+CHECK app_test_to_test_DATABASE=PASS expected='sofra_test'
+CHECK app_test_to_test_ROLE=PASS expected='sofra_app_test'
+CHECK app_test_to_test_SELECT=PASS expected='true'
+CHECK app_test_to_test_INSERT=PASS expected='true'
+CHECK app_test_to_test_TRUNCATE=PASS expected='false'
+CHECK app_test_to_test_SPATIAL_SELECT=PASS expected='true'
+CHECK app_test_to_test_STATS_SELECT=PASS expected='false'
+CASE=migrations_to_dev ROLE=sofra_migrations DATABASE=sofra_dev EXPECTED=PASS EXIT=0
+  CURRENT_DATABASE=sofra_dev
+  CURRENT_USER=sofra_migrations
+  SELECT_PRIVILEGE=true
+  INSERT_PRIVILEGE=true
+  TRUNCATE_PRIVILEGE=true
+  SPATIAL_SELECT_PRIVILEGE=true
+  STATS_SELECT_PRIVILEGE=false
+  RESULT=PASS
+CHECK migrations_to_dev_EXIT=PASS expected='0'
+CHECK migrations_to_dev_RESULT=PASS expected='PASS'
+CHECK migrations_to_dev_DATABASE=PASS expected='sofra_dev'
+CHECK migrations_to_dev_ROLE=PASS expected='sofra_migrations'
+CHECK migrations_to_dev_SELECT=PASS expected='true'
+CHECK migrations_to_dev_INSERT=PASS expected='true'
+CHECK migrations_to_dev_TRUNCATE=PASS expected='true'
+CHECK migrations_to_dev_SPATIAL_SELECT=PASS expected='true'
+CHECK migrations_to_dev_STATS_SELECT=PASS expected='false'
+CASE=migrations_to_test ROLE=sofra_migrations DATABASE=sofra_test EXPECTED=PASS EXIT=0
+  CURRENT_DATABASE=sofra_test
+  CURRENT_USER=sofra_migrations
+  SELECT_PRIVILEGE=true
+  INSERT_PRIVILEGE=true
+  TRUNCATE_PRIVILEGE=true
+  SPATIAL_SELECT_PRIVILEGE=true
+  STATS_SELECT_PRIVILEGE=false
+  RESULT=PASS
+CHECK migrations_to_test_EXIT=PASS expected='0'
+CHECK migrations_to_test_RESULT=PASS expected='PASS'
+CHECK migrations_to_test_DATABASE=PASS expected='sofra_test'
+CHECK migrations_to_test_ROLE=PASS expected='sofra_migrations'
+CHECK migrations_to_test_SELECT=PASS expected='true'
+CHECK migrations_to_test_INSERT=PASS expected='true'
+CHECK migrations_to_test_TRUNCATE=PASS expected='true'
+CHECK migrations_to_test_SPATIAL_SELECT=PASS expected='true'
+CHECK migrations_to_test_STATS_SELECT=PASS expected='false'
+CASE=monitor_to_dev ROLE=sofra_monitor DATABASE=sofra_dev EXPECTED=PASS EXIT=0
+  CURRENT_DATABASE=sofra_dev
+  CURRENT_USER=sofra_monitor
+  SELECT_PRIVILEGE=false
+  INSERT_PRIVILEGE=false
+  TRUNCATE_PRIVILEGE=false
+  SPATIAL_SELECT_PRIVILEGE=true
+  STATS_SELECT_PRIVILEGE=true
+  RESULT=PASS
+CHECK monitor_to_dev_EXIT=PASS expected='0'
+CHECK monitor_to_dev_RESULT=PASS expected='PASS'
+CHECK monitor_to_dev_DATABASE=PASS expected='sofra_dev'
+CHECK monitor_to_dev_ROLE=PASS expected='sofra_monitor'
+CHECK monitor_to_dev_SELECT=PASS expected='false'
+CHECK monitor_to_dev_INSERT=PASS expected='false'
+CHECK monitor_to_dev_TRUNCATE=PASS expected='false'
+CHECK monitor_to_dev_SPATIAL_SELECT=PASS expected='true'
+CHECK monitor_to_dev_STATS_SELECT=PASS expected='true'
+CASE=monitor_to_test ROLE=sofra_monitor DATABASE=sofra_test EXPECTED=PASS EXIT=0
+  CURRENT_DATABASE=sofra_test
+  CURRENT_USER=sofra_monitor
+  SELECT_PRIVILEGE=false
+  INSERT_PRIVILEGE=false
+  TRUNCATE_PRIVILEGE=false
+  SPATIAL_SELECT_PRIVILEGE=true
+  STATS_SELECT_PRIVILEGE=true
+  RESULT=PASS
+CHECK monitor_to_test_EXIT=PASS expected='0'
+CHECK monitor_to_test_RESULT=PASS expected='PASS'
+CHECK monitor_to_test_DATABASE=PASS expected='sofra_test'
+CHECK monitor_to_test_ROLE=PASS expected='sofra_monitor'
+CHECK monitor_to_test_SELECT=PASS expected='false'
+CHECK monitor_to_test_INSERT=PASS expected='false'
+CHECK monitor_to_test_TRUNCATE=PASS expected='false'
+CHECK monitor_to_test_SPATIAL_SELECT=PASS expected='true'
+CHECK monitor_to_test_STATS_SELECT=PASS expected='true'
+CASE=admin_to_postgres ROLE=sofra_admin DATABASE=postgres EXPECTED=PASS EXIT=0
+  CURRENT_DATABASE=postgres
+  CURRENT_USER=sofra_admin
+  TABLE_CHECK=NOT_APPLICABLE
+  RESULT=PASS
+CHECK admin_to_postgres_EXIT=PASS expected='0'
+CHECK admin_to_postgres_RESULT=PASS expected='PASS'
+CHECK admin_to_postgres_DATABASE=PASS expected='postgres'
+CHECK admin_to_postgres_ROLE=PASS expected='sofra_admin'
+CASE=app_dev_cannot_connect_test ROLE=sofra_app_dev DATABASE=sofra_test EXPECTED=FAIL EXIT=1
+  RESULT=FAIL
+  ERROR_TYPE=OperationalError
+  ERROR=connection failed: connection to server at "127.0.0.1", port 55620 failed: FATAL:  permission denied for database "sofra_test" DETAIL:  User does not have CONNECT privilege.
+CHECK app_dev_cannot_connect_test_DENIED=PASS expected connection refusal EXIT=1
+CHECK app_dev_cannot_connect_test_RESULT=PASS expected='FAIL'
+CASE=app_test_cannot_connect_dev ROLE=sofra_app_test DATABASE=sofra_dev EXPECTED=FAIL EXIT=1
+  RESULT=FAIL
+  ERROR_TYPE=OperationalError
+  ERROR=connection failed: connection to server at "127.0.0.1", port 55620 failed: FATAL:  permission denied for database "sofra_dev" DETAIL:  User does not have CONNECT privilege.
+CHECK app_test_cannot_connect_dev_DENIED=PASS expected connection refusal EXIT=1
+CHECK app_test_cannot_connect_dev_RESULT=PASS expected='FAIL'
+SUMMARY=failures=0

@@ -1,0 +1,11 @@
+current_database=sofra_test
+order_status=delivered
+delivery=('delivered', datetime.datetime(2026, 12, 16, 2, 33, 51, 846316, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')), datetime.datetime(2026, 12, 16, 7, 24, 35, 828310, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')), Decimal('32.0724983'), Decimal('36.1079983'), 15, 1458)
+ping_tables=['order_location_pings']
+recent_ping=(Decimal('32.0724983'), Decimal('36.1079983'), datetime.datetime(2026, 12, 16, 7, 23, 49, 695000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+recent_ping=(Decimal('32.0724983'), Decimal('36.1079983'), datetime.datetime(2026, 12, 16, 7, 23, 34, 723000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+recent_ping=(Decimal('32.0775000'), Decimal('36.1129983'), datetime.datetime(2026, 12, 16, 2, 36, 26, 281000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+recent_ping=(Decimal('32.0775000'), Decimal('36.1129983'), datetime.datetime(2026, 12, 16, 2, 36, 8, 254000, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+event=('delivery_completed', 'delivered', datetime.datetime(2026, 12, 16, 7, 24, 35, 838234, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+event=('courier_location', 'out_for_delivery', datetime.datetime(2026, 12, 16, 7, 23, 50, 176758, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))
+event=('courier_location', 'out_for_delivery', datetime.datetime(2026, 12, 16, 7, 23, 36, 259343, tzinfo=zoneinfo.ZoneInfo(key='Asia/Amman')))

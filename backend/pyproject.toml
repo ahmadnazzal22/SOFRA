@@ -15,18 +15,11 @@ dependencies = [
     "psycopg[binary]",
     "argon2-cffi>=23.1",
     "cryptography>=44",
-    "httpx",
-    "PyJWT>=2.8",
-    "prometheus_client>=0.20",
+    "pydantic-ai-slim[openai]==2.68.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "httpx", "pypdf==7.1.1"]
-# Primary PDF engine. Requires native Pango/GLib/HarfBuzz libraries; the
-# runtime falls back to the documented Playwright Chromium path when absent.
-pdf-weasyprint = ["weasyprint==70.0"]
-# Real FCM push (optional; the app fail-softs to the mock provider without it).
-fcm = ["firebase-admin"]
+dev = ["pytest", "ruff", "httpx"]
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -34,21 +27,13 @@ include = ["app", "app.*"]
 exclude = ["docker", "docker.*", "tests", "tests.*"]
 
 [tool.ruff]
-# The codebase (Arabic strings, URLs, generated schema text) is written
-# around 120 columns; 88 was declared but never enforced in practice.
-line-length = 120
+line-length = 88
 target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
 
-[tool.ruff.lint.isort]
-# Pin first-party detection: auto-detection varies with the surrounding
-# filesystem (venv/untracked dirs) and flips I001 verdicts between machines.
-known-first-party = ["app"]
-
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-python_files = ["test_*.py"]
-asyncio_default_fixture_loop_scope = "function"
+[dependency-groups]
+dev = [
+    "pg8000>=1.31.6",
+]

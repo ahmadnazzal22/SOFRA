@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+SQLAlchemy>=2.0
+alembic
+geoalchemy2
+psycopg[binary]
+argon2-cffi>=23.1
+cryptography>=44
+pydantic-ai-slim[openai]==2.68.0
+
+[dev]
+pytest
+ruff
+httpx

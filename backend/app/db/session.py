@@ -9,7 +9,6 @@ from sqlalchemy.pool import NullPool
 
 from app.core.config import get_database_url, get_test_database_url
 
-
 _SCHEMA_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 
 

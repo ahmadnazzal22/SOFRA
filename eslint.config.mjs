@@ -12,22 +12,13 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Generated / third-party trees that are not application source. Without
-    // these, a bare `eslint` run linted quality/node_modules and the Flutter
-    // build output (95k findings) and the gate was meaningless.
-    "quality/**",
+    // Playwright writes its HTML report and trace viewer here; the bundled
+    // minified viewer JS must not be linted as application source.
+    "e2e/artifacts/**",
+    // The Flutter client is a separate Dart project; mobile/build/web and
+    // mobile/.dart_tool hold compiled JavaScript, not dashboard source.
     "mobile/**",
-    "test-results/**",
-    "playwright-report/**",
-    ".worktrees/**",
-    "backend/**",
-    "lint.json",
   ]),
-  {
-    // Node helper/probe scripts are CommonJS; require() is correct there.
-    files: ["**/*.cjs"],
-    rules: { "@typescript-eslint/no-require-imports": "off" },
-  },
 ]);
 
 export default eslintConfig;

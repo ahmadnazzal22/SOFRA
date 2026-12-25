@@ -9,7 +9,11 @@ This module keeps the restriction explicit while allowing a *deliberate*
 one-off upgrade of the development database:
 
 * ``SOFRA_MIGRATION_DATABASE`` selects the target. It defaults to
-  ``sofra_test`` and is limited to an allowlist (``sofra_test``, ``sofra_dev``).
+  ``sofra_test`` and is limited to the workspace databases: ``sofra_dev``,
+  ``sofra_test`` and any isolated ``sofra_test*`` database (for example
+  ``sofra_test_unified``). The ``sofra_test*`` family is shared by every
+  worktree as *isolated, disposable* database names, so a verification run
+  never migrates the database another worktree's tests use.
 * ``DATABASE_URL`` must point at the very same database; a mismatch aborts.
 * ``sofra_dev`` additionally requires ``SOFRA_MIGRATION_CONFIRM=sofra_dev`` so
   a stray command can never touch the development data by accident.
@@ -27,7 +31,21 @@ from sqlalchemy.engine import URL
 
 from app.core.config import get_database_url
 
-ALLOWED_MIGRATION_DATABASES: frozenset[str] = frozenset({"sofra_test", "sofra_dev"})
+ALLOWED_MIGRATION_DATABASES: frozenset[str] = frozenset(
+    {"sofra_test", "sofra_dev", "sofra_e2e", "sofra_catalog_dev"}
+)
+ISOLATED_TEST_DATABASE_PREFIX = "sofra_test"
+# The persistent catalog-development database. Unlike ``sofra_e2e`` it is *not*
+# disposable and unlike ``sofra_dev`` it holds only imported catalog data, so an
+# E2E reseed or a test cleanup cannot delete a reviewed demo catalog. It carries
+# real data, so it needs the same explicit confirmation as ``sofra_dev``.
+CATALOG_DEV_DATABASE_NAME = "sofra_catalog_dev"
+CONFIRMATION_REQUIRED_DATABASES: frozenset[str] = frozenset(
+    {"sofra_dev", CATALOG_DEV_DATABASE_NAME}
+)
+# The Playwright browser suite uses its own disposable database, named
+# ``sofra_e2e``. It is isolated and disposable by design, like ``sofra_test*``.
+ISOLATED_E2E_DATABASE_NAME = "sofra_e2e"
 DEFAULT_MIGRATION_DATABASE = "sofra_test"
 TARGET_ENVIRONMENT_VARIABLE = "SOFRA_MIGRATION_DATABASE"
 CONFIRM_ENVIRONMENT_VARIABLE = "SOFRA_MIGRATION_CONFIRM"
@@ -35,6 +53,24 @@ CONFIRM_ENVIRONMENT_VARIABLE = "SOFRA_MIGRATION_CONFIRM"
 
 class MigrationTargetError(RuntimeError):
     """Raised when the requested migration target is not permitted."""
+
+
+def is_allowed_migration_database(name: str) -> bool:
+    """Return whether ``name`` is a workspace database Alembic may target.
+
+    ``sofra_dev`` and the bare ``sofra_test`` keep their exact-match rule. Every
+    ``sofra_test*`` name is also accepted: those are isolated, disposable test
+    databases (one per worktree or verification run), never shared data.
+    """
+
+    return (
+        name in ALLOWED_MIGRATION_DATABASES
+        or (
+            name.startswith(ISOLATED_TEST_DATABASE_PREFIX)
+            and name != ISOLATED_TEST_DATABASE_PREFIX
+        )
+        or name == ISOLATED_E2E_DATABASE_NAME
+    )
 
 
 @dataclass(frozen=True)
@@ -56,10 +92,11 @@ def resolve_migration_target() -> MigrationTarget:
         )
 
     requested = os.getenv(TARGET_ENVIRONMENT_VARIABLE) or DEFAULT_MIGRATION_DATABASE
-    if requested not in ALLOWED_MIGRATION_DATABASES:
+    if not is_allowed_migration_database(requested):
         allowed = ", ".join(sorted(ALLOWED_MIGRATION_DATABASES))
         raise MigrationTargetError(
-            f"{TARGET_ENVIRONMENT_VARIABLE} must be one of: {allowed}."
+            f"{TARGET_ENVIRONMENT_VARIABLE} must be one of: {allowed}, "
+            f"or an isolated '{ISOLATED_TEST_DATABASE_PREFIX}*' database."
         )
 
     url = get_database_url()
@@ -69,7 +106,10 @@ def resolve_migration_target() -> MigrationTarget:
             f"database in DATABASE_URL ({url.database!r}); refusing to migrate."
         )
 
-    requires_confirmation = requested != DEFAULT_MIGRATION_DATABASE
+    # Only the persistent databases carry data that must never be touched by
+    # accident; the isolated ``sofra_test*`` family and ``sofra_e2e`` are
+    # disposable by design.
+    requires_confirmation = requested in CONFIRMATION_REQUIRED_DATABASES
     if requires_confirmation:
         confirmation = os.getenv(CONFIRM_ENVIRONMENT_VARIABLE) or ""
         if confirmation != requested:

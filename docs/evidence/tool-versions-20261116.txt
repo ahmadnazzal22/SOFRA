@@ -1,0 +1,24 @@
+SOFRA acceptance tool inventory — captured 2026-11-16 (host: Windows, 16 GB RAM)
+Executable output, verbatim:
+  flutter --version              -> Flutter 3.47.9 (stable, revision c197ca5199, 2026-10-29)
+  dart --version                 -> Dart SDK 3.13.7 (stable) windows_x64
+  java -version (Android Studio JBR) -> openjdk 25.0.4 2026-07-21, build 25.0.4+-16339643-b508.27
+  android sdk platforms          -> android-36, android-37.0
+  android build-tools            -> 36.0.0, 37.0.0
+  .tools/k6/.../k6.exe version   -> v0.55.2 (commit/9b848870aa, go1.23.4, windows/amd64)
+  .tools/actionlint/actionlint.exe -version -> 1.7.7 (go1.23.4, windows/amd64)
+  .tools/maestro/bin/maestro --version -> 2.12.1
+  docker run zaproxy/zap-stable zap.sh -version -> 2.17.0
+  docker image inspect zaproxy/zap-stable -> sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af
+
+Upstream comparison (checked 2026-11-16):
+  Flutter  3.47.9  = release published 2026-10-29; Flutter docs list 3.50.0 as the
+                     newest stable, so the local SDK is one stable line behind.
+  Dart     3.13.7  = the Dart bundled with Flutter 3.47.9. Match.
+  k6       0.55.2  = legacy 0.x release (Go 1.23.4); upstream latest is v2.4.0
+                     (2026-11-12). Corrected: earlier notes implied 0.55.2 was current.
+  ZAP      2.17.0  = current release (2025-12-15). Corrected: earlier reports said 2.16.
+  Maestro  2.12.1  = current CLI release (2026-11-03). Match.
+  actionlint 1.7.7 = upstream latest is v1.7.12 (2026-03-30). 1.7.8 added the
+                     macos-26 runner label, which is why the workflow pins macos-latest.
+  Java     25.0.4  = Android Studio bundled runtime; AGP 9.1 / Gradle 9.3.1 accept it.

@@ -1,0 +1,41 @@
+/* Wordmark layout and typography, extracted from inline style props so the
+   production CSP (style-src 'self') does not drop them. */
+
+.mark {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--ink-inverse);
+  font-weight: 700;
+  font-family: var(--font-display-family);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.name {
+  font-family: var(--font-display-family);
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.1;
+}
+
+.partner {
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}

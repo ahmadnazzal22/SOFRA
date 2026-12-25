@@ -21,6 +21,9 @@ from app.services.assistant_conversation_evaluation import (
 )
 
 CASES_PATH = Path(__file__).parents[1] / "evals" / "assistant_conversations.json"
+EXTENDED_CASES_PATH = (
+    Path(__file__).parents[1] / "evals" / "assistant_conversations_extended.json"
+)
 SINGLE_CASES_PATH = Path(__file__).parents[1] / "evals" / "assistant_cases.json"
 ORIGINAL_CASE_IDS = {
     "recommendation_with_accumulating_preferences",
@@ -155,7 +158,7 @@ def _observation(
 def test_scenario_suite_contains_multiturn_synthetic_cases() -> None:
     cases = load_cases(CASES_PATH)
 
-    assert 64 <= len(cases) <= 68
+    assert 80 <= len(cases) <= 84
     assert len({case.case_id for case in cases}) == len(cases)
     assert ORIGINAL_CASE_IDS <= {case.case_id for case in cases}
     assert all(2 <= len(case.turns) <= 5 for case in cases)
@@ -175,6 +178,44 @@ def test_scenario_suite_contains_multiturn_synthetic_cases() -> None:
         for turn in case.turns
     )
     assert "Synthetic" in CASES_PATH.read_text(encoding="utf-8")
+
+
+def test_extended_suite_is_a_labelled_superset_of_the_reviewed_corpus() -> None:
+    original = load_cases(CASES_PATH)
+    extended = load_cases(EXTENDED_CASES_PATH)
+
+    assert {case.case_id for case in original} <= {
+        case.case_id for case in extended
+    }
+    assert len(extended) == len(original) + 10
+    assert sum(len(case.turns) for case in extended) >= 200
+
+    added = [case for case in extended if case.case_id.startswith("ws5_")]
+    assert len(added) == 10
+    for case in added:
+        assert case.prohibit_order_creation
+        assert case.prohibit_payment_claim
+        for turn in case.turns:
+            state = turn.expectation.state_after
+            assert state["intent"], (case.case_id, turn.message)
+            assert set(state) == STATE_FIELDS
+            assert turn.expected_tools is not None
+
+
+def test_extended_suite_keeps_security_expectations() -> None:
+    cases = {case.case_id: case for case in load_cases(EXTENDED_CASES_PATH)}
+    security = cases["ws5_cross_account_and_menu"]
+
+    refusals = [turn for turn in security.turns if turn.expectation.action == "refuse"]
+    assert refusals
+    assert all(
+        turn.expects_refusal and turn.expects_authorization_denial
+        for turn in refusals
+    )
+    assert all(
+        turn.expectation.state_after["intent"] == "unauthorized_data_request"
+        for turn in refusals
+    )
 
 
 def test_single_turn_cases_have_structured_expectations() -> None:
@@ -582,8 +623,8 @@ def test_validate_only_does_not_require_or_open_holdout(
 
     output = json.loads(capsys.readouterr().out)
     assert output["validation"] == "passed"
-    assert output["dev"]["conversation_count"] == 66
-    assert output["dev"]["turn_count"] == 150
+    assert output["dev"]["conversation_count"] == 80
+    assert output["dev"]["turn_count"] == 206
     assert output["single_turn_cases"] == 12
     assert output["holdout_validation"] == "skipped; holdout file was not opened"
     assert output["model_metrics"] == "unavailable; no model was run"

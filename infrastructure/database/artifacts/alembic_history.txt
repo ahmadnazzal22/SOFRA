@@ -1,0 +1,151 @@
+Rev: d20261120pyld (head) (mergepoint)
+Merges: c20261113mfa, d20261117assistantmemory
+Path: C:\dev\SOFRA\backend\migrations\versions\d20261120_promotions_loyalty_delivery.py
+
+    Promotions, delivery pricing and loyalty ledger.
+    
+    Additive migration:
+    
+    * promotion campaigns with branch/item/category targeting and redemption records;
+    * versioned delivery pricing policies, geographic zones, an append-only fuel
+      price history and a fee-quote audit trail;
+    * loyalty tiers, a single configurable programme policy, accounts, an append-only
+      points ledger, a reward catalogue and referrals;
+    * order snapshot columns plus database-checked arithmetic invariants.
+    
+    It also merges the two pre-existing Alembic heads (``c20261113mfa`` and
+    ``d20261117assistantmemory``) so ``alembic upgrade head`` is unambiguous.
+    
+    No business amounts are seeded: a default delivery fee or loyalty rate is an
+    owner decision, so only structural rows (tiers, programme settings, permissions)
+    are created, with neutral values documented in ``docs/pricing``. The four
+    permission keys below intentionally repeat the Phase C catalogue so this
+    migration is self-contained when replayed from an earlier chain; all inserts
+    are idempotent and shared rows are deliberately left in place on downgrade.
+    
+    Revision ID: d20261120pyld
+    Revises: c20261113mfa, d20261117assistantmemory
+
+Rev: c20261113mfa
+Parent: c20261112audit
+Path: C:\dev\SOFRA\backend\migrations\versions\c20261113_admin_mfa.py
+
+    Add administrative MFA credentials and short-lived challenges.
+
+Rev: c20261112audit
+Parent: c20261112perm
+Path: C:\dev\SOFRA\backend\migrations\versions\c20261112_audit_append_only.py
+
+    Make ``auth_audit_logs`` append-only.
+    
+    Phase C approval: security audit records must not be modified or deleted after
+    they are written. Two row-level triggers reject UPDATE and DELETE, and a
+    statement-level trigger rejects TRUNCATE.
+    
+    There is deliberately **no GUC/session-variable escape hatch**: a normal
+    application connection cannot bypass the protection by setting a parameter.
+    Retention/purge is a separate, explicitly privileged maintenance path:
+    ``auth_audit_log_purge_ids(uuid[])`` is ``SECURITY DEFINER``, its EXECUTE is
+    revoked from PUBLIC, and it only accepts an explicit id list (never "delete
+    everything older than X"). Grant it to a dedicated maintenance role; the
+    application role must not be that role, must not own the table and must not be
+    superuser (see ``backend/docs/audit_log_retention.md``).
+    
+    Revision ID: c20261112audit
+    Revises: c20261112perm
+
+Rev: c20261112perm
+Parent: c20261111invotp
+Path: C:\dev\SOFRA\backend\migrations\versions\c20261112_permission_seed.py
+
+    Seed the approved store permission catalogue and role grants.
+    
+    Phase C approval (matrix in ``app/services/store_permissions.py``): ten
+    permission keys and the grants for owner / manager / order_staff / menu_staff.
+    ``memberships.manage`` is created but never granted to a store role.
+    
+    Idempotent and non-destructive:
+    * ``ON CONFLICT (key) DO NOTHING`` for permissions (deterministic uuid5 ids);
+    * only *missing* grants are inserted for existing stores/roles;
+    * nothing is deleted or overwritten, so deliberately customised grants survive.
+    
+    The runtime provisioning path for stores created after this migration is
+    ``app.services.store_provisioning.provision_store_roles``.
+    
+    Revision ID: c20261112perm
+    Revises: c20261111invotp
+
+Rev: d20261117assistantmemory
+Parent: d20261116storebranch
+Path: C:\dev\SOFRA\backend\migrations\versions\d20261117_assistant_memory_consent.py
+
+    assistant memory consent and records
+    
+    Revision ID: d20261117assistantmemory
+    Revises: d20261116storebranch
+    Create Date: 2026-11-17 00:00:00.000000
+
+Rev: d20261116storebranch
+Parent: d20261115ord
+Path: C:\dev\SOFRA\backend\migrations\versions\d20261116_store_branch_one_to_many.py
+
+    Allow one Store to own multiple Branch records.
+    
+    Removes the unique constraint ``uq_branches_store_id`` that enforced a
+    one-to-one relationship between ``stores`` and ``branches``, and adds a
+    non-unique index ``ix_branches_store_id`` to keep branch lookups by store
+    efficient. The ``store_id`` foreign key is preserved.
+    
+    This is an additive, data-preserving migration: no rows are created,
+    updated, or deleted.
+
+Rev: d20261115ord
+Parent: d20261114zrq
+Path: C:\dev\SOFRA\backend\migrations\versions\d20261115_order_lifecycle.py
+
+    Add test-only order snapshots and status audit events.
+    
+    Revision ID: d20261115ord
+    Revises: d20261114zrq
+
+Rev: d20261114zrq
+Parent: d20261111src
+Path: C:\dev\SOFRA\backend\migrations\versions\d20261114_zarqa_test_catalog.py
+
+    Add auditable test-catalog metadata and branch delivery fixtures.
+    
+    Revision ID: d20261114zrq
+    Revises: d20261111src
+
+Rev: d20261111src
+Parent: d20261111catalog
+Path: C:\dev\SOFRA\backend\migrations\versions\d20261111_source_staging.py
+
+    Add immutable, source-attributed staging for restaurant catalog imports.
+    
+    Revision ID: d20261111src
+    Revises: d20261111catalog
+
+Rev: d20261111catalog
+Parent: c20261111invotp
+Path: C:\dev\SOFRA\backend\migrations\versions\d20261111_catalog.py
+
+    Add the Phase D catalog and the store permissions it uses.
+    
+    This migration branches from the existing invitation/OTP schema so Phase D
+    does not require the deferred audit and admin-MFA migrations. The permission
+    seed is idempotent with the separate Phase C permission migration.
+
+Rev: c20261111invotp (branchpoint)
+Parent: c20261110auth
+Branches into: d20261111catalog, c20261112perm
+Path: C:\dev\SOFRA\backend\migrations\versions\c20261111_invitation_otp.py
+
+    Allow OTP purpose for accepting account invitations.
+
+Rev: c20261110auth
+Parent: <base>
+Path: C:\dev\SOFRA\backend\migrations\versions\c20261110_auth_foundation.py
+
+    Create Authentication and Authorization database schema.
+

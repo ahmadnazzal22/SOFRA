@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import uuid
 
 import pytest
@@ -14,7 +15,13 @@ from tests.ephemeral_postgres import BACKEND_ROOT, ephemeral_test_database
 
 def test_downgrade_refuses_to_drop_populated_brand_scopes() -> None:
     with ephemeral_test_database() as database:
-        engine = create_engine(database.test_url)
+        engine = create_engine(
+        database.test_url,
+        connect_args={
+            "connect_timeout": 5,
+            "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+        },
+    )
         try:
             brand_id = uuid.uuid4()
             user_id = uuid.uuid4()

@@ -7,6 +7,7 @@ and the cluster is destroyed at the end of the module.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -83,7 +84,11 @@ def _migrate(config: Config, engine, direction: str, target: str) -> None:
 def test_control_migration_applies_and_matches_its_models(disposable_cluster) -> None:
     """The harness migrated the chain; assert the revision's actual objects."""
     engine = create_engine(
-        disposable_cluster.test_url, connect_args={"connect_timeout": 5}
+        disposable_cluster.test_url,
+        connect_args={
+            "connect_timeout": 5,
+            "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+        },
     )
     try:
         tables = _tables(engine)
@@ -161,7 +166,11 @@ def test_paused_state_blocks_the_downgrade_and_nothing_is_destroyed(
 ) -> None:
     """A persisted pause must not be silently dropped by a rollback."""
     engine = create_engine(
-        disposable_cluster.test_url, connect_args={"connect_timeout": 5}
+        disposable_cluster.test_url,
+        connect_args={
+            "connect_timeout": 5,
+            "options": f"-c search_path={os.getenv('SOFRA_DB_SCHEMA', 'sofra_core').strip()},public",
+        },
     )
     config = Config(str(ROOT / "alembic.ini"))
     try:

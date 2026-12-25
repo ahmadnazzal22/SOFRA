@@ -1,0 +1,270 @@
+{
+  "@@locale": "en",
+  "appTitle": "SOFRA",
+  "appTagline": "Order your way",
+  "welcomeTitle": "Welcome to SOFRA",
+  "welcomeSubtitle": "An AI-first food marketplace",
+  "getStarted": "Get started",
+  "login": "Log in",
+  "register": "Create account",
+  "phone": "Phone number",
+  "password": "Password",
+  "verifyPhone": "Verify phone number",
+  "otpCode": "Verification code",
+  "sendCode": "Send code",
+  "resendCode": "Resend code",
+  "confirm": "Confirm",
+  "cancel": "Cancel",
+  "save": "Save",
+  "logout": "Log out",
+  "profile": "Profile",
+  "settings": "Settings",
+  "language": "Language",
+  "arabic": "Arabic",
+  "english": "English",
+  "orderHistory": "Order history",
+  "cart": "Cart",
+  "chat": "Chat",
+  "home": "Home",
+  "location": "Location",
+  "selectLocation": "Select your location",
+  "movePin": "Move the pin",
+  "useMyLocation": "Use my location",
+  "permissionDenied": "Permission denied",
+  "locationUnavailable": "Location unavailable",
+  "emptyState": "No data yet",
+  "errorState": "Something went wrong. Try again.",
+  "offlineState": "You are offline. Check your connection.",
+  "loading": "Loading…",
+  "retry": "Retry",
+  "noResults": "No matching results.",
+  "draftOrder": "Draft order",
+  "estimatedTotal": "Estimated item total",
+  "addToDraft": "Add",
+  "availableNow": "Available now",
+  "unavailableNow": "Currently unavailable",
+  "quantity": "Quantity",
+  "speak": "Speak reply",
+  "stopSpeaking": "Stop speaking",
+  "listen": "Talk to SOFRA",
+  "stopListening": "Stop listening",
+  "searchHint": "Type or say what you want",
+  "restaurant": "Restaurant",
+  "menu": "Menu",
+  "itemDetails": "Item details",
+  "orderStatus": "Order status",
+  "orderHistoryEmpty": "No previous orders.",
+  "welcomeOnboarding1": "Find your meal the way you want",
+  "welcomeOnboarding2": "Talk, type, or ask the assistant",
+  "welcomeOnboarding3": "Track your order end to end",
+  "skip": "Skip",
+  "next": "Next",
+  "done": "Done",
+  "invalidPhoneOrPassword": "Invalid phone number or password.",
+  "registrationSuccess": "Verification code sent.",
+  "phoneVerified": "Phone number verified.",
+  "verifyPhoneSubtitle": "Enter the 6-digit code sent to your phone.",
+  "invalidOrExpiredCode": "The verification code is invalid or expired.",
+  "codeResent": "A new code has been sent.",
+  "authRateLimited": "Too many attempts. Please try again shortly.",
+  "authNetworkError": "Could not reach the service. Check your connection and try again.",
+  "authUnexpectedError": "Something went wrong. Please try again.",
+  "sessionExpired": "Your session has expired. Please sign in again.",
+  "passwordTooShort": "Password must be at least 12 characters.",
+  "invalidPhone": "Enter a valid phone number.",
+  "mfaTitle": "Two-factor authentication",
+  "mfaSubtitle": "Enter the 6-digit code from your authenticator app.",
+  "nearbyBranches": "Nearby branches: {count}",
+  "locationNoBranches": "No branches deliver to this area yet.",
+  "locationServicesDisabled": "Location services are turned off.",
+  "locationSearching": "Finding your location…",
+  "tapMapToChoose": "Tap the map to set your delivery point.",
+  "noBranchesOnMap": "No branches are mapped yet.",
+  "tilesUnconfigured": "Map tiles are not configured in this build.",
+  "cartTitle": "Your cart",
+  "cartEmpty": "Your cart is empty",
+  "cartEmptyHint": "Add dishes from search to start a new order.",
+  "cartClear": "Clear cart",
+  "cartReviewHint": "Review quantities, then continue to checkout.",
+  "continueToCheckout": "Continue to checkout",
+  "checkoutTitle": "Checkout",
+  "checkoutSubtitle": "Enter your delivery address and payment method.",
+  "deliveryAddress": "Delivery address",
+  "deliveryAddressHint": "City, street, building number",
+  "orderNote": "Note for the restaurant",
+  "contactPhone": "Contact phone",
+  "paymentMethod": "Payment method",
+  "cashOnDelivery": "Cash on delivery",
+  "cardPayment": "Card",
+  "placeOrder": "Place order",
+  "placingOrder": "Placing your order…",
+  "quoteFailed": "Couldn't calculate delivery. Check the location and try again.",
+  "locationFetching": "Finding your location…",
+  "locationRequired": "Your location is required to place the order.",
+  "locationRetry": "Try location again",
+  "subtotalLabel": "Subtotal",
+  "deliveryFeeLabel": "Delivery fee",
+  "totalLabel": "Total",
+  "estimatedDistance": "Distance",
+  "orderPlacedTitle": "Order received",
+  "orderPlacedBody": "Track the order and delivery from here.",
+  "trackOrder": "Track order",
+  "backToOrders": "All orders",
+  "ordersTitle": "My orders",
+  "ordersEmpty": "No orders yet",
+  "ordersEmptyHint": "Your orders will appear here after your first checkout.",
+  "ordersRefresh": "Refresh orders",
+  "orderStatusLabel": "Order status",
+  "deliveryStatusLabel": "Delivery status",
+  "courierLabel": "Courier",
+  "noCourierYet": "No courier assigned yet.",
+  "lastUpdated": "Last updated",
+  "paymentTitle": "Complete card payment",
+  "paymentSubtitle": "Open the secure payment page, then return to check the result.",
+  "openPaymentPage": "Copy payment link",
+  "paymentLinkCopied": "Payment link copied.",
+  "checkPayment": "I've paid — check status",
+  "paymentPending": "Waiting for payment confirmation.",
+  "paymentPaid": "Payment received.",
+  "paymentFailed": "Payment did not complete. You can try again.",
+  "paymentCheckFailed": "Couldn't check the payment status. Try again.",
+  "paymentStatusUnpaid": "Unpaid",
+  "paymentStatusPending": "Payment pending",
+  "paymentStatusPaid": "Paid",
+  "paymentStatusFailed": "Payment failed",
+  "paymentStatusRefunded": "Refunded",
+  "statusPending": "Pending",
+  "statusAccepted": "Accepted",
+  "statusPreparing": "Preparing",
+  "statusReady": "Ready",
+  "statusOutForDelivery": "Out for delivery",
+  "statusDelivered": "Delivered",
+  "statusRejected": "Rejected",
+  "statusCancelled": "Cancelled",
+  "statusAssigned": "Courier assigned",
+  "statusPickedUp": "Picked up",
+  "statusHeadingToCustomer": "On the way to you",
+  "statusFailed": "Delivery failed",
+  "orderErrorNetwork": "Couldn't reach the service. Check your connection.",
+  "orderErrorSession": "Your session expired. Sign in again.",
+  "orderErrorConflict": "The order changed. Refresh and try again.",
+  "orderErrorGeneric": "Couldn't complete that. Please try again.",
+  "loginRequiredForOrders": "Sign in to view orders and check out.",
+  "paymentStatusLabel": "Payment status",
+  "deliveriesTitle": "Deliveries",
+  "refresh": "Refresh",
+  "tabOffers": "Offers",
+  "tabActive": "Active",
+  "noOffers": "No offers right now.",
+  "noActiveDelivery": "No active delivery.",
+  "acceptOffer": "Accept",
+  "declineOffer": "Decline",
+  "cashOnDeliveryAmount": "{amount} {currency} · cash on delivery",
+  "notePrefix": "Note: {note}",
+  "offerTaken": "This offer is no longer available.",
+  "courierProfileInactive": "Your courier profile is not active.",
+  "noConnectionRetry": "No connection. Try again.",
+  "deliveriesLoadFailed": "Deliveries could not be loaded.",
+  "noCourierProfile": "No courier profile is linked to this account yet. Ask the restaurant to register you as a courier.",
+  "deliveryTitle": "Delivery",
+  "collectAmount": "Collect {amount} {currency} on delivery",
+  "statusPrefix": "Status: {status}",
+  "lastPosition": "Last position {latitude}, {longitude}",
+  "liveTrackingOn": "Live tracking is on",
+  "positionNotUpdated": "Not updated recently",
+  "sendLocationNow": "Send location now",
+  "shareLocationNow": "Share my location now",
+  "startToRestaurant": "Start heading to restaurant",
+  "iPickedUp": "I picked up the order",
+  "startToCustomer": "Start heading to customer",
+  "deliveredCollectCash": "Delivered — collect cash",
+  "reportProblem": "Report a problem",
+  "confirmDelivery": "Confirm delivery",
+  "receivedBy": "Received by",
+  "receivedByHint": "Name of the person who took the order",
+  "noteOptional": "Note (optional)",
+  "deliveredNoteHint": "e.g. left with the building guard",
+  "collectedCash": "Collect {amount} {currency} in cash.",
+  "whatHappened": "What happened?",
+  "problemHint": "e.g. customer unreachable, address wrong",
+  "report": "Report",
+  "turnOnLocation": "Turn on location services to share your position.",
+  "locationBlocked": "Location permission is blocked. Enable it in system settings.",
+  "locationPermissionRequired": "Location permission is required to share your position.",
+  "gpsTimeout": "Could not get a GPS fix in time. Move to open sky and retry.",
+  "locationSendFailed": "The location could not be sent.",
+  "locationShared": "Location shared.",
+  "locationSharedApprox": "Location shared (approximate fix).",
+  "deliveryChangedElsewhere": "This delivery changed on another device. Refresh the job.",
+  "notAssignedToYou": "You are not assigned to this delivery.",
+  "statusChangeRejected": "The status change was rejected.",
+  "statusNotChangedOffline": "No connection. The status was not changed.",
+  "statusUpdateFailed": "The status could not be updated.",
+  "orderLabel": "Order {orderId}",
+  "deliveredSuccess": "Delivered successfully.",
+  "@cashOnDeliveryAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "@notePrefix": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "@collectAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "@collectedCash": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "@statusPrefix": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@lastPosition": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
+  "@orderLabel": {
+    "placeholders": {
+      "orderId": {
+        "type": "String"
+      }
+    }
+  },
+  "continueLabel": "Continue",
+  "deliveryOffer": "Delivery offer",
+  "proofRecorded": "Proof of delivery recorded.",
+  "proofFailed": "Proof of delivery could not be recorded."
+}

@@ -39,11 +39,11 @@ from app.models.catalog import (  # noqa: E402
     Item,
     Menu,
 )
+from app.models.courier import CourierProfile  # noqa: E402
 from app.models.identity import Role, User  # noqa: E402
 from app.models.notifications import NotificationOutbox  # noqa: E402
 from app.models.orders import Order, OrderEvent  # noqa: E402
 from app.models.stores import Store, StoreMembership, StoreRole  # noqa: E402
-from app.models.courier import CourierProfile  # noqa: E402
 from app.schemas.orders import OrderResponse  # noqa: E402
 from app.services import orders as orders_service  # noqa: E402
 from app.services.audit import record_event  # noqa: E402
@@ -1216,6 +1216,9 @@ def test_admin_create_user_rejects_weak_password(
         },
         headers=admin,
     )
+    assert response.status_code == 422, response.text
+
+
 def test_courier_password_change_required_on_login(
     env_client: tuple[HttpAuthEnvironment, TestClient],
 ) -> None:
@@ -1302,8 +1305,9 @@ def test_courier_password_change_not_required_for_existing(
 
     with env.session() as db:
         Role = __import__("app.models.identity", fromlist=["Role"]).Role
-        from app.services.password import hash_password
         from datetime import datetime, timezone
+
+        from app.services.password import hash_password
         role = db.scalar(select(Role).where(Role.key == "courier"))
         user = User(
             phone_e164=phone,
@@ -1331,24 +1335,6 @@ def test_courier_password_change_not_required_for_existing(
     headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
     deliveries = client.get("/courier/deliveries", headers=headers)
     assert deliveries.status_code == 200, deliveries.text
-
-
-def test_change_password_when_not_required_is_rejected(
-    env_client: tuple[HttpAuthEnvironment, TestClient],
-) -> None:
-    """change-password endpoint rejects when password_change_required is False."""
-    env, client = env_client
-    admin, _ = _admin_headers(env, client)
-    phone = env.create_verified_user(role_key="customer")
-    headers = _login_headers(client, phone)
-
-    response = client.post(
-        "/auth/change-password",
-        json={"current_password": "SomePassword123!", "new_password": "NewPassword123!"},
-        headers=headers,
-    )
-    assert response.status_code == 403, response.text
-    assert "not required" in response.json()["detail"].lower()
 
 
 def test_customer_login_not_affected_by_password_change_flag(

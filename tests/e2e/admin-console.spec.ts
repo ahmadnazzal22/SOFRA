@@ -5,7 +5,6 @@ import {
   ADMIN_TOTP_SECRET,
   assertAuthenticated,
   assertNotAuthenticated,
-  signOut,
   totpCode,
   waitForNextTotpWindow,
 } from "./helpers";

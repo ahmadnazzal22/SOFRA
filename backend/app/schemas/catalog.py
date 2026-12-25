@@ -1,7 +1,22 @@
+"""Request/response schemas for the SOFRA catalog API.
+
+Two surfaces share this module:
+
+* the SOFRA administration surface (brand review, branch review, catalog
+  search), which may set review status and the verification fields;
+* the Restaurant Partner surface (``app/api/routes/partner.py``), which is
+  store/branch scoped by the route that uses it and whose summary/detail
+  models (``StoreSummaryResponse`` and friends) live at the end of the file.
+
+Partner request models deliberately keep the administration-only fields
+(``review_status``, ``verification_status``) out of reach at the route level,
+not by hiding the shared models here.
+"""
+
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, time
+from datetime import datetime, time
 from decimal import Decimal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -86,51 +101,12 @@ class BranchLocationUpdateRequest(BaseModel):
 
 
 class BranchSettingsUpdateRequest(BaseModel):
-    timezone_name: str | None = Field(default=None, min_length=1, max_length=64)
-    delivery_enabled: bool | None = None
-    delivery_radius_m: int | None = Field(default=None, ge=1, le=200_000)
-    delivery_fee: Decimal | None = Field(
-        default=None, ge=0, max_digits=10, decimal_places=3
-    )
-    delivery_policy_source: str | None = Field(default=None, max_length=64)
+    timezone_name: str = Field(min_length=1, max_length=64)
 
     @model_validator(mode="after")
-    def require_change(self) -> BranchSettingsUpdateRequest:
-        if not self.model_fields_set:
-            raise ValueError("At least one branch setting is required.")
-        if self.timezone_name is not None:
-            _validate_timezone(self.timezone_name)
+    def validate_timezone(self) -> BranchSettingsUpdateRequest:
+        _validate_timezone(self.timezone_name)
         return self
-
-
-class BranchBrandUpdateRequest(BaseModel):
-    brand_id: uuid.UUID
-
-
-class BranchClosureUpdateRequest(BaseModel):
-    closed_until: datetime | None = None
-    reason: str | None = Field(default=None, max_length=280)
-
-    @model_validator(mode="after")
-    def validate_closure(self) -> BranchClosureUpdateRequest:
-        if self.closed_until is None and self.reason is not None:
-            raise ValueError("A closure reason requires a closure end time.")
-        if self.closed_until is not None and self.closed_until.tzinfo is None:
-            raise ValueError("A closure end time must include a UTC offset.")
-        return self
-
-
-class BranchStatusResponse(BaseModel):
-    branch_id: uuid.UUID
-    is_open: bool
-    is_temporarily_closed: bool
-    # Branch-level order eligibility; item availability is returned separately.
-    accepts_orders: bool
-    source: str
-    timezone_name: str
-    checked_at: datetime
-    reason: str | None
-    temporarily_closed_until: datetime | None
 
 
 class BranchReviewRequest(BaseModel):
@@ -147,7 +123,9 @@ class BranchResponse(BaseModel):
     latitude: float | None
     longitude: float | None
     review_status: str
-    is_active: bool
+    # Derived public-visibility flag: supplied by the administration surface,
+    # omitted (None) by the partner surface, which gates on membership instead.
+    is_active: bool | None = None
     city: str | None
     district: str | None
     contact_label: str | None
@@ -159,9 +137,12 @@ class BranchResponse(BaseModel):
     delivery_radius_m: int | None
     delivery_fee: Decimal | None
     delivery_policy_source: str | None
-    delivery_enabled: bool
-    temporarily_closed_until: datetime | None
-    temporary_closure_reason: str | None
+    # Provenance: set when the row came from an ingested dataset, and when a
+    # human last edited it (which makes later imports skip it).
+    source_key: str | None = None
+    manually_edited_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
 
 
 class OpeningHourCreateRequest(BaseModel):
@@ -209,80 +190,6 @@ class OpeningHourResponse(BaseModel):
     is_active: bool
     source: str
     verification_status: str
-
-
-class OpeningHourExceptionCreateRequest(BaseModel):
-    exception_date: date
-    is_closed: bool = True
-    opens_at: time | None = None
-    closes_at: time | None = None
-    reason: str | None = Field(default=None, max_length=280)
-
-    @model_validator(mode="after")
-    def validate_interval(self) -> OpeningHourExceptionCreateRequest:
-        validate_exception_interval(self.is_closed, self.opens_at, self.closes_at)
-        return self
-
-
-class OpeningHourExceptionUpdateRequest(BaseModel):
-    is_closed: bool | None = None
-    opens_at: time | None = None
-    closes_at: time | None = None
-    reason: str | None = Field(default=None, max_length=280)
-
-    @model_validator(mode="after")
-    def require_change(self) -> OpeningHourExceptionUpdateRequest:
-        if not self.model_fields_set:
-            raise ValueError("At least one opening-hours exception field is required.")
-        return self
-
-
-class OpeningHourExceptionResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: uuid.UUID
-    branch_id: uuid.UUID
-    exception_date: date
-    is_closed: bool
-    opens_at: time | None
-    closes_at: time | None
-    reason: str | None
-
-
-class PublicBrandResponse(BaseModel):
-    id: uuid.UUID
-    name: str
-    description: str | None
-    logo_url: str | None
-    branch_count: int
-
-
-class BrandMembershipCreateRequest(BaseModel):
-    user_id: uuid.UUID
-    role_key: str = Field(pattern=r"^(owner|manager)$")
-    branch_ids: list[uuid.UUID] | None = Field(default=None, max_length=200)
-
-
-class BrandMembershipUpdateRequest(BaseModel):
-    role_key: str | None = Field(default=None, pattern=r"^(owner|manager)$")
-    status: str | None = Field(default=None, pattern=r"^(active|suspended|revoked)$")
-    branch_ids: list[uuid.UUID] | None = Field(default=None, max_length=200)
-
-    @model_validator(mode="after")
-    def require_change(self) -> BrandMembershipUpdateRequest:
-        if not self.model_fields_set:
-            raise ValueError("At least one membership field is required.")
-        return self
-
-
-class BrandMembershipResponse(BaseModel):
-    id: uuid.UUID
-    brand_id: uuid.UUID
-    user_id: uuid.UUID
-    role_key: str
-    status: str
-    branch_ids: list[uuid.UUID]
-    created_at: datetime
 
 
 class MenuCreateRequest(BaseModel):
@@ -376,6 +283,10 @@ class ItemResponse(BaseModel):
     image_url: str | None
     sort_order: int
     is_active: bool
+    # Provenance: set when the row came from an ingested dataset, and when a
+    # human last edited it (which makes later imports skip it).
+    source_key: str | None = None
+    manually_edited_at: datetime | None = None
 
 
 class ItemUpdateRequest(BaseModel):
@@ -422,12 +333,7 @@ class PublicItemResponse(BaseModel):
     image_url: str | None
     price: Decimal
     currency: str
-    # Catalog availability of the item at this branch. This is independent of
-    # the branch's opening state and is never changed by a closure.
     is_available: bool
-    # Whether the item can be ordered right now: item availability AND the
-    # branch accepting orders.
-    is_orderable: bool
     is_test_data: bool
 
 
@@ -441,9 +347,6 @@ class PublicMenuResponse(BaseModel):
     id: uuid.UUID
     name: str
     categories: list[PublicCategoryResponse]
-    # Timezone-aware opening state for the branch, returned with the menu so a
-    # client never shows "available" without the schedule next to it.
-    branch_is_open: bool = False
 
 
 class CatalogItemResponse(ItemResponse):
@@ -484,13 +387,15 @@ class CatalogSearchResult(BaseModel):
     price: Decimal
     currency: str
     is_available: bool
-    is_orderable: bool
     distance_m: float | None
 
 
 class CatalogSearchResponse(BaseModel):
     query: str
     results: list[CatalogSearchResult]
+    #: False when the public catalog has no published branches at all, so a
+    #: caller can tell "nothing is published yet" apart from "no item matched".
+    catalog_available: bool = True
 
 
 def _validate_timezone(timezone_name: str) -> None:
@@ -500,23 +405,8 @@ def _validate_timezone(timezone_name: str) -> None:
         raise ValueError("A valid IANA timezone is required.") from exc
 
 
-def validate_exception_interval(
-    is_closed: bool, opens_at: time | None, closes_at: time | None
-) -> None:
-    """A closed exception carries no times; an open one carries a real interval."""
-    if is_closed:
-        if opens_at is not None or closes_at is not None:
-            raise ValueError("A closed exception must not define opening times.")
-        return
-    if opens_at is None or closes_at is None:
-        raise ValueError("An open exception requires both opening and closing times.")
-    if opens_at == closes_at:
-        raise ValueError("Opening and closing times must differ.")
-
-
 # ---------------------------------------------------------------------------
 # Restaurant Partner surface: store / membership
-# (restored verbatim from the integration branch partner API)
 # ---------------------------------------------------------------------------
 
 

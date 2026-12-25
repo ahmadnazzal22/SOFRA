@@ -1,0 +1,34 @@
+DATABASE=sofra_dev
+sofra_dev.identity=sofra_dev|18.7 (Debian 18.7-1.pgdg13+5)
+sofra_dev.encoding_timezone=UTF8|en_US.utf8
+sofra_dev.timezone=UTC
+sofra_dev.extensions=btree_gin=1.3,btree_gist=1.8,pg_stat_statements=1.12,pg_trgm=1.6,postgis=3.7.0,unaccent=1.1,vector=0.8.7
+sofra_dev.postgis_version=3.7 USE_GEOS=1 USE_PROJ=1 USE_STATS=1
+sofra_dev.postgis_srid_4326=1
+sofra_dev.postgis_functions=OK
+sofra_dev.vector_function=1
+sofra_dev.vector_hnsw_index=OK
+sofra_dev.text_search_functions=OK
+sofra_dev.btree_access_methods=OK
+sofra_dev.pg_stat_statements_visibility=OK
+DATABASE=sofra_test
+sofra_test.identity=sofra_test|18.7 (Debian 18.7-1.pgdg13+5)
+sofra_test.encoding_timezone=UTF8|en_US.utf8
+sofra_test.timezone=UTC
+sofra_test.extensions=btree_gin=1.3,btree_gist=1.8,pg_stat_statements=1.12,pg_trgm=1.6,postgis=3.7.0,unaccent=1.1,vector=0.8.7
+sofra_test.postgis_version=3.7 USE_GEOS=1 USE_PROJ=1 USE_STATS=1
+sofra_test.postgis_srid_4326=1
+sofra_test.postgis_functions=OK
+sofra_test.vector_function=1
+sofra_test.vector_hnsw_index=OK
+sofra_test.text_search_functions=OK
+sofra_test.btree_access_methods=OK
+sofra_test.pg_stat_statements_visibility=OK
+postgres.pg_cron_extension=1.6
+postgres.pg_cron_scheduler=1
+postgres.pg_cron_job_table=0
+postgres.pg_cron_schedule_roundtrip=6
+t
+OK
+postgres.pg_cron_jobs_after_probe=0
+RESULT=PASS

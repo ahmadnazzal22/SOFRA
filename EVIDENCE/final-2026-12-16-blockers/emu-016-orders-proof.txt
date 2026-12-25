@@ -1,0 +1,5 @@
+9 [Button] click=True enabled=True bounds=[477,1886][603,2012] text='' desc='رفض'
+10 [View] click=False enabled=True bounds=[179,2042][1028,2118] text='' desc='طلباتي'
+11 [Button] click=True enabled=True bounds=[53,2017][179,2143] text='' desc='تحديث الطلبات'
+12 [View] click=False enabled=True bounds=[53,2169][1028,2285] text='' desc='الطلبات متاحة لحسابات العملاء فقط. سجّل الدخول بحساب عميل لعرض طلباتك.'
+14 [View] click=True enabled=True bounds=[0,0][1080,1886] text='' desc='تمويه'

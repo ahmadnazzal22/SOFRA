@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>سُفرة — تصور شاشة البداية والتسجيل · الاتجاه A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    /* —— هوية SOFRA الحالية، من app/globals.css —— */
+    --ink:#1a1512; --ink-soft:#443a31; --ink-muted:#6b5f52; --ink-inverse:#fff8ee;
+    --paper:#fbf5ec; --paper-deep:#f4eadb; --surface:#fffdf7;
+    --surface-tint:#f7ecdd; --surface-sunk:#f0e3d1;
+    --clay:#a8431f; --clay-deep:#7e2f14; --clay-soft:#f7e3d8;
+    --saffron:#c98a2b; --saffron-deep:#8a5a15; --saffron-soft:#f8e6c4;
+    --aubergine:#3f2230;
+    --danger:#9c2f22; --danger-soft:#f8e0da;
+    --success:#2f6b4f; --success-soft:#e3efe7;
+    --line:rgba(26,21,18,.10); --line-strong:rgba(26,21,18,.18);
+    --shadow-card:0 1px 2px rgba(35,26,12,.04), 0 2px 8px rgba(35,26,12,.04);
+    --shadow-float:0 18px 40px -22px rgba(63,34,48,.45);
+    --ease:cubic-bezier(.2,.7,.2,1);
+    --font-body:"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;
+    --font-display:"Rubik","IBM Plex Sans Arabic","Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:#e8ddcd;
+    background-image:
+      radial-gradient(1200px 600px at 80% -10%, rgba(255,253,247,.65), transparent 70%),
+      linear-gradient(to right, rgba(63,34,48,.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(63,34,48,.055) 1px, transparent 1px);
+    background-size:auto, 48px 48px, 48px 48px;
+    color:var(--ink);
+    font-family:var(--font-body);
+    line-height:1.7;
+    padding:44px 40px 72px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .sheet{max-width:1320px;margin:0 auto}
+  /* ---------------- board header ---------------- */
+  header.board{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:32px;
+    padding-bottom:24px;margin-bottom:34px;
+    border-bottom:1px solid rgba(26,21,18,.16);
+  }
+  .kicker{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.16em;color:var(--saffron-deep);text-transform:uppercase}
+  .kicker::before{content:"";width:22px;height:1px;background:currentColor}
+  h1.board-title{font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.25;margin:10px 0 6px;letter-spacing:-.015em}
+  .board-sub{margin:0;color:var(--ink-soft);font-size:14.5px;max-width:64ch}
+  .badge-review{
+    flex:none;align-self:center;display:inline-flex;align-items:center;gap:8px;
+    background:var(--surface);border:1px solid var(--line-strong);border-radius:999px;
+    padding:9px 16px;font-size:12.5px;font-weight:600;color:var(--clay-deep);
+    box-shadow:var(--shadow-card);
+  }
+  .badge-review i{width:7px;height:7px;border-radius:50%;background:var(--saffron)}
+  /* ---------------- direction strip ---------------- */
+  .direction{
+    display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;
+    background:var(--surface);border:1px solid var(--line);border-radius:20px;
+    padding:18px 22px;margin-bottom:34px;box-shadow:var(--shadow-card);
+  }
+  .direction .tag{font-family:var(--font-display);font-weight:700;font-size:20px;color:var(--clay)}
+  .direction p{margin:0;font-size:13.5px;color:var(--ink-soft)}
+  .direction .meta{display:flex;gap:8px}
+  .swatch-mini{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-muted);font-weight:600}
+  .swatch-mini span{width:22px;height:22px;border-radius:7px;border:1px solid rgba(26,21,18,.12);display:inline-block}
+  /* ---------------- phone grid ---------------- */
+  .grid{display:grid;grid-template-columns:repeat(3,390px);gap:52px 40px;justify-content:center}
+  .frame{display:flex;flex-direction:column;gap:14px}
+  .frame-head{display:flex;align-items:baseline;gap:10px;min-height:26px}
+  .frame-no{
+    font-family:var(--font-display);font-size:12px;font-weight:700;letter-spacing:.1em;
+    color:var(--clay);background:var(--clay-soft);border-radius:7px;padding:2px 7px;
+  }
+  .frame-name{font-family:var(--font-display);font-size:16px;font-weight:600}
+  .frame-note{font-size:12px;color:var(--ink-muted);margin-inline-start:auto;max-width:20ch;text-align:end;line-height:1.5}
+
+  /* ---------------- phone shell ---------------- */
+  .phone{
+    position:relative;width:390px;height:844px;flex:none;
+    background:var(--paper);border:1px solid rgba(26,21,18,.16);border-radius:46px;
+    overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:0 2px 0 rgba(255,255,255,.7) inset, 0 40px 70px -40px rgba(63,34,48,.55), 0 6px 18px rgba(63,34,48,.10);
+    direction:rtl;
+  }
+  .island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:110px;height:26px;background:#171310;border-radius:14px;z-index:9}
+  .statusbar{
+    position:relative;z-index:8;flex:none;height:52px;display:flex;align-items:flex-end;justify-content:space-between;
+    padding:0 30px 4px;font-size:12.5px;font-weight:600;color:var(--ink);direction:ltr;
+  }
+  .statusbar .icons{display:flex;align-items:center;gap:5px}
+  .sb-bar{width:3px;border-radius:1px;background:var(--ink)}
+  .body{position:relative;flex:1;display:flex;flex-direction:column;min-height:0}
+  .homebar{flex:none;height:26px;display:flex;align-items:center;justify-content:center}
+  .homebar span{width:134px;height:5px;border-radius:3px;background:rgba(26,21,18,.28)}
+
+  /* atmosphere */
+  .paper-grain{position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:repeating-linear-gradient(45deg, rgba(26,21,18,.022) 0 1px, transparent 1px 7px);}
+  .warmth{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(75% 42% at 88% -6%, rgba(201,138,43,.17), transparent 62%),
+               radial-gradient(80% 40% at 0% 104%, rgba(168,67,31,.10), transparent 60%);}
+
+  /* ---------------- welcome ---------------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:8px 24px 0;position:relative;z-index:3}
+  .wordmark{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .wordmark .ar{font-family:var(--font-display);font-size:23px;font-weight:700;line-height:1}
+  .wordmark .rule{width:18px;height:2px;border-radius:2px;background:var(--clay)}
+  .wordmark .lat{font-size:11px;font-weight:600;letter-spacing:.26em;color:var(--ink-muted);direction:ltr}
+  .lang{
+    display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);
+    background:rgba(255,253,247,.72);border-radius:999px;padding:7px 12px;
+    font-size:11.5px;font-weight:600;color:var(--ink-soft);
+  }
+  .hero{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;padding:26px 26px 0;z-index:2}
+  .plate{
+    position:absolute;inset-inline-start:-150px;top:-86px;width:340px;height:340px;border-radius:50%;
+    border:1px solid rgba(168,67,31,.10);
+    box-shadow:inset 0 0 0 16px rgba(255,253,247,.5), inset 0 0 0 17px rgba(168,67,31,.07);
+    pointer-events:none;
+  }
+  .plate::after{content:"";position:absolute;inset:44px;border-radius:50%;border:1px dashed rgba(168,67,31,.12)}
+  .plate .seed{position:absolute;top:52px;inset-inline-end:34px;width:10px;height:10px;border-radius:50%;background:var(--saffron);box-shadow:0 0 0 5px rgba(201,138,43,.14)}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--saffron-deep);margin-bottom:18px}
+  .eyebrow::before{content:"";width:16px;height:1px;background:currentColor}
+  .welcome h1{
+    margin:0;font-family:var(--font-display);font-weight:700;
+    font-size:44px;line-height:1.16;
+  }
+  .welcome h1 .clay{color:var(--clay);display:block}
+  .welcome p.lede{margin:18px 0 0;font-size:14.5px;line-height:1.9;color:var(--ink-soft);max-width:30ch}
+  .khayt{display:flex;align-items:center;gap:9px;margin:26px 0 22px;color:var(--line-strong)}
+  .khayt::before,.khayt::after{content:"";height:1px;flex:1;background-image:repeating-linear-gradient(to right,currentColor 0 5px,transparent 5px 11px)}
+  .khayt i{width:7px;height:7px;background:var(--saffron);transform:rotate(45deg);flex:none}
+  .proof{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
+  .proof li{display:flex;gap:11px;align-items:flex-start;font-size:12.5px;line-height:1.65;color:var(--ink-soft)}
+  .proof .dot{flex:none;width:19px;height:19px;border-radius:50%;background:var(--clay-soft);display:grid;place-items:center;margin-top:1px}
+  .proof .dot::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--clay)}
+  .spacer{flex:1}
+  .actions{padding:0 24px 6px;position:relative;z-index:3}
+  .btn{
+    width:100%;height:56px;border:0;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;
+    font-family:var(--font-body);font-size:15.5px;font-weight:600;cursor:pointer;
+    transition:transform .18s var(--ease), background .18s var(--ease), box-shadow .18s var(--ease);
+  }
+  .btn-primary{background:var(--clay);color:var(--ink-inverse);box-shadow:0 1px 2px rgba(63,34,48,.22),0 10px 24px -14px rgba(126,47,20,.55)}
+  .btn-primary:hover{background:var(--clay-deep);transform:translateY(-1px)}
+  .btn-primary:active{transform:translateY(0)}
+  .btn-disabled{background:var(--surface-sunk);color:var(--ink-muted);cursor:not-allowed;box-shadow:none;border:1px solid var(--line)}
+  .btn-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);box-shadow:var(--shadow-card)}
+  .btn svg{flex:none;order:9}
+  .btn .spin{width:17px;height:17px;border-radius:50%;border:2px solid rgba(255,248,238,.4);border-top-color:#fff8ee;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .link-row{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px 0 0;font-size:12.5px;color:var(--ink-soft);text-align:center}
+  .link-row b{color:var(--clay);font-weight:600;border-bottom:1px solid rgba(168,67,31,.28);padding-bottom:1px}
+  .fine{margin:14px 0 0;font-size:10.5px;line-height:1.6;color:var(--ink-muted);display:flex;gap:6px;align-items:flex-start;justify-content:center;text-align:center}
+  .fine svg{flex:none;margin-top:2px;opacity:.8}
+  .launch-note{
+    position:absolute;bottom:34px;inset-inline:0;text-align:center;font-size:11px;color:var(--ink-muted);
+    font-family:var(--font-display);letter-spacing:.06em;
+  }
+  /* centered launch lockup */
+  .launch{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;position:relative;z-index:2;padding-bottom:40px}
+  .launch .ring{width:92px;height:92px;border-radius:50%;border:1px solid rgba(168,67,31,.28);display:grid;place-items:center;position:relative;margin-bottom:26px}
+  .launch .ring::after{content:"";position:absolute;inset:9px;border-radius:50%;border:1px dashed rgba(168,67,31,.22)}
+  .launch .ring i{width:9px;height:9px;border-radius:50%;background:var(--saffron)}
+  .launch .lockup{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .launch .ar{font-family:var(--font-display);font-size:52px;font-weight:700;line-height:1}
+  .launch .rule{width:34px;height:2px;background:var(--clay);border-radius:2px}
+  .launch .lat{font-size:12px;font-weight:600;letter-spacing:.34em;color:var(--ink-muted);direction:ltr}
+  .launch .tag{margin-top:34px;font-size:12.5px;color:var(--ink-muted);letter-spacing:.01em}
+
+  /* ---------------- form screens ---------------- */
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:6px 20px 0;position:relative;z-index:3}
+  .nav .wordmark .ar{font-size:18px}
+  .nav .wordmark .rule{width:14px}
+  .nav .wordmark .lat{font-size:9.5px;letter-spacing:.22em}
+  .icon-btn{
+    width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,253,247,.8);
+    display:grid;place-items:center;color:var(--ink-soft);flex:none;
+  }
+  .step{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+  .step .seg{width:22px;height:3px;border-radius:2px;background:var(--line-strong)}
+  .step .seg.on{background:var(--clay);width:30px}
+  .content{padding:22px 24px 0;position:relative;z-index:2;display:flex;flex-direction:column;flex:1;min-height:0}
+  .screen-title{margin:12px 0 0;font-family:var(--font-display);font-size:27px;font-weight:700;line-height:1.3}
+  .screen-sub{margin:8px 0 0;font-size:13px;line-height:1.8;color:var(--ink-muted)}
+  .screen-sub bdi{color:var(--ink-soft);font-weight:600;direction:ltr}
+  .form{display:flex;flex-direction:column;gap:16px;margin-top:26px}
+  .field{display:flex;flex-direction:column;gap:7px}
+  .label{font-size:12.5px;font-weight:600;color:var(--ink-soft);display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .label .optional{font-size:11px;color:var(--ink-muted);font-weight:500}
+  .input-shell{
+    height:52px;display:flex;align-items:center;background:var(--surface);
+    border:1px solid var(--line-strong);border-radius:15px;padding:0 15px;gap:10px;
+    transition:border-color .16s var(--ease),box-shadow .16s var(--ease);
+  }
+  .input-shell.focus{border-color:var(--clay);box-shadow:0 0 0 3px rgba(168,67,31,.12);background:#fffefa}
+  .input-shell.invalid{border-color:var(--danger);background:#fffbf9;box-shadow:0 0 0 3px rgba(156,47,34,.10)}
+  .input-shell.disabled{background:var(--surface-tint);opacity:.7}
+  .input-shell .ph{color:var(--ink-muted);font-size:15px}
+  .input-shell input{
+    border:0;outline:0;background:transparent;flex:1;min-width:0;font-family:var(--font-body);
+    font-size:15px;color:var(--ink);height:100%;padding:0;
+  }
+  .prefix{
+    display:inline-flex;align-items:center;gap:6px;padding-inline-end:11px;border-inline-end:1px solid var(--line);
+    font-size:14px;font-weight:600;color:var(--ink-soft);direction:ltr;flex:none;
+  }
+  .phone-input{direction:ltr;text-align:right;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+  .pw-dots{letter-spacing:.18em;font-size:18px;color:var(--ink-soft);direction:ltr;text-align:right;flex:1}
+  .hint{font-size:11px;line-height:1.55;color:var(--ink-muted);display:flex;align-items:center;gap:5px}
+  .hint.ok{color:var(--success)}
+  .error-text{font-size:11.5px;line-height:1.55;color:var(--danger);display:flex;align-items:flex-start;gap:5px;font-weight:500}
+  .error-text svg{flex:none;margin-top:1px}
+  .banner{
+    display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 13px;font-size:12px;line-height:1.65;
+  }
+  .banner.error{background:var(--danger-soft);color:#7d2117;border:1px solid rgba(156,47,34,.18)}
+  .banner.warn{background:var(--saffron-soft);color:#6b4510;border:1px solid rgba(201,138,43,.28)}
+  .banner.ok{background:var(--success-soft);color:#1e5038;border:1px solid rgba(47,107,79,.2)}
+  .banner svg{flex:none;margin-top:1px}
+  .banner .b-title{font-weight:600;display:block}
+  .banner .b-body{opacity:.9;display:block;margin-top:2px}
+  .banner .b-action{margin-inline-start:auto;flex:none;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:inherit;background:none;border:0;font:inherit;font-size:11.5px;cursor:pointer}
+  .form-actions{margin-top:24px}
+  .below{margin-top:14px}
+  /* otp */
+  .otp-row{display:flex;gap:9px;direction:ltr;justify-content:center;margin:4px 0 0}
+  .cell{
+    width:47px;height:58px;border-radius:13px;background:var(--surface);border:1px solid var(--line-strong);
+    display:grid;place-items:center;font-family:var(--display,var(--font-display));
+    font-size:23px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;position:relative;
+  }
+  .cell.active{border:2px solid var(--clay);background:#fffefa;box-shadow:0 0 0 3px rgba(168,67,31,.10)}
+  .cell.active::after{content:"";position:absolute;width:2px;height:23px;background:var(--clay);border-radius:1px;opacity:.55}
+  .cell.filled{background:var(--surface);border-color:rgba(26,21,18,.24)}
+  .cell.empty{background:var(--surface-tint);border-style:dashed;border-color:rgba(26,21,18,.20)}
+  .cell.invalid{border-color:var(--danger);background:#fff8f6;color:var(--danger)}
+  .otp-row.invalid .cell{border-color:rgba(156,47,34,.5)}
+  .resend{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;font-size:11.5px;color:var(--ink-muted)}
+  .resend .timer{display:inline-flex;align-items:center;gap:5px;background:var(--surface-tint);border-radius:999px;padding:6px 10px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-soft)}
+  .resend .link{color:var(--clay);font-weight:600}
+  .edit-link{font-size:11.5px;font-weight:600;color:var(--clay);border-bottom:1px solid rgba(168,67,31,.3);padding-bottom:1px;margin-inline-start:6px}
+  /* keyboard */
+  .kb{position:absolute;inset-inline:0;bottom:0;z-index:6;background:#e7dfd3;border-top:1px solid rgba(26,21,18,.10);padding:10px 0 32px;direction:ltr}
+  .kb .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px;padding:0 26px}
+  .kb .key{
+    height:46px;border-radius:9px;background:#fffdf9;box-shadow:0 1px 0 rgba(26,21,18,.18);
+    display:grid;place-items:center;font-size:20px;font-weight:400;color:#1a1512;font-family:var(--font-body);
+  }
+  .kb .key.blank{background:transparent;box-shadow:none}
+  .kb .key.util{background:#d8d0c4;box-shadow:none}
+  .sheet-card{background:var(--paper);position:relative;z-index:7}
+  /* states gallery */
+  .states{display:flex;flex-direction:column;gap:16px;padding:18px 20px 0;position:relative;z-index:2}
+  .state-block{background:rgba(255,253,247,.72);border:1px solid var(--line);border-radius:16px;padding:13px 14px;display:flex;flex-direction:column;gap:9px}
+  .state-label{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--saffron-deep)}
+  .state-label::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--saffron)}
+  .mini-field{height:44px;border-radius:12px;background:var(--surface);border:1px solid var(--line-strong);display:flex;align-items:center;padding:0 12px;font-size:13px;color:var(--ink)}
+  .mini-field.is-invalid{border-color:var(--danger);background:#fffbf9}
+  .mini-btn{height:44px;border-radius:999px;background:var(--clay);color:var(--ink-inverse);display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;font-weight:600}
+  .mini-btn.is-disabled{background:var(--surface-sunk);color:var(--ink-muted);border:1px solid var(--line)}
+  .mini-btn .spin{width:14px;height:14px;border-width:2px}
+  .skeleton{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--surface-tint) 25%,#fffaf0 37%,var(--surface-tint) 63%);background-size:400% 100%;animation:shimmer 1.4s linear infinite}
+  @keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+  .toast{display:flex;align-items:center;gap:8px;background:var(--aubergine);color:var(--ink-inverse);border-radius:12px;padding:11px 13px;font-size:12px;font-weight:500;box-shadow:var(--shadow-float)}
+  .toast .ok{width:18px;height:18px;border-radius:50%;background:rgba(255,248,238,.16);display:grid;place-items:center;flex:none}
+
+  /* ---------------- footer ---------------- */
+  footer.board{margin-top:56px;padding-top:22px;border-top:1px solid rgba(26,21,18,.16);display:flex;justify-content:space-between;gap:24px;font-size:12px;color:var(--ink-soft)}
+  footer.board b{color:var(--clay-deep)}
+  /* Design board: phones keep their 390 px metrics and are never reflowed. */
+  @media (max-width:1400px){ body{padding:32px 24px 48px} .grid{gap:48px 30px} }
+  @media (max-width:1320px){ .grid{grid-template-columns:repeat(2,390px)} }
+  @media (max-width:900px){ .grid{grid-template-columns:390px} }
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="board">
+    <div>
+      <div class="kicker">SOFRA · المرحلة الأولى · تصميم فقط</div>
+      <h1 class="board-title">شاشة البداية والتسجيل — الاتجاه A: «المائدة الورقية»</h1>
+      <p class="board-sub">امتداد مباشر لهوية <b>الطين والحبر</b> الموجودة فعلاً في المشروع: ورق دافئ، طين محروق، خيط زعفراني، وخطوط عربية بحجم يليق بالقرار. كل النصوص هنا من مفردات التطبيق، وكل الحالات من عقد المصادقة الحقيقي (هاتف + كلمة مرور + رمز 6 أرقام).</p>
+    </div>
+    <div class="badge-review"><i></i> بانتظار اعتماد المالك — غير منفّذ</div>
+  </header>
+
+  <section class="direction">
+    <span class="tag">A</span>
+    <p><b>لماذا هذا الاتجاه:</b> يحافظ على استمرارية الهوية الحالية، ويجعل شاشة الدخول أقرب إلى «بطاقة قائمة» منها إلى نموذج إدخال. يعمل على الشاشات الصغيرة والكبيرة، ويُبقي تكلفة التنفيذ في Flutter منخفضة: لا صور، لا WebGL، لا حركة ثقيلة.</p>
+    <div class="meta">
+      <span class="swatch-mini"><span style="background:#a8431f"></span>طين</span>
+      <span class="swatch-mini"><span style="background:#c98a2b"></span>زعفران</span>
+      <span class="swatch-mini"><span style="background:#3f2230"></span>باذنجان</span>
+      <span class="swatch-mini"><span style="background:#fbf5ec"></span>ورق</span>
+    </div>
+  </section>
+
+  <div class="grid">
+
+    <!-- 01 SPLASH -->
+    <article class="frame">
+      <div class="frame-head"><span class="frame-no">01</span><span class="frame-name">الإطلاق</span><span class="frame-note">أقل من ثانية، بلا شاشة بيضاء</span></div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="statusbar"><span>9:41</span><span class="icons"><span class="sb-bar" style="height:6px"></span><span class="sb-bar" style="height:9px"></span><span class="sb-bar" style="height:12px"></span><svg width="23" height="12" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="2.5" width="22" height="9" rx="2.6"/><rect x="3" y="4.5" width="17" height="5" rx="1.2" fill="currentColor" stroke="none"/><path d="M25 5.5v3"/></svg></span></div>
+        <div class="body">
+          <div class="warmth"></div><div class="paper-grain"></div>
+          <div class="launch">
+            <div class="ring"><i></i></div>
+            <div class="lockup">
+              <span class="ar">سُفرة</span>
+              <span class="rule"></span>
+              <span class="lat">SOFRA</span>
+            </div>
+            <span class="tag">طلبٌ يبدأ بالكلام</span>
+          </div>
+          <div class="launch-note">الزرقاء · الأردن</div>
+        </div>
+        <div class="homebar"><span></span></div>
+      </div>
+    </article>
+
+    <!-- 02 WELCOME -->
+    <article class="frame">
+      <div class="frame-head"><span class="frame-no">02</span><span class="frame-name">الترحيب والبداية</span><span class="frame-note">وعد واضح + مساران فقط</span></div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="statusbar"><span>9:41</span><span class="icons"><span class="sb-bar" style="height:6px"></span><span class="sb-bar" style="height:9px"></span><span class="sb-bar" style="height:12px"></span><svg width="23" height="12" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="2.5" width="22" height="9" rx="2.6"/><rect x="3" y="4.5" width="17" height="5" rx="1.2" fill="currentColor" stroke="none"/><path d="M25 5.5v3"/></svg></span></div>
+        <div class="body">
+          <div class="warmth"></div><div class="paper-grain"></div>
+          <div class="topbar">
+            <span class="wordmark"><span class="ar">سُفرة</span><span class="rule"></span><span class="lat">SOFRA</span></span>
+            <span class="lang"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg> EN</span>
+          </div>
+          <div class="hero welcome">
+            <div class="plate"></div>
+            <div class="eyebrow">منصة طعام بالذكاء الاصطناعي</div>
+            <h1>اطلب<br><span class="clay">بالكلام.</span></h1>
+            <p class="lede">تكتب وش تشتهي، فتطلع لك أطباق الفروع المنشورة بأسعارها الحقيقية، وتبني طلبك وتتابعه بنفس المحادثة.</p>
+            <div class="khayt"><i></i></div>
+            <ul class="proof">
+              <li><span class="dot"></span>أسعار وتوفّر تُقرأ من قائمة الفرع، لا تقديرات.</li>
+              <li><span class="dot"></span>رسوم التوصيل والإجمالي يحسبها الخادم قبل التأكيد.</li>
+              <li><span class="dot"></span>عربي أولاً، بترتيب RTL كامل من أول شاشة.</li>
+            </ul>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary">ابدأ الآن
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+            </button>
+            <p class="link-row">عندك حساب؟ <b>سجّل الدخول</b></p>
+            <p class="fine"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>الفروع الحالية بيانات اختبارية موسومة · الدفع الإلكتروني غير مفعّل</p>
+          </div>
+        </div>
+        <div class="homebar"><span></span></div>
+      </div>
+    </article>
+
+    <!-- 03 REGISTER -->
+    <article class="frame">
+      <div class="frame-head"><span class="frame-no">03</span><span class="frame-name">إنشاء الحساب</span><span class="frame-note">الخطوة 1 من 2</span></div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="statusbar"><span>9:41</span><span class="icons"><span class="sb-bar" style="height:6px"></span><span class="sb-bar" style="height:9px"></span><span class="sb-bar" style="height:12px"></span><svg width="23" height="12" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="2.5" width="22" height="9" rx="2.6"/><rect x="3" y="4.5" width="17" height="5" rx="1.2" fill="currentColor" stroke="none"/><path d="M25 5.5v3"/></svg></span></div>
+        <div class="body">
+          <div class="warmth"></div><div class="paper-grain"></div>
+          <div class="nav">
+            <span class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+            <span class="wordmark"><span class="ar">سُفرة</span><span class="rule"></span><span class="lat">SOFRA</span></span>
+            <span class="step"><span class="seg on"></span><span class="seg"></span><span>1 من 2</span></span>
+          </div>
+                      <div class="content">
+            <h2 class="screen-title">أنشئ حسابك</h2>
+            <p class="screen-sub">رقم هاتفك هو حسابك، وكلمة المرور من 12 حرفاً على الأقل.</p>
+
+            <div class="form">
+              <label class="field">
+                <span class="label">رقم الهاتف <span class="optional">أردني</span></span>
+                <span class="input-shell focus">
+                  <span class="prefix">+962</span>
+                  <input class="phone-input" value="79 123 4567" readonly aria-label="رقم الهاتف" />
+                </span>
+                <span class="hint">أرقام فقط، بدون الصفر في البداية.</span>
+              </label>
+
+              <label class="field">
+                <span class="label">كلمة المرور</span>
+                <span class="input-shell">
+                  <span class="pw-dots">••••••••••••</span>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#6b5f52" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </span>
+                <span class="hint ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>12 حرفاً على الأقل</span>
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-primary">أنشئ الحساب</button>
+              <p class="link-row">عندك حساب؟ <b>سجّل الدخول</b></p>
+            </div>
+            <div class="spacer"></div>
+            <p class="fine" style="margin-bottom:14px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>بنرسل رمز تحقق من 6 أرقام لهاتفك.</p>
+          </div>
+        </div>
+        <div class="homebar"><span></span></div>
+      </div>
+    </article>
+
+    <!-- 04 OTP -->
+    <article class="frame">
+      <div class="frame-head"><span class="frame-no">04</span><span class="frame-name">تأكيد الهاتف · OTP</span><span class="frame-note">خانات LTR داخل واجهة RTL</span></div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="statusbar"><span>9:41</span><span class="icons"><span class="sb-bar" style="height:6px"></span><span class="sb-bar" style="height:9px"></span><span class="sb-bar" style="height:12px"></span><svg width="23" height="12" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="2.5" width="22" height="9" rx="2.6"/><rect x="3" y="4.5" width="17" height="5" rx="1.2" fill="currentColor" stroke="none"/><path d="M25 5.5v3"/></svg></span></div>
+        <div class="body">
+          <div class="warmth"></div><div class="paper-grain"></div>
+          <div class="nav">
+            <span class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+            <span class="wordmark"><span class="ar">سُفرة</span><span class="rule"></span><span class="lat">SOFRA</span></span>
+            <span class="step"><span class="seg on"></span><span class="seg on"></span><span>2 من 2</span></span>
+          </div>
+          <div class="content">
+            <h2 class="screen-title">تحقّق من رقمك</h2>
+            <p class="screen-sub">أرسلنا رمزاً من 6 أرقام إلى <bdi>+962 79 123 4567</bdi><span class="edit-link">تعديل</span></p>
+
+            <div style="margin-top:34px">
+              <div class="otp-row">
+                <span class="cell filled">4</span>
+                <span class="cell filled">8</span>
+                <span class="cell filled">2</span>
+                <span class="cell filled">1</span>
+                <span class="cell active"></span>
+                <span class="cell empty"></span>
+              </div>
+              <div class="resend">
+                <span>لم يصلك؟ تحقّق من الرسائل.</span>
+                <span class="timer"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>أعد الإرسال 00:47</span>
+              </div>
+            </div>
+
+            <div class="form-actions" style="margin-top:26px">
+              <button class="btn btn-disabled">تأكيد</button>
+              <p class="fine" style="margin-top:16px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>الرمز صالح لمدة قصيرة. لا تشاركه مع أحد.</p>
+            </div>
+            <div class="spacer"></div>
+          </div>
+        </div>
+        <div class="homebar"><span></span></div>
+      </div>
+    </article>
+
+    <!-- 05 LOGIN ERROR -->
+    <article class="frame">
+      <div class="frame-head"><span class="frame-no">05</span><span class="frame-name">تسجيل الدخول · خطأ</span><span class="frame-note">الخطأ عام عن قصد، لا يكشف سبب الرفض</span></div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="statusbar"><span>9:41</span><span class="icons"><span class="sb-bar" style="height:6px"></span><span class="sb-bar" style="height:9px"></span><span class="sb-bar" style="height:12px"></span><svg width="23" height="12" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="2.5" width="22" height="9" rx="2.6"/><rect x="3" y="4.5" width="17" height="5" rx="1.2" fill="currentColor" stroke="none"/><path d="M25 5.5v3"/></svg></span></div>
+        <div class="body">
+          <div class="warmth"></div><div class="paper-grain"></div>
+          <div class="nav">
+            <span class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+            <span class="wordmark"><span class="ar">سُفرة</span><span class="rule"></span><span class="lat">SOFRA</span></span>
+            <span style="width:40px"></span>
+          </div>
+          <div class="content">
+            <h2 class="screen-title">تسجيل الدخول</h2>
+            <p class="screen-sub">أدخل رقم هاتفك وكلمة المرور للمتابعة إلى المحادثة.</p>
+
+            <div class="banner error" style="margin-top:22px" role="alert">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>
+              <span>رقم الهاتف أو كلمة المرور غير صحيحة.</span>
+            </div>
+
+            <div class="form" style="margin-top:16px">
+              <label class="field">
+                <span class="label">رقم الهاتف</span>
+                <span class="input-shell">
+                  <span class="prefix">+962</span>
+                  <input class="phone-input" value="79 123 4567" readonly aria-label="رقم الهاتف" />
+                </span>
+              </label>
+              <label class="field">
+                <span class="label">كلمة المرور</span>
+                <span class="input-shell">
+                  <span class="pw-dots">••••••••••</span>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#6b5f52" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </span>
+              </label>
+            </div>
+
+            <div class="form-actions" style="margin-top:20px">
+              <button class="btn btn-primary">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                دخول إلى سُفرة
+              </button>
+              <p class="link-row">ما عندك حساب؟ <b>أنشئ واحداً</b></p>
+            </div>
+            <div class="spacer"></div>
+            <p class="fine" style="margin-bottom:14px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>جلسة مشفّرة على جهازك · ما نحتفظ بكلمة المرور.</p>
+          </div>
+        </div>
+        <div class="homebar"><span></span></div>
+      </div>
+    </article>
+
+    <!-- 06 STATES -->
+    <article class="frame">
+      <div class="frame-head"><span class="frame-no">06</span><span class="frame-name">حالات الواجهة</span><span class="frame-note">خطأ حقل · تحميل · شبكة · نجاح</span></div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="statusbar"><span>9:41</span><span class="icons"><span class="sb-bar" style="height:6px"></span><span class="sb-bar" style="height:9px"></span><span class="sb-bar" style="height:12px"></span><svg width="23" height="12" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="2.5" width="22" height="9" rx="2.6"/><rect x="3" y="4.5" width="17" height="5" rx="1.2" fill="currentColor" stroke="none"/><path d="M25 5.5v3"/></svg></span></div>
+        <div class="body">
+          <div class="warmth"></div><div class="paper-grain"></div>
+          <div class="content" style="padding-top:14px;flex:none">
+            <h2 class="screen-title" style="font-size:22px;margin-top:4px">حالات لا تُترك للصدفة</h2>
+            <p class="screen-sub" style="font-size:12px">كل حالة تُقال بالعربي، بجملة واحدة، وبإجراء واحد واضح.</p>
+          </div>
+          <div class="states">
+            <div class="state-block">
+              <span class="state-label">حقل غير صالح</span>
+              <div class="mini-field is-invalid" style="justify-content:flex-start;gap:6px;font-variant-numeric:tabular-nums;color:#9c2f22">
+                <span style="color:#6b5f52;font-weight:600;direction:ltr">+962</span> <bdi dir="ltr">79 12</bdi>
+              </div>
+              <span class="error-text"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>أدخل رقماً أردنياً صحيحاً مثل +962 79 123 4567.</span>
+              <span class="hint">لا نظهر تحققاً أثناء الكتابة؛ فقط عند مغادرة الحقل أو الإرسال.</span>
+            </div>
+
+            <div class="state-block">
+              <span class="state-label">تحميل</span>
+              <div class="mini-btn"><span class="spin"></span>جارٍ إنشاء حسابك…</div>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:2px">
+                <div class="skeleton" style="width:70%"></div>
+                <div class="skeleton" style="width:46%"></div>
+              </div>
+              <span class="hint">الزر يتعطّل ويحتفظ بعرضه؛ لا يقفز التخطيط.</span>
+            </div>
+
+            <div class="state-block">
+              <span class="state-label">خطأ شبكة</span>
+              <div class="banner warn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8.8a16 16 0 0 1 20 0"/><path d="M5 12.5a11 11 0 0 1 14 0"/><path d="M8.5 16.2a6 6 0 0 1 7 0"/><path d="M12 20h.01"/></svg>
+                <span><b class="b-title">تعذّر الاتصال</b><span class="b-body">تحقّق من اتصالك وحاول مرة ثانية.</span></span>
+                <button class="b-action">إعادة المحاولة</button>
+              </div>
+            </div>
+
+            <div class="state-block">
+              <span class="state-label">نجاح</span>
+              <div class="toast"><span class="ok"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>تم إنشاء حسابك. أرسلنا رمز التحقق.</div>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"><span></span></div>
+      </div>
+    </article>
+
+    <!-- 07 KEYBOARD OTP -->
+    <article class="frame">
+      <div class="frame-head"><span class="frame-no">07</span><span class="frame-name">OTP مع لوحة الأرقام</span><span class="frame-note">الورقة ترتفع، لا تختفي الخانات</span></div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="statusbar"><span>9:41</span><span class="icons"><span class="sb-bar" style="height:6px"></span><span class="sb-bar" style="height:9px"></span><span class="sb-bar" style="height:12px"></span><svg width="23" height="12" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="2.5" width="22" height="9" rx="2.6"/><rect x="3" y="4.5" width="17" height="5" rx="1.2" fill="currentColor" stroke="none"/><path d="M25 5.5v3"/></svg></span></div>
+        <div class="body">
+          <div class="warmth"></div><div class="paper-grain"></div>
+          <div class="nav" style="padding-top:2px">
+            <span class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+            <span class="wordmark"><span class="ar">سُفرة</span><span class="rule"></span><span class="lat">SOFRA</span></span>
+            <span class="step"><span class="seg on"></span><span class="seg on"></span><span>2 من 2</span></span>
+          </div>
+          <div class="content" style="flex:none;padding-bottom:14px">
+            <h2 class="screen-title" style="font-size:23px">أدخل الرمز</h2>
+            <p class="screen-sub" style="font-size:12px">أرسلناه إلى <bdi>+962 79 123 4567</bdi></p>
+            <div class="otp-row" style="margin-top:20px">
+              <span class="cell filled">4</span>
+              <span class="cell filled">8</span>
+              <span class="cell filled">2</span>
+              <span class="cell active"></span>
+              <span class="cell empty"></span>
+              <span class="cell empty"></span>
+            </div>
+            <div class="resend" style="margin-top:14px">
+              <span class="link">إعادة إرسال الرمز</span>
+              <span class="timer">00:47</span>
+            </div>
+            <p class="fine" style="margin-top:16px;justify-content:flex-start;text-align:start"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>يُؤكَّد تلقائياً بعد الرقم السادس.</p>
+          </div>
+          <div class="kb">
+            <div class="keypad">
+              <span class="key">1</span><span class="key">2</span><span class="key">3</span>
+              <span class="key">4</span><span class="key">5</span><span class="key">6</span>
+              <span class="key">7</span><span class="key">8</span><span class="key">9</span>
+              <span class="key blank"></span><span class="key">0</span>
+              <span class="key util"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 6H9l-6 6 6 6h11a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1Z"/><path d="m14 10-4 4M10 10l4 4"/></svg></span>
+            </div>
+          </div>
+        </div>
+        <div class="homebar"><span></span></div>
+      </div>
+    </article>
+
+  </div>
+
+  <footer class="board">
+    <span><b>ملاحظة نطاق:</b> هذه الشاشات تقابل عقد المصادقة الموجود فعلاً. لا يوجد تسجيل بوسائل التواصل، ولا «تذكّرني»، ولا استرجاع كلمة مرور في تطبيق العميل — لأنها غير منفّذة في العميل اليوم.</span>
+    <span style="white-space:nowrap">390 × 844 · RTL · Rubik + IBM Plex Sans Arabic</span>
+  </footer>
+</div>
+</body>
+</html>

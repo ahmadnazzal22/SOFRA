@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ channel: 'chrome' });
+const page = await browser.newPage();
+const msgs = [];
+page.on('console', m => msgs.push(`[${m.type()}] ${m.text()}`));
+page.on('pageerror', e => msgs.push(`[pageerror] ${e.message}`));
+await page.goto('http://127.0.0.1:3102/courier', { waitUntil: 'networkidle', timeout: 30000 });
+console.log('URL:', page.url());
+console.log('title:', await page.title());
+console.log('username count:', await page.locator('input[name="username"]').count());
+console.log('canvas count:', await page.locator('canvas').count());
+console.log('flutter signal:', await page.evaluate(() => !!(window.flutter_bootstrap || document.querySelector('script[src*="flutter"]'))));
+console.log('body text len:', (await page.locator('body').innerText()).length);
+console.log('--- console messages ---');
+for (const m of msgs) console.log(m.slice(0, 300));
+await browser.close();

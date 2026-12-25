@@ -38,6 +38,12 @@
     ".next/dev/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "_csp_verify",
+    "_runtime_verify",
+    "sofra-full-suite-*",
+    ".worktrees",
+    "helpers_temp.ts",
+    ".tmp_*"
   ]
 }

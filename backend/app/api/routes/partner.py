@@ -22,6 +22,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user
+from app.api.routes.catalog import _branch_is_public
 from app.db.session import get_db
 from app.models.catalog import (
     Branch,
@@ -64,7 +65,6 @@ from app.schemas.catalog import (
     StoreDetailResponse,
     StoreSummaryResponse,
 )
-from app.api.routes.catalog import _branch_is_public
 from app.services.audit import record_event
 from app.services.authorization import AuthorizationDenied, require_store_permission
 from app.services.catalog_import.provenance import mark_manually_edited
@@ -440,7 +440,11 @@ def get_partner_branch(
     store = _store_or_404(session, user, store_id)
     branch = _branch_in_store(session, store.id, branch_id)
     _require_store_permission(session, user, store.id, "store.profile.read")
-    return _branch_response(branch, _branch_coordinates(session, [branch.id]), is_active=_branch_is_public(session, branch))
+    return _branch_response(
+        branch,
+        _branch_coordinates(session, [branch.id]),
+        is_active=_branch_is_public(session, branch),
+    )
 
 
 @router.patch(
@@ -467,7 +471,11 @@ def update_partner_branch_profile(
         actor_user_id=user.id,
         details={"store_id": str(store.id), "branch_id": str(branch.id)},
     )
-    return _branch_response(branch, _branch_coordinates(session, [branch.id]), is_active=_branch_is_public(session, branch))
+    return _branch_response(
+        branch,
+        _branch_coordinates(session, [branch.id]),
+        is_active=_branch_is_public(session, branch),
+    )
 
 
 @router.put(
@@ -493,7 +501,11 @@ def update_partner_branch_location(
         actor_user_id=user.id,
         details={"store_id": str(store.id), "branch_id": str(branch.id)},
     )
-    return _branch_response(branch, _branch_coordinates(session, [branch.id]), is_active=_branch_is_public(session, branch))
+    return _branch_response(
+        branch,
+        _branch_coordinates(session, [branch.id]),
+        is_active=_branch_is_public(session, branch),
+    )
 
 
 @router.patch(
@@ -519,7 +531,11 @@ def update_partner_branch_settings(
         actor_user_id=user.id,
         details={"store_id": str(store.id), "branch_id": str(branch.id)},
     )
-    return _branch_response(branch, _branch_coordinates(session, [branch.id]), is_active=_branch_is_public(session, branch))
+    return _branch_response(
+        branch,
+        _branch_coordinates(session, [branch.id]),
+        is_active=_branch_is_public(session, branch),
+    )
 
 
 # ---------------------------------------------------------------------------

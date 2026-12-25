@@ -1,0 +1,231 @@
+name: iOS signed IPA
+
+# Owner-gated signed IPA build. It never creates signing material: the
+# distribution certificate and App Store provisioning profile must be supplied
+# as repository secrets by the Apple Developer Program account holder.
+#
+# Required repository secrets:
+#   BUILD_CERTIFICATE_BASE64       base64 of the .p12 distribution certificate
+#   P12_PASSWORD                   password of that .p12
+#   PROVISIONING_PROFILE_BASE64    base64 of the App Store .mobileprovision
+#   APPLE_TEAM_ID                  10-character Apple team id
+# Optional repository variable:
+#   SOFRA_API_BASE_URL             https:// API origin baked into the build
+#
+# The workflow stops before building when material is missing, so a run can
+# never silently fall back to an unsigned or debug-signed artifact.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  signed-ipa:
+    name: Build and verify a signed IPA
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      FLUTTER_VERSION: "3.47.9"
+      SOFRA_API_BASE_URL: ${{ vars.SOFRA_API_BASE_URL }}
+      BUNDLE_ID: com.sofra.sofraClient
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+
+      - name: Check the signing prerequisites
+        env:
+          CERTIFICATE_B64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          PROFILE_B64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in CERTIFICATE_B64 P12_PASSWORD PROFILE_B64 TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository secret for $name."
+              missing=1
+            fi
+          done
+          if [ -z "${SOFRA_API_BASE_URL:-}" ]; then
+            echo "::error::Set the repository variable SOFRA_API_BASE_URL to the https:// API origin."
+            missing=1
+          fi
+          exit "$missing"
+
+      - name: Install the pinned Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Unit and widget tests
+        run: flutter test
+
+      - name: Import the distribution certificate
+        env:
+          CERTIFICATE_B64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/sofra-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          # BSD base64 on macOS uses -D for decode.
+          echo "$CERTIFICATE_B64" | base64 -D > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$KEYCHAIN" \
+            -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/certificate.p12"
+
+      - name: Install the App Store provisioning profile
+        env:
+          PROFILE_B64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$PROFILE_B64" | base64 -D > "$RUNNER_TEMP/sofra.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/sofra.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          PROFILE_UUID="$(plutil -extract UUID raw -o - "$RUNNER_TEMP/profile.plist")"
+          PROFILE_NAME="$(plutil -extract Name raw -o - "$RUNNER_TEMP/profile.plist")"
+          cp "$RUNNER_TEMP/sofra.mobileprovision" \
+            "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          # Refuse a profile that was issued for a different application.
+          PROFILE_APP_ID="$(plutil -extract Entitlements.application-identifier raw -o - "$RUNNER_TEMP/profile.plist")"
+          case "$PROFILE_APP_ID" in
+            *"$BUNDLE_ID") echo "Profile matches $BUNDLE_ID" ;;
+            *)
+              echo "::error::Provisioning profile is for $PROFILE_APP_ID, not $BUNDLE_ID."
+              exit 1
+              ;;
+          esac
+          {
+            echo "PROFILE_UUID=$PROFILE_UUID"
+            echo "PROFILE_NAME=$PROFILE_NAME"
+          } >> "$GITHUB_ENV"
+
+      - name: Write the export options
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key>
+              <string>${PROFILE_UUID}</string>
+            </dict>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>stripSwiftSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Prepare the Xcode project
+        run: |
+          flutter build ios --config-only --release \
+            --dart-define=SOFRA_API_BASE_URL="$SOFRA_API_BASE_URL"
+
+      - name: Archive with the owner's manual signing settings
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          # Flutter has no --codesign-team-id flag (checked against 3.47.9), so
+          # the archive is built with xcodebuild and explicit signing settings.
+          xcodebuild archive \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            -destination "generic/platform=iOS" \
+            -quiet
+
+      - name: Export the IPA
+        run: |
+          set -euo pipefail
+          mkdir -p build/ios/ipa
+          xcodebuild -exportArchive \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath build/ios/ipa \
+            -quiet
+          ls -la build/ios/ipa
+
+      - name: Verify the signature
+        run: |
+          set -euo pipefail
+          APP="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          codesign -dv --verbose=4 "$APP" 2>&1 | tee "$RUNNER_TEMP/codesign.txt"
+          codesign --verify --deep --strict "$APP"
+          SIGNED_ID="$(codesign -dv --verbose=4 "$APP" 2>&1 | sed -n 's/^Identifier=//p')"
+          test "$SIGNED_ID" = "$BUNDLE_ID" || {
+            echo "::error::Signed bundle id is $SIGNED_ID, expected $BUNDLE_ID.";
+            exit 1;
+          }
+          if codesign -dv --verbose=4 "$APP" 2>&1 | grep -qi "Signature=adhoc"; then
+            echo "::error::The archive is ad-hoc signed; refusing to publish."
+            exit 1
+          fi
+
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: sofra-ios-ipa
+          path: |
+            mobile/build/ios/ipa/*.ipa
+            ${{ runner.temp }}/codesign.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove the signing material
+        if: always()
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/sofra-signing.keychain-db"
+          if security list-keychains -d user | grep -qF "$KEYCHAIN"; then
+            security delete-keychain "$KEYCHAIN" || true
+          fi
+          if [ -n "${PROFILE_UUID:-}" ]; then
+            rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          fi
+          rm -f "$RUNNER_TEMP/sofra.mobileprovision" \
+            "$RUNNER_TEMP/profile.plist" \
+            "$RUNNER_TEMP/ExportOptions.plist"

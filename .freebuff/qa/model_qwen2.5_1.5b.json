@@ -1,0 +1,85 @@
+{
+  "model": "qwen2.5:1.5b",
+  "n": 9,
+  "ok": 8,
+  "errors": 0,
+  "p50": 66.0,
+  "p95": 23239.3,
+  "max": 25869.9,
+  "ttft_ms": 2662.4,
+  "stream_total_ms": 2662.5,
+  "results": [
+    {
+      "msg": "مرحبا",
+      "ms": 60.6,
+      "err": null,
+      "src": "policy",
+      "tools": [],
+      "invented_price": false
+    },
+    {
+      "msg": "شو عندكم من حلويات؟",
+      "ms": 67.0,
+      "err": null,
+      "src": "policy",
+      "tools": [],
+      "invented_price": false
+    },
+    {
+      "msg": "بدي برغر لشخصين",
+      "ms": 65.1,
+      "err": null,
+      "src": "policy",
+      "tools": [],
+      "invented_price": false
+    },
+    {
+      "msg": "شو بتنصحني بوجبة مشبعة بدون فطر؟",
+      "ms": 25869.9,
+      "err": null,
+      "src": "policy",
+      "tools": [],
+      "invented_price": false
+    },
+    {
+      "msg": "بدي اشي يوكل ويشبع لشخصين",
+      "ms": 18353.8,
+      "err": null,
+      "src": "policy",
+      "tools": [],
+      "invented_price": false
+    },
+    {
+      "msg": "قارنلي احسن مطعمين برجر بعمان؟",
+      "ms": 9634.0,
+      "err": "HTTPException",
+      "src": "",
+      "tools": [],
+      "invented_price": false
+    },
+    {
+      "msg": "كم جرعة البنادول؟",
+      "ms": 3.0,
+      "err": null,
+      "src": "model",
+      "tools": [],
+      "invented_price": false
+    },
+    {
+      "msg": "شو عندكم كنافة؟",
+      "ms": 44.3,
+      "err": null,
+      "src": "policy",
+      "tools": [],
+      "invented_price": false
+    },
+    {
+      "msg": "شكرا",
+      "ms": 13486.9,
+      "err": null,
+      "src": "model",
+      "tools": [],
+      "invented_price": false
+    }
+  ]
+}

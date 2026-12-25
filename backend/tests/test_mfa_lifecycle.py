@@ -283,7 +283,12 @@ def test_expired_login_challenge_is_rejected_without_issuing_a_session(
             db_session, challenge.token, totp_code(secret), _settings()
         )
 
-    assert db_session.scalar(select(RefreshSession.id)) is None
+    assert (
+        db_session.scalar(
+            select(RefreshSession.id).where(RefreshSession.user_id == user.id)
+        )
+        is None
+    )
 
 
 def test_totp_cannot_be_reused_across_distinct_login_challenges(
@@ -299,7 +304,12 @@ def test_totp_cannot_be_reused_across_distinct_login_challenges(
     with pytest.raises(MfaLoginRejected):
         verify_admin_login_challenge(db_session, second.token, code, _settings())
 
-    assert db_session.scalar(select(RefreshSession.id)) is not None
+    assert (
+        db_session.scalar(
+            select(RefreshSession.id).where(RefreshSession.user_id == user.id)
+        )
+        is not None
+    )
     assert (
         db_session.scalar(
             select(AdminMfaLoginChallenge.consumed_at).where(

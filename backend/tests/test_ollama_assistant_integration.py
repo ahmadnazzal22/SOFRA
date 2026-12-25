@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import os
+from urllib.request import Request, urlopen
 
 import pytest
 
@@ -18,9 +20,45 @@ from app.services.ollama_assistant_adapter import OllamaModelAdapter
 _MODEL = os.getenv("SOFRA_OLLAMA_MODEL")
 
 
+def _ollama_reachable() -> bool:
+    base = os.getenv("SOFRA_OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+    try:
+        with urlopen(Request(f"{base}/api/tags", method="GET"), timeout=2):
+            return True
+    except Exception:
+        return False
+
+
+def _ollama_model_available() -> bool:
+    if not _MODEL:
+        return False
+    base = os.getenv("SOFRA_OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+    try:
+        with urlopen(Request(f"{base}/api/tags", method="GET"), timeout=2) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return False
+    names = {
+        m.get("name", "")
+        for m in (payload.get("models") or [])
+        if isinstance(m, dict)
+    }
+    if _MODEL in names:
+        return True
+    if f"{_MODEL}:latest" in names:
+        return True
+    return any(name.split(":", 1)[0] == _MODEL for name in names)
+
+
 def _adapter() -> OllamaModelAdapter:
     if not _MODEL:
         pytest.skip("Set SOFRA_OLLAMA_MODEL to run local Ollama integration tests.")
+    if not _ollama_reachable():
+        pytest.skip("Local Ollama daemon is not reachable for live integration tests.")
+    if not _ollama_model_available():
+        pytest.skip(
+            "Configured SOFRA_OLLAMA_MODEL is not installed in the local Ollama daemon."
+        )
     return OllamaModelAdapter(model=_MODEL, timeout_seconds=180)
 
 

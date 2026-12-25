@@ -8,6 +8,7 @@ append-only history already enforced by the schema.
 
 from __future__ import annotations
 
+import os
 import uuid
 from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor
@@ -457,7 +458,14 @@ def test_concurrent_confirmations_award_once() -> None:
     # A dedicated cluster keeps committed setup rows out of every other test's
     # rolled-back view of the main suite database.
     with ephemeral_test_database() as isolated:
-        engine = create_engine(isolated.test_url, connect_args={"connect_timeout": 5})
+        engine = create_engine(isolated.test_url, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
         try:
             setup = Session(engine)
             try:
@@ -828,7 +836,14 @@ def test_financial_refund_replay_does_not_change_awarded_loyalty(
 
 def test_concurrent_decisions_post_exactly_one_reversal() -> None:
     with ephemeral_test_database() as isolated:
-        engine = create_engine(isolated.test_url, connect_args={"connect_timeout": 5})
+        engine = create_engine(isolated.test_url, connect_args={
+                "connect_timeout": 5,
+                "options": (
+                    "-c search_path="
+                    + (os.getenv("SOFRA_DB_SCHEMA", "sofra_core").strip() or "sofra_core")
+                    + ",public"
+                ),
+            })
         try:
             setup = Session(engine)
             try:

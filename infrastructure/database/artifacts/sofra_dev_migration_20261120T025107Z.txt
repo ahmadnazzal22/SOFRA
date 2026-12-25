@@ -1,0 +1,25 @@
+SOFRA_DEV_MIGRATION_STARTED_UTC=20261120T025107Z
+TARGET_DATABASE=sofra_dev
+CANONICAL_REPO=C:\dev\SOFRA
+GIT_BRANCH=master
+GIT_HEAD=2c893c071228bc9effe8c988757d7cab1f0e11d3
+AUTHORIZATION=explicit user approval in current task
+BACKUP_VERIFICATION_ARTIFACT=backup_restore_verification_sofra_dev_20261120T024858Z.txt
+BACKUP_FILE=sofra_dev_20261120T024900Z.dump
+BACKUP_SHA256=02662F2B8835E41E9BF8F9BCE332EDC1EF9B111A78F281031DA7F9022220B78A
+BACKUP_RESTORE_TARGET=sofra_restore_verify_sofra_dev_20261120T024858Z
+CHECK BACKUP_VERIFICATION_RESULT=PASS expected='0'
+CHECK BACKUP_STILL_MATCHES=PASS expected='02662F2B8835E41E9BF8F9BCE332EDC1EF9B111A78F281031DA7F9022220B78A'
+PRE_DEV_SNAPSHOT=public.spatial_ref_sys=8500
+PRE_TEST_SNAPSHOT=public.account_invitations=0,public.admin_mfa_credentials=0,public.admin_mfa_enrollment_requests=0,public.admin_mfa_login_challenges=0,public.alembic_version=1,public.assistant_memory_consents=0,public.assistant_memory_records=0,public.auth_audit_logs=0,public.branch_items=1152,public.branch_opening_hours=154,public.branches=22,public.brands=22,public.categories=22,public.delivery_fee_quotes=0,public.delivery_fuel_prices=0,public.delivery_pricing_policies=0,public.delivery_zones=0,public.items=1152,public.loyalty_accounts=0,public.loyalty_ledger_entries=0,public.loyalty_program_settings=1,public.loyalty_rewards=0,public.loyalty_tiers=4,public.menus=22,public.order_events=0,public.order_items=0,public.orders=0,public.permissions=14,public.phone_verification_codes=0,public.phone_verification_limits=0,public.promotion_branches=0,public.promotion_categories=0,public.promotion_items=0,public.promotion_redemptions=0,public.promotions=0,public.referral_codes=0,public.referrals=0,public.refresh_sessions=0,public.refresh_token_history=0,public.roles=0,public.source_catalog_items=1152,public.source_import_batches=1,public.source_menus=22,public.source_restaurants=22,public.spatial_ref_sys=8500,public.store_memberships=0,public.store_role_permissions=660,public.store_roles=88,public.stores=22,public.users=0
+PRE_DEV_REVISION=NONE
+PRE_TEST_REVISION=d20261120pyld
+PRE_ROLE_ATTRIBUTES=sofra_admin:super=true,createdb=true,createrole=true,login=true;sofra_app_dev:super=false,createdb=false,createrole=false,login=true;sofra_app_test:super=false,createdb=false,createrole=false,login=true;sofra_migrations:super=false,createdb=false,createrole=false,login=true;sofra_monitor:super=false,createdb=false,createrole=false,login=true
+CHECK PRE_DEV_REVISION_NONE=PASS expected='NONE'
+CHECK PRE_TEST_REVISION_HEAD=PASS expected='d20261120pyld'
+CHECK PRE_DEV_SPATIAL_ROWS=PASS expected='8500'
+PENDING_MIGRATION_REVIEW=upgrade chain is additive only; no DELETE/TRUNCATE/UPDATE/DROP TABLE/DROP COLUMN in upgrade paths; two constraint replacements are schema-only and guarded; spatial_ref_sys is not referenced by any migration
+DESTRUCTIVE_OPERATIONS=none invoked by alembic upgrade head
+APPLY_REQUESTED=False
+APPLY=false; preflight only, no migration executed
+SUMMARY=failures=0

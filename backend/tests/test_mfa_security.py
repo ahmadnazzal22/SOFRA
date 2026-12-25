@@ -69,7 +69,9 @@ def _request(request_path: str = "/auth/admin/login") -> object:
 
 
 def test_admin_access_denied_until_session_is_mfa_verified() -> None:
-    user = SimpleNamespace(global_role=SimpleNamespace(key="admin"))
+    user = SimpleNamespace(
+        global_role=SimpleNamespace(key="admin"), password_change_required=False
+    )
     user_id, session_id = uuid.uuid4(), uuid.uuid4()
     session = FakeSession([user, False])
     credentials, request, _ = _admin_credentials(user_id, session_id)
@@ -82,7 +84,9 @@ def test_admin_access_denied_until_session_is_mfa_verified() -> None:
 
 
 def test_admin_access_allowed_for_mfa_verified_session() -> None:
-    user = SimpleNamespace(global_role=SimpleNamespace(key="admin"))
+    user = SimpleNamespace(
+        global_role=SimpleNamespace(key="admin"), password_change_required=False
+    )
     user_id, session_id = uuid.uuid4(), uuid.uuid4()
     session = FakeSession([user, True, uuid.uuid4()])
     credentials, request, _ = _admin_credentials(user_id, session_id)
@@ -94,7 +98,9 @@ def test_admin_access_allowed_for_mfa_verified_session() -> None:
 
 
 def test_customer_access_does_not_require_admin_mfa_flag() -> None:
-    user = SimpleNamespace(global_role=SimpleNamespace(key="customer"))
+    user = SimpleNamespace(
+        global_role=SimpleNamespace(key="customer"), password_change_required=False
+    )
     user_id, session_id = uuid.uuid4(), uuid.uuid4()
     session = FakeSession([user])
     credentials, request, _ = _admin_credentials(user_id, session_id, request_path="/auth/me")
@@ -135,6 +141,7 @@ def test_admin_password_login_returns_challenge_without_creating_session(
         status="active",
         phone_verified_at=object(),
         global_role=SimpleNamespace(key="admin"),
+        password_change_required=False,
     )
     session = FakeSession([admin])
     challenge = MfaLoginChallenge(token="opaque-challenge-token")
@@ -159,7 +166,8 @@ def test_admin_password_login_returns_challenge_without_creating_session(
 
     result = auth_service.login(session, "+962790000000", "password", _settings())
 
-    assert result is challenge
+    assert result.challenge is challenge
+    assert result.pair is None
 
 
 def test_mfa_login_challenge_issues_session_only_after_valid_totp(

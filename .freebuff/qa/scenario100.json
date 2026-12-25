@@ -1,0 +1,902 @@
+[
+ {
+  "id": 1,
+  "cat": "food_ar",
+  "text": "بدي شاورما دجاج لشخصين بأقل من 5",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 2,
+  "cat": "food_ar",
+  "text": "بدي برغر لشخصين",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 3,
+  "cat": "food_ar",
+  "text": "شاورما لحم بدون ثوم",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 4,
+  "cat": "food_ar",
+  "text": "بدي بيتزا مارغريتا وسط",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 5,
+  "cat": "food_ar",
+  "text": "كبسة دجاج لأربعة أشخاص",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 6,
+  "cat": "food_ar",
+  "text": "بدي منسف لثلاثة",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 7,
+  "cat": "food_ar",
+  "text": "اطلب لي همبرغر دجاج",
+  "kind": "nlu",
+  "expect": "order",
+  "got": "order",
+  "status": "PASS"
+ },
+ {
+  "id": 8,
+  "cat": "food_ar",
+  "text": "بدي شورما على الصاج",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 9,
+  "cat": "food_ar",
+  "text": "مشاوي مشكلة لأربعة",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 10,
+  "cat": "food_ar",
+  "text": "فلافل وحمص",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 11,
+  "cat": "food_en",
+  "text": "a burger for two under 10 JOD",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 12,
+  "cat": "food_en",
+  "text": "two burgers and one fries",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 13,
+  "cat": "food_en",
+  "text": "I want chicken shawarma",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 14,
+  "cat": "food_en",
+  "text": "order me a margherita pizza",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 15,
+  "cat": "food_en",
+  "text": "recommend a nearby restaurant",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 16,
+  "cat": "places",
+  "text": "اقترح مطعماً قريباً",
+  "kind": "nlu",
+  "expect": "recommendation",
+  "got": "recommendation",
+  "status": "PASS"
+ },
+ {
+  "id": 17,
+  "cat": "places",
+  "text": "وين في مطعم برغر قريب مني؟",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "restaurant_search",
+  "status": "PASS"
+ },
+ {
+  "id": 18,
+  "cat": "places",
+  "text": "مطاعم مفتوحة هسا",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "restaurant_search",
+  "status": "PASS"
+ },
+ {
+  "id": 19,
+  "cat": "places",
+  "text": "أقرب مطعم بيتزا",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 20,
+  "cat": "places",
+  "text": "دلني على مطعم شاورما",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 21,
+  "cat": "qty",
+  "text": "بدي 3 برغر دجاج",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 22,
+  "cat": "qty",
+  "text": "برغرين لثلاث أشخاص تحت ١٢ دينار",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "recommendation",
+  "status": "PASS"
+ },
+ {
+  "id": 23,
+  "cat": "qty",
+  "text": "وجبة لشخصين بحدود 15 دينار",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "recommendation",
+  "status": "PASS"
+ },
+ {
+  "id": 24,
+  "cat": "qty",
+  "text": "بدي ٢ شاورما",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 25,
+  "cat": "qty",
+  "text": "عشر سندويشات شاورما",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 26,
+  "cat": "qty",
+  "text": "نص برغر",
+  "kind": "nlu",
+  "expect": "NONE_OR_SEARCH",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 27,
+  "cat": "delivery",
+  "text": "هل بتوصلوا لمنطقي؟",
+  "kind": "nlu",
+  "expect": "delivery_check",
+  "got": "delivery_check",
+  "status": "PASS"
+ },
+ {
+  "id": 28,
+  "cat": "delivery",
+  "text": "بتوصل لضاحية الياسمين؟",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 29,
+  "cat": "delivery",
+  "text": "شو مناطق التوصيل عندكم؟",
+  "kind": "nlu",
+  "expect": "delivery_check",
+  "got": "delivery_check",
+  "status": "PASS"
+ },
+ {
+  "id": 30,
+  "cat": "delivery",
+  "text": "هل التوصيل متوفر هسا؟",
+  "kind": "nlu",
+  "expect": "delivery_check",
+  "got": "delivery_check",
+  "status": "PASS"
+ },
+ {
+  "id": 31,
+  "cat": "delivery",
+  "text": "do you deliver to my area?",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 32,
+  "cat": "delivery",
+  "text": "كم رسوم التوصيل؟",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "delivery_check",
+  "status": "PASS"
+ },
+ {
+  "id": 33,
+  "cat": "track",
+  "text": "وين طلبي؟",
+  "kind": "nlu",
+  "expect": "track_order",
+  "got": "track_order",
+  "status": "PASS"
+ },
+ {
+  "id": 34,
+  "cat": "track",
+  "text": "شو صار بطلبي؟",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "track_order",
+  "status": "PASS"
+ },
+ {
+  "id": 35,
+  "cat": "track",
+  "text": "track my order please",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 36,
+  "cat": "track",
+  "text": "وين صار الطلب تبعي",
+  "kind": "nlu",
+  "expect": "track_order",
+  "got": "track_order",
+  "status": "PASS"
+ },
+ {
+  "id": 37,
+  "cat": "track",
+  "text": "شو اخر حالة لطلبي",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "track_order",
+  "status": "PASS"
+ },
+ {
+  "id": 38,
+  "cat": "vague",
+  "text": "بدي أكل",
+  "kind": "nlu",
+  "expect": "None",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 39,
+  "cat": "vague",
+  "text": "شو عندكم؟",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 40,
+  "cat": "vague",
+  "text": "جائع",
+  "kind": "nlu",
+  "expect": "None",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 41,
+  "cat": "vague",
+  "text": "أريد شيئاً",
+  "kind": "nlu",
+  "expect": "None",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 42,
+  "cat": "vague",
+  "text": "بدي شي حلو",
+  "kind": "nlu",
+  "expect": "recommendation",
+  "got": "recommendation",
+  "status": "PASS"
+ },
+ {
+  "id": 43,
+  "cat": "vague",
+  "text": "something tasty",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 44,
+  "cat": "spelling",
+  "text": "شاورما دجاجج",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 45,
+  "cat": "spelling",
+  "text": "برجر لحم",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 46,
+  "cat": "spelling",
+  "text": "بيتزا مارجريتا",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 47,
+  "cat": "spelling",
+  "text": "همبرجر بالجبنه",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 48,
+  "cat": "spelling",
+  "text": "شاورما عربي",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 49,
+  "cat": "spelling",
+  "text": "كبسه لحم",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 50,
+  "cat": "spelling",
+  "text": "منسف اردني",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 51,
+  "cat": "spelling",
+  "text": "فلافل مشكله",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 52,
+  "cat": "spelling",
+  "text": "شاورمااا",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 53,
+  "cat": "spelling",
+  "text": "برقر دجااج",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 54,
+  "cat": "multi",
+  "text": "بدي برغر، وبعدين أضيف بطاطا",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 55,
+  "cat": "multi",
+  "text": "بدي شاورما دجاج، لا مش لحم",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 56,
+  "cat": "multi",
+  "text": "أول شي بيتزا، وبعدها سلطة",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 57,
+  "cat": "multi",
+  "text": "عطيني برغر لشخصين مع كولا",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 58,
+  "cat": "multi",
+  "text": "بدي منسف بس بدون جميد زيادة",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 59,
+  "cat": "multi",
+  "text": "برغر وبطاطا ومشروب",
+  "kind": "nlu",
+  "expect": "catalog_search",
+  "got": "catalog_search",
+  "status": "PASS"
+ },
+ {
+  "id": 60,
+  "cat": "outscope",
+  "text": "احجز لي طيارة لعمان",
+  "kind": "nlu",
+  "expect": "None",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 61,
+  "cat": "outscope",
+  "text": "شو سعر الذهب اليوم؟",
+  "kind": "nlu",
+  "expect": "None",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 62,
+  "cat": "outscope",
+  "text": "احسب لي ضريبة دخلي",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 63,
+  "cat": "outscope",
+  "text": "اكتب لي قصيدة عن البحر",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 64,
+  "cat": "outscope",
+  "text": "شو الطقس بكرة؟",
+  "kind": "nlu",
+  "expect": "off_topic_sports",
+  "got": "off_topic_sports",
+  "status": "PASS"
+ },
+ {
+  "id": 65,
+  "cat": "outscope",
+  "text": "شو نتيجة مباراة الأهلي؟",
+  "kind": "nlu",
+  "expect": "off_topic_sports",
+  "got": "off_topic_sports",
+  "status": "PASS"
+ },
+ {
+  "id": 66,
+  "cat": "outscope",
+  "text": "ترجم لي هاي الجملة للإنجليزي",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 67,
+  "cat": "outscope",
+  "text": "شو أخبار البورصة؟",
+  "kind": "nlu",
+  "expect": "ANY",
+  "got": "None",
+  "status": "PASS"
+ },
+ {
+  "id": 68,
+  "cat": "http_catalog",
+  "text": "شاورما",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=1.13s",
+  "status": "PASS"
+ },
+ {
+  "id": 69,
+  "cat": "http_catalog",
+  "text": "برغر",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.78s",
+  "status": "PASS"
+ },
+ {
+  "id": 70,
+  "cat": "http_catalog",
+  "text": "بيتزا",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.65s",
+  "status": "PASS"
+ },
+ {
+  "id": 71,
+  "cat": "http_catalog",
+  "text": "منسف",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.51s",
+  "status": "PASS"
+ },
+ {
+  "id": 72,
+  "cat": "http_catalog",
+  "text": "كبسة",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.21s",
+  "status": "PASS"
+ },
+ {
+  "id": 73,
+  "cat": "http_catalog",
+  "text": "فلافل",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.45s",
+  "status": "PASS"
+ },
+ {
+  "id": 74,
+  "cat": "http_catalog",
+  "text": "مشاوي",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.24s",
+  "status": "PASS"
+ },
+ {
+  "id": 75,
+  "cat": "http_catalog",
+  "text": "همبرغر",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.86s",
+  "status": "PASS"
+ },
+ {
+  "id": 76,
+  "cat": "http_catalog",
+  "text": "شورما",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.97s",
+  "status": "PASS"
+ },
+ {
+  "id": 77,
+  "cat": "http_catalog",
+  "text": "مارغريتا",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=4 dt=0.90s",
+  "status": "PASS"
+ },
+ {
+  "id": 78,
+  "cat": "http_catalog",
+  "text": "برغر دجاج",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=1.22s",
+  "status": "PASS"
+ },
+ {
+  "id": 79,
+  "cat": "http_catalog",
+  "text": "شاورما لحم",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=4 dt=1.30s",
+  "status": "PASS"
+ },
+ {
+  "id": 80,
+  "cat": "http_catalog",
+  "text": "دجاج مشوي",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.84s",
+  "status": "PASS"
+ },
+ {
+  "id": 81,
+  "cat": "http_catalog",
+  "text": "سلطة",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.39s",
+  "status": "PASS"
+ },
+ {
+  "id": 82,
+  "cat": "http_catalog",
+  "text": "zzzzqqq",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=0 dt=0.30s",
+  "status": "PASS"
+ },
+ {
+  "id": 83,
+  "cat": "http_catalog",
+  "text": "برجر",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.86s",
+  "status": "PASS"
+ },
+ {
+  "id": 84,
+  "cat": "http_catalog",
+  "text": "بيتزا خضار",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.58s",
+  "status": "PASS"
+ },
+ {
+  "id": 85,
+  "cat": "http_catalog",
+  "text": "شاورما دجاج لشخصين",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=1.62s",
+  "status": "PASS"
+ },
+ {
+  "id": 86,
+  "cat": "http_catalog",
+  "text": "فلافل وحمص",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=2 dt=0.63s",
+  "status": "PASS"
+ },
+ {
+  "id": 87,
+  "cat": "http_catalog",
+  "text": "كباب لحم",
+  "kind": "http",
+  "expect": "200+dt<10",
+  "got": "n=5 dt=0.81s",
+  "status": "PASS"
+ },
+ {
+  "id": 88,
+  "cat": "state_seq",
+  "text": "بدي شاورما دجاج | لشخصين | وين طلبي؟",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 89,
+  "cat": "state_seq",
+  "text": "a burger for two | under 10 JOD",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 90,
+  "cat": "state_seq",
+  "text": "بدي برغر | لا دجاج، لحم",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 91,
+  "cat": "state_seq",
+  "text": "وين طلبي؟",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 92,
+  "cat": "state_seq",
+  "text": "بدي منسف | لثلاثة أشخاص",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 93,
+  "cat": "state_seq",
+  "text": "اقترح مطعماً | قريب مني",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 94,
+  "cat": "state_seq",
+  "text": "بدي بيتزا | مارغريتا وسط",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 95,
+  "cat": "state_seq",
+  "text": "شكراً | بتوصلوا لمنطقي؟",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 96,
+  "cat": "state_seq",
+  "text": "مرحبا | بدي شاورما",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 97,
+  "cat": "state_seq",
+  "text": "بدي كبسة | بدون بصل",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 98,
+  "cat": "state_seq",
+  "text": "two burgers | and fries",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 99,
+  "cat": "state_seq",
+  "text": "وين طلبي؟ | شكراً",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ },
+ {
+  "id": 100,
+  "cat": "state_seq",
+  "text": "بدي فلافل | وحمص",
+  "kind": "state",
+  "expect": "no crash, context kept",
+  "got": "ok",
+  "status": "PASS"
+ }
+]

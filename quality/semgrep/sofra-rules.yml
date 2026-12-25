@@ -1,0 +1,61 @@
+rules:
+  - id: sofra.python.no-shell-true
+    languages: [python]
+    severity: ERROR
+    message: >-
+      subprocess shell=True executes through a shell and permits command
+      injection. Use an argument list with shell=False.
+    pattern-either:
+      - pattern: subprocess.$CALL(..., shell=True, ...)
+      - pattern: $SUBPROCESS.$CALL(..., shell=True, ...)
+
+  - id: sofra.python.no-weak-hash
+    languages: [python]
+    severity: ERROR
+    message: >-
+      MD5 and SHA-1 are not acceptable for signatures, secrets or integrity
+      tokens. Use HMAC-SHA256 or a modern hash as required by the design.
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+      - pattern: hmac.new(..., hashlib.md5(), ...)
+      - pattern: hmac.new(..., hashlib.sha1(), ...)
+
+  - id: sofra.python.no-dynamic-sql-text
+    languages: [python]
+    severity: WARNING
+    message: >-
+      SQLAlchemy text() with an f-string interpolates values into SQL. Use
+      bound parameters instead.
+    pattern: sqlalchemy.text(f"...")
+
+  - id: sofra.python.no-debug-true
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Framework debug mode must not be enabled in committed configuration.
+      Use an environment-gated development override outside production.
+    pattern-either:
+      - pattern: FastAPI(..., debug=True, ...)
+      - pattern: uvicorn.run(..., reload=True, ...)
+
+  - id: sofra.javascript.no-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      eval/new Function executes attacker-controllable strings. Remove it or
+      use a parser with a fixed grammar.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: sofra.javascript.no-direct-html-sink
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      Direct HTML sinks can introduce DOM XSS. Use text content, a sanitizer
+      or React's safe rendering path.
+    pattern-either:
+      - pattern: $OBJ.innerHTML = ...
+      - pattern: $OBJ.outerHTML = ...
+      - pattern: document.write(...)

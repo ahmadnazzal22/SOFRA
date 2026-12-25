@@ -1,0 +1,60 @@
+﻿12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at com.android.internal.jank.InteractionJankMonitor$Configuration.validate(InteractionJankMonitor.java:946)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at com.android.internal.jank.InteractionJankMonitor$Configuration.<init>(InteractionJankMonitor.java:882)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at com.android.internal.jank.InteractionJankMonitor$Configuration.<init>(InteractionJankMonitor.java:0)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at com.android.internal.jank.InteractionJankMonitor$Configuration$Builder.build(InteractionJankMonitor.java:852)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at com.android.internal.jank.InteractionJankMonitor.begin(InteractionJankMonitor.java:400)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at android.view.inputmethod.ImeTracker$ImeJankTracker.lambda$onRequestAnimation$0(ImeTracker.java:970)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at android.view.inputmethod.ImeTracker$ImeJankTracker$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at android.os.Handler.handleCallback(Handler.java:1095)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at android.os.Handler.dispatchMessageImpl(Handler.java:135)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at android.os.Handler.dispatchMessage(Handler.java:125)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at android.os.Looper.loopOnce(Looper.java:296)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at android.os.Looper.loop(Looper.java:397)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at android.app.ActivityThread.main(ActivityThread.java:9523)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at java.lang.reflect.Method.invoke(Native Method)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+12-16 02:06:25.649 26767 26767 D InteractionJankMonitor: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+12-16 02:06:25.672 26767 26767 D FlutterJNI: Sending viewport metrics to the engine.
+12-16 02:06:25.673 26767 26767 D FlutterJNI: Sending viewport metrics to the engine.
+12-16 02:06:29.453 26767 26767 I ImeTracker: com.sofra.sofra_client:296eb861: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false userId 0 displayId 0
+12-16 02:06:29.453 26767 26767 D InsetsController: show(ime())
+12-16 02:06:29.454 26767 26767 D InsetsController: Setting requestedVisibleTypes to 511 (was 503)
+12-16 02:06:29.731 26767 26767 D InputConnectionAdaptor: The input method toggled cursor monitoring on
+12-16 02:06:30.115 26767 26767 I ImeTracker: com.sofra.sofra_client:6982fcb7: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false userId 0 displayId 0
+12-16 02:06:30.124 26767 26767 D InsetsController: hide(ime())
+12-16 02:06:30.197 26767 26767 D InsetsController: Setting requestedVisibleTypes to 503 (was 511)
+12-16 02:06:30.317 26767 26767 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ImeBackAnimationController@b626eb8
+12-16 02:06:31.315 26767 26767 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): io.flutter.embedding.android.FlutterActivity$1@7693e41
+12-16 02:06:31.420 26767 26767 I ImeTracker: system_server:322b4e7c: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+12-16 02:07:01.375 26767 26767 I ImeTracker: com.sofra.sofra_client:cabc376e: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false userId 0 displayId 0
+12-16 02:07:01.377 26767 26767 D InsetsController: show(ime())
+12-16 02:07:01.377 26767 26767 D InsetsController: Setting requestedVisibleTypes to 511 (was 503)
+12-16 02:07:01.379 26767 26767 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@bff22e8
+12-16 02:07:01.467 26767 26767 D InputConnectionAdaptor: The input method toggled cursor monitoring on
+12-16 02:07:01.545 26767 26767 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ImeBackAnimationController@b626eb8
+12-16 02:07:01.763 26767 26767 D VRI[MainActivity]: WindowInsets changed: ime:[0,0,0,883] 
+12-16 02:07:01.765 26767 26767 D FlutterJNI: Sending viewport metrics to the engine.
+12-16 02:07:01.798 26767 26767 I ImeTracker: com.sofra.sofra_client:cabc376e: onShown
+12-16 02:07:01.798 26767 26767 D FlutterJNI: Sending viewport metrics to the engine.
+12-16 02:07:01.804 26767 26767 D FlutterJNI: Sending viewport metrics to the engine.
+12-16 02:07:33.890 26767 26767 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): io.flutter.embedding.android.FlutterActivity$1@7693e41
+12-16 02:07:33.893 26767 26767 I ImeTracker: com.sofra.sofra_client:6caabe93: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false userId 0 displayId 0
+12-16 02:07:33.893 26767 26767 D InsetsController: hide(ime())
+12-16 02:07:33.893 26767 26767 D InsetsController: Setting requestedVisibleTypes to 503 (was 511)
+12-16 02:07:33.900 26767 26767 D VRI[MainActivity]: WindowInsets changed: ime:null 
+12-16 02:07:33.901 26767 26767 D FlutterJNI: Sending viewport metrics to the engine.
+12-16 02:07:34.075 26767 26767 D FlutterJNI: Sending viewport metrics to the engine.
+12-16 02:07:34.079 26767 26767 D FlutterJNI: Sending viewport metrics to the engine.
+12-16 02:07:34.096 26767 26767 I ImeTracker: system_server:884ba4b3: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+12-16 02:07:38.072 26767 26767 I ImeTracker: com.sofra.sofra_client:7798f069: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false userId 0 displayId 0
+12-16 02:07:38.075 26767 26767 D InsetsController: show(ime())
+12-16 02:07:38.075 26767 26767 D InsetsController: Setting requestedVisibleTypes to 511 (was 503)
+12-16 02:07:38.158 26767 26767 I ImeTracker: com.sofra.sofra_client:385e9541: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false userId 0 displayId 0
+12-16 02:07:38.158 26767 26767 D InsetsController: hide(ime())
+12-16 02:07:38.159 26767 26767 D InsetsController: Setting requestedVisibleTypes to 503 (was 511)
+12-16 02:07:38.162 26767 26767 W RemoteInputConnectionImpl: requestCursorUpdates on inactive InputConnection
+12-16 02:07:38.162 26767 26767 W RemoteInputConnectionImpl: getSurroundingText on inactive InputConnection
+12-16 02:07:38.354 26767 26767 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ImeBackAnimationController@b626eb8
+12-16 02:07:39.226 26767 26767 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): io.flutter.embedding.android.FlutterActivity$1@7693e41
+12-16 02:07:39.230 26767 26767 I ImeTracker: system_server:81b65883: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+12-16 02:07:47.145 26767 26772 I ra.sofra_client: Background young concurrent mark compact GC freed 2382KB AllocSpace bytes, 6(312KB) LOS objects, 49% free, 2778KB/5485KB, paused 2.689ms,15.851ms total 92.869ms

@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>سُفرة — نظام الشاشة والاتجاهات · الاتجاه A وB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --ink:#1a1512; --ink-soft:#443a31; --ink-muted:#6b5f52; --ink-inverse:#fff8ee;
+    --paper:#fbf5ec; --paper-deep:#f4eadb; --surface:#fffdf7;
+    --surface-tint:#f7ecdd; --surface-sunk:#f0e3d1;
+    --clay:#a8431f; --clay-deep:#7e2f14; --clay-soft:#f7e3d8;
+    --saffron:#c98a2b; --saffron-deep:#8a5a15; --saffron-soft:#f8e6c4;
+    --aubergine:#3f2230; --night:#2a1620;
+    --danger:#9c2f22; --danger-soft:#f8e0da;
+    --success:#2f6b4f; --success-soft:#e3efe7;
+    --line:rgba(26,21,18,.10); --line-strong:rgba(26,21,18,.18);
+    --font-body:"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;
+    --font-display:"Rubik","IBM Plex Sans Arabic","Segoe UI",sans-serif;
+    --ease:cubic-bezier(.2,.7,.2,1);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:44px 40px 80px;color:var(--ink);font-family:var(--font-body);line-height:1.7;
+    background:#e8ddcd;
+    background-image:
+      radial-gradient(1100px 560px at 85% -8%, rgba(255,253,247,.6), transparent 70%),
+      linear-gradient(to right, rgba(63,34,48,.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(63,34,48,.055) 1px, transparent 1px);
+    background-size:auto,48px 48px,48px 48px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .sheet{max-width:1320px;margin:0 auto}
+  .kicker{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.16em;color:var(--saffron-deep);text-transform:uppercase}
+  .kicker::before{content:"";width:22px;height:1px;background:currentColor}
+  h1{margin:10px 0 8px;font-family:var(--font-display);font-size:34px;line-height:1.25;font-weight:700}
+  .lede{margin:0;max-width:78ch;font-size:14.5px;color:var(--ink-soft)}
+  .rule{height:1px;background:rgba(26,21,18,.16);margin:26px 0 34px}
+  h2{font-family:var(--font-display);font-size:21px;font-weight:700;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+  h2 .n{width:26px;height:26px;border-radius:8px;background:var(--clay-soft);color:var(--clay-deep);font-size:12px;display:grid;place-items:center;flex:none}
+  .sub{margin:0 0 18px;font-size:13px;color:var(--ink-muted);max-width:88ch}
+  section{margin-bottom:44px;padding-bottom:2px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 1px 2px rgba(35,26,12,.04),0 2px 8px rgba(35,26,12,.04)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  /* evidence */
+  .evidence{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:stretch}
+  .ev-list{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;list-style:none}
+  .ev-list li{display:grid;grid-template-columns:auto 1fr;gap:11px;font-size:13px;line-height:1.7;color:var(--ink-soft)}
+  .ev-list .mark{width:22px;height:22px;border-radius:7px;background:var(--surface-tint);display:grid;place-items:center;margin-top:1px;color:var(--clay-deep);font-size:10px;font-weight:700}
+  .ev-list b{color:var(--ink)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;background:var(--surface-tint);border:1px solid var(--line);border-radius:6px;padding:1px 5px;direction:ltr;display:inline-block}
+  .warnbox{background:var(--saffron-soft);border:1px solid rgba(201,138,43,.3);border-radius:16px;padding:18px;font-size:12.5px;line-height:1.75;color:#5c3d10}
+  .warnbox b{display:block;margin-bottom:5px;font-family:var(--font-display);font-size:14px;color:#4a3009}
+  /* palette */
+  .palette{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .sw{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+  .sw .chip{height:74px;position:relative}
+  .sw .chip span{position:absolute;bottom:7px;inset-inline-start:9px;font-size:10px;font-weight:700;letter-spacing:.05em;direction:ltr}
+  .sw .meta{padding:9px 10px 11px}
+  .sw .meta b{display:block;font-size:12.5px;font-weight:600;line-height:1.4}
+  .sw .meta code{font-size:10.5px;color:var(--ink-muted);direction:ltr;display:block}
+  .sw .meta em{font-style:normal;font-size:10.5px;color:var(--ink-muted);display:block;margin-top:2px}
+  .contrast-note{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .pill{font-size:10.5px;font-weight:600;border-radius:999px;padding:5px 10px;background:var(--surface-tint);color:var(--ink-soft);border:1px solid var(--line)}
+  .pill.ok{background:var(--success-soft);color:#1e5038;border-color:rgba(47,107,79,.2)}
+  .pill.no{background:var(--danger-soft);color:#7d2117;border-color:rgba(156,47,34,.18)}
+  /* type */
+  .type-row{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:baseline;padding:14px 0;border-bottom:1px dashed var(--line-strong)}
+  .type-row:last-child{border-bottom:0}
+  .type-meta{font-size:11px;color:var(--ink-muted);line-height:1.6}
+  .type-meta b{display:block;font-size:11.5px;color:var(--ink-soft);font-weight:600}
+  .t-display{font-family:var(--font-display);font-weight:700;font-size:44px;line-height:1.15}
+  .t-title{font-family:var(--font-display);font-weight:700;font-size:27px;line-height:1.3}
+  .t-sec{font-family:var(--font-display);font-weight:600;font-size:21px;line-height:1.35}
+  .t-body{font-size:15px;line-height:1.85;color:var(--ink-soft)}
+  .t-label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+  .t-micro{font-size:10.5px;color:var(--ink-muted)}
+  .num{font-variant-numeric:tabular-nums}
+  /* icons */
+  .icons{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
+  .icon-cell{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--ink-soft)}
+  .icon-cell span{font-size:9.5px;color:var(--ink-muted);text-align:center;line-height:1.3}
+  /* components */
+  .comp{display:flex;flex-direction:column;gap:12px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn{height:46px;padding:0 22px;border-radius:999px;border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--font-body);font-size:13.5px;font-weight:600;cursor:default}
+  .b-primary{background:var(--clay);color:var(--ink-inverse)}
+  .b-secondary{background:var(--surface);border-color:var(--line-strong);color:var(--ink)}
+  .b-ghost{background:transparent;color:var(--clay)}
+  .b-danger{background:var(--danger-soft);color:var(--danger)}
+  .b-disabled{background:var(--surface-sunk);color:var(--ink-muted);border-color:var(--line)}
+  .b-loading{background:var(--clay);color:var(--ink-inverse)}
+  .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,248,238,.4);border-top-color:#fff8ee;animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .field-demo{display:grid;gap:8px;max-width:330px}
+  .f-label{font-size:11.5px;font-weight:600;color:var(--ink-soft)}
+  .f-box{height:46px;border-radius:14px;border:1px solid var(--line-strong);background:var(--surface);display:flex;align-items:center;padding:0 13px;font-size:13px;color:var(--ink-soft);direction:ltr;gap:8px}
+  .f-box.focus{border-color:var(--clay);box-shadow:0 0 0 3px rgba(168,67,31,.12)}
+  .f-box.err{border-color:var(--danger);box-shadow:0 0 0 3px rgba(156,47,34,.1);background:#fffbf9}
+  .f-help{font-size:10.5px;color:var(--ink-muted)}
+  .f-err{font-size:10.5px;color:var(--danger);font-weight:500}
+  .otp-demo{display:flex;gap:7px;direction:ltr}
+  .ocell{width:38px;height:46px;border-radius:11px;display:grid;place-items:center;border:1px solid var(--line-strong);background:var(--surface);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+  .ocell.a{border:2px solid var(--clay);box-shadow:0 0 0 3px rgba(168,67,31,.1)}
+  .ocell.e{background:var(--surface-tint);border-style:dashed}
+  .ocell.x{border-color:var(--danger);background:#fff8f6;color:var(--danger)}
+  .banners{display:flex;flex-direction:column;gap:9px}
+  .bn{border-radius:12px;padding:10px 12px;font-size:11.5px;display:flex;gap:8px;align-items:flex-start;line-height:1.6}
+  .bn.e{background:var(--danger-soft);color:#7d2117;border:1px solid rgba(156,47,34,.18)}
+  .bn.w{background:var(--saffron-soft);color:#6b4510;border:1px solid rgba(201,138,43,.28)}
+  .bn.o{background:var(--success-soft);color:#1e5038;border:1px solid rgba(47,107,79,.2)}
+  /* repo table */
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:right;vertical-align:top;padding:11px 10px;border-bottom:1px solid var(--line)}
+  th{font-size:10.5px;letter-spacing:.04em;color:var(--ink-muted);font-weight:700;background:var(--surface-tint)}
+  tr:last-child td{border-bottom:0}
+  td b{font-weight:600;color:var(--ink)}
+  .verdict{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 9px;font-size:10px;font-weight:700;white-space:nowrap}
+  .v-no{background:var(--danger-soft);color:#7d2117}
+  .v-ref{background:var(--saffron-soft);color:#6b4510}
+  .v-ok{background:var(--success-soft);color:#1e5038}
+  /* flow */
+  .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;direction:rtl}
+  .col{display:flex;flex-direction:column;gap:10px}
+  .col h4{margin:0 0 2px;font-size:10.5px;letter-spacing:.06em;color:var(--saffron-deep);font-weight:700;text-transform:uppercase}
+  .node{background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;padding:11px 12px;font-size:11.5px;line-height:1.5;position:relative}
+  .node b{display:block;font-size:12.5px;font-weight:600}
+  .node small{color:var(--ink-muted);font-size:10px;display:block;margin-top:2px}
+  .node.primary{border-color:rgba(168,67,31,.35);background:#fffaf4}
+  .node.terminal{background:var(--aubergine);color:var(--ink-inverse);border-color:var(--aubergine)}
+  .node.terminal small{color:rgba(255,248,238,.7)}
+  .node .tagline{display:inline-block;margin-top:6px;font-size:9px;font-weight:700;background:rgba(168,67,31,.1);color:var(--clay-deep);border-radius:5px;padding:2px 5px}
+  .arrow{align-self:center;color:var(--ink-muted);font-size:13px;line-height:1}
+  /* direction B */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+  .dark-phone{width:330px;height:660px;border-radius:38px;background:var(--night);border:1px solid rgba(255,248,238,.16);overflow:hidden;position:relative;margin:0 auto;direction:rtl;box-shadow:0 34px 60px -34px rgba(42,22,32,.7)}
+  .dark-phone .glow{position:absolute;inset:0;background:radial-gradient(60% 40% at 50% 0%,rgba(217,164,65,.25),transparent 70%),radial-gradient(70% 40% at 0% 100%,rgba(168,67,31,.22),transparent 65%)}
+  .dark-phone .inner{position:relative;height:100%;display:flex;flex-direction:column;padding:26px 22px 22px;color:var(--ink-inverse)}
+  .dark-phone .mini-status{display:flex;justify-content:space-between;font-size:9px;color:rgba(255,248,238,.6);direction:ltr;margin-bottom:20px}
+  .dark-phone .dw{display:flex;align-items:center;gap:7px;font-family:var(--font-display);font-weight:700;font-size:16px}
+  .dark-phone .dw .r{width:14px;height:2px;background:#d9a441}
+  .dark-phone .dw .l{font-size:8px;letter-spacing:.24em;color:rgba(255,248,238,.55);direction:ltr}
+  .dark-phone h3{font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.25;margin:auto 0 0;color:#fff8ee}
+  .dark-phone h3 em{font-style:normal;color:#d9a441}
+  .dark-phone p.dp{font-size:11.5px;line-height:1.8;color:rgba(255,248,238,.72);margin:12px 0 0}
+  .dark-phone .line{height:1px;background-image:repeating-linear-gradient(to right,rgba(255,248,238,.22) 0 4px,transparent 4px 9px);margin:18px 0}
+  .dark-phone .dbtn{height:46px;border-radius:999px;background:#d9a441;color:#2a1620;font-weight:700;font-size:13px;display:grid;place-items:center;margin-top:auto}
+  .dark-phone .dfine{font-size:9px;color:rgba(255,248,238,.45);text-align:center;margin-top:9px}
+  .dark-phone .otp-row{display:flex;gap:6px;direction:ltr;justify-content:center;margin-top:22px}
+  .dark-phone .dc{width:36px;height:44px;border-radius:10px;border:1px solid rgba(255,248,238,.22);display:grid;place-items:center;font-size:17px;font-weight:600;color:#fff8ee;background:rgba(255,248,238,.04)}
+  .dark-phone .dc.a{border:2px solid #d9a441;box-shadow:0 0 0 3px rgba(217,164,65,.14)}
+  .dark-phone .dc.e{border-style:dashed;background:transparent}
+  .compare-label{font-size:11px;font-weight:700;color:var(--ink-muted);text-align:center;margin-top:12px;letter-spacing:.04em}
+  .pros{display:flex;flex-direction:column;gap:9px;font-size:12px;line-height:1.7;margin:0;padding:0;list-style:none}
+  .pros li{display:grid;grid-template-columns:auto 1fr;gap:8px}
+  .pros .p{color:var(--success);font-weight:700}
+  .pros .m{color:var(--danger);font-weight:700}
+  .verdict-box{border:1px solid rgba(168,67,31,.3);background:#fffaf4;border-radius:18px;padding:20px 20px 26px;margin-top:18px}
+  .verdict-box b{font-family:var(--font-display);font-size:16px;display:block;margin-bottom:4px;color:var(--clay-deep)}
+  .verdict-box p{margin:0;font-size:12.5px;color:var(--ink-soft);line-height:1.8}
+  .motion{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .motion .m-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface)}
+  .motion b{font-size:12.5px;display:block}
+  .motion span{font-size:11px;color:var(--ink-muted);line-height:1.6;display:block;margin-top:3px}
+  .motion code{font-size:10.5px;color:var(--clay-deep);direction:ltr;display:inline-block;margin-top:6px}
+  footer{border-top:1px solid rgba(26,21,18,.16);padding-top:18px;font-size:11.5px;color:var(--ink-soft);display:flex;justify-content:space-between;gap:20px}
+  @media (max-width:1400px){ body{padding:32px 24px 56px} .sheet{max-width:1232px} }
+  @media (max-width:1080px){ .icons{grid-template-columns:repeat(4,1fr)} }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="kicker">SOFRA · المرحلة الأولى · نظام الشاشة</div>
+  <h1>من الهوية الموجودة إلى شاشة قابلة للتنفيذ</h1>
+  <p class="lede">هذه الورقة تربط التصميم بالكود الحقيقي: من أين جاء كل لون، وما الخطوط والأيقونات، وكيف تُبنى المكوّنات في Flutter، وكيف ينسجم هذا كله مع بقية واجهات سُفرة — ثم مقارنة الاتجاه البصري الثاني.</p>
+  <div class="rule"></div>
+
+  <!-- 1 · EVIDENCE -->
+  <section>
+    <h2><span class="n">1</span> ما وجدناه فعلاً في المشروع</h2>
+    <p class="sub">قراءة مباشرة للملفات، لا افتراضات. هذه هي «الهوية الحقيقية» التي بُني عليها التصميم.</p>
+    <div class="evidence">
+      <div class="card">
+        <ul class="ev-list">
+          <li><span class="mark">01</span><span><b>الشعار نصّي، وليس رسماً.</b> <span class="mono">app/components/brand/wordmark.tsx</span> يعرّفه صراحةً كـ«temporary wordmark»: «سُفرة» بخط Rubik، خطّ طيني فاصل، ثم «SOFRA» بحروف مباعدة. لا يوجد ملف شعار في <span class="mono">public/</span> — فقط شعارات Next/Vercel الافتراضية. لذلك لم أخترع شعاراً؛ حافظت على القفل النصّي كما هو.</span></li>
+          <li><span class="mark">02</span><span><b>اللوحة معرّفة ومقاسة.</b> <span class="mono">app/globals.css</span> يوثّق اتجاه «الطين والحبر»: ورق <span class="mono">#FBF5EC</span>، حبر <span class="mono">#1A1512</span>، طين <span class="mono">#A8431F</span>، زعفران <span class="mono">#C98A2B</span>، باذنجان <span class="mono">#3F2230</span>، مع نسب تباين مذكورة في التعليق.</span></li>
+          <li><span class="mark">03</span><span><b>الخطوط مثبّتة.</b> <span class="mono">app/layout.tsx</span>: Rubik للعناوين وIBM Plex Sans Arabic للنص، بمجلّي عربي ولاتيني. لا حاجة لخط جديد.</span></li>
+          <li><span class="mark">04</span><span><b>تدفق المصادقة محدد.</b> تسجيل برقم هاتف وكلمة مرور (12 حرفاً على الأقل) ← رمز تحقق من 6 أرقام ← جلسة. الدخول: هاتف + كلمة مرور. لا OAuth، لا دخول برمز فقط، ولا «تذكّرني».</span></li>
+          <li><span class="mark">05</span><span><b>تطبيق Flutter متأخر عن الهوية.</b> <span class="mono">mobile/lib/app.dart</span> ما زال يستخدم بذرة خضراء <span class="mono">#31594D</span> وخلفية <span class="mono">#F4F3EB</span>؛ أي أن الجوال على لوحة قديمة بينما الويب على الطين. هذه فجوة يجب حسمها، لا مجرد اختلاف ذوق.</span></li>
+        </ul>
+      </div>
+      <div class="warnbox">
+        <b>قرار مطلوب من المالك</b>
+        توحيد الهوية على «الطين والحبر» في التطبيقين. التصميم المعروض يفترض هذا القرار. البديل — الإبقاء على الأخضر في الجوال — يعني هويتين ولونين أساسيين لمنتج واحد، وسيظهر التناقض أول ما يُفتح الويب والجوال جنباً إلى جنب.
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(138,90,21,.22)">
+          كما توجد بقايا خضراء داخل الويب نفسه: ظل زر <span class="mono">ui-btnPrimary</span> ما زال <span class="mono">rgba(18,58,44,…)</span>. تُصحَّح لاحقاً مع التنفيذ، لا في هذه الجولة.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · PALETTE -->
+  <section>
+    <h2><span class="n">2</span> لوحة الألوان المقترحة</h2>
+    <p class="sub">الألوان «الأساسية» منقولة حرفياً من الهوية القائمة. أضفت فقط أدواراً ناقصة يحتاجها نموذج مصادقة: نجاح، تعطيل، وخلفية ليلية للاتجاه البديل.</p>
+    <div class="card">
+      <div class="palette">
+        <div class="sw"><div class="chip" style="background:#a8431f"><span style="color:#fff8ee">#A8431F</span></div><div class="meta"><b>طين · Primary</b><code>--primary</code><em>الإجراء الرئيسي، الروابط، الخط الفاصل في الشعار</em></div></div>
+        <div class="sw"><div class="chip" style="background:#7e2f14"><span style="color:#fff8ee">#7E2F14</span></div><div class="meta"><b>طين غامق</b><code>--primary-deep</code><em>ضغط الزر، النص على خلفية فاتحة</em></div></div>
+        <div class="sw"><div class="chip" style="background:#c98a2b"><span style="color:#3a2405">#C98A2B</span></div><div class="meta"><b>زعفران · Accent</b><code>--accent</code><em>الخيط، النقطة، تحديد الخانة النشطة — لا نص صغير</em></div></div>
+        <div class="sw"><div class="chip" style="background:#8a5a15"><span style="color:#fff8ee">#8A5A15</span></div><div class="meta"><b>زعفران غامق</b><code>--accent-deep</code><em>النص الصغير فوق الورق (5.5:1)</em></div></div>
+        <div class="sw"><div class="chip" style="background:#3f2230"><span style="color:#fff8ee">#3F2230</span></div><div class="meta"><b>باذنجان · Support</b><code>--support</code><em>الأشرطة الغامقة، التوست، لمسة عمق</em></div></div>
+        <div class="sw"><div class="chip" style="background:#fbf5ec"><span style="color:#6b5f52">#FBF5EC</span></div><div class="meta"><b>ورق</b><code>--paper</code><em>الخلفية الأساسية لكل الشاشات</em></div></div>
+        <div class="sw"><div class="chip" style="background:#fffdf7"><span style="color:#6b5f52">#FFFDF7</span></div><div class="meta"><b>سطح</b><code>--surface</code><em>الحقول، البطاقات، الورقة المرتفعة</em></div></div>
+        <div class="sw"><div class="chip" style="background:#1a1512"><span style="color:#fff8ee">#1A1512</span></div><div class="meta"><b>حبر</b><code>--ink</code><em>العناوين والنص الأساسي</em></div></div>
+        <div class="sw"><div class="chip" style="background:#443a31"><span style="color:#fff8ee">#443A31</span></div><div class="meta"><b>حبر ناعم</b><code>--ink-soft</code><em>الوصف، التسميات</em></div></div>
+        <div class="sw"><div class="chip" style="background:#6b5f52"><span style="color:#fff8ee">#6B5F52</span></div><div class="meta"><b>حبر خافت</b><code>--ink-muted</code><em>التلميحات، النص القانوني</em></div></div>
+        <div class="sw"><div class="chip" style="background:#9c2f22"><span style="color:#fff8ee">#9C2F22</span></div><div class="meta"><b>خطر</b><code>--danger</code><em>الخطأ، الحقل غير الصالح</em></div></div>
+        <div class="sw"><div class="chip" style="background:#2f6b4f"><span style="color:#fff8ee">#2F6B4F</span></div><div class="meta"><b>نجاح · مقترح جديد</b><code>--success</code><em>تحقق كلمة المرور، تأكيد الحساب</em></div></div>
+      </div>
+      <div class="contrast-note">
+        <span class="pill ok">حبر/ورق 16.7:1</span>
+        <span class="pill ok">خافت/ورق 5.7:1</span>
+        <span class="pill ok">طين/ورق 5.6:1</span>
+        <span class="pill ok">عاجي/طين 5.7:1</span>
+        <span class="pill ok">زعفران غامق/ورق 5.5:1</span>
+        <span class="pill ok">عاجي/باذنجان 13.4:1</span>
+        <span class="pill no">زعفران/ورق 2.7:1 — زخرفة فقط</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · TYPE & ICONS -->
+  <section>
+    <h2><span class="n">3</span> الخطوط والأيقونات</h2>
+    <div class="two">
+      <div class="card">
+        <div class="type-row"><div class="type-meta"><b>Display</b>Rubik 700<br>44 / 1.15</div><div class="t-display">اطلب بالكلام.</div></div>
+        <div class="type-row"><div class="type-meta"><b>عنوان شاشة</b>Rubik 700<br>27 / 1.3</div><div class="t-title">تحقّق من رقمك</div></div>
+        <div class="type-row"><div class="type-meta"><b>عنوان قسم</b>Rubik 600<br>21 / 1.35</div><div class="t-sec">حالات لا تُترك للصدفة</div></div>
+        <div class="type-row"><div class="type-meta"><b>نص</b>Plex Arabic 400<br>15 / 1.85</div><div class="t-body">أرسلنا رمزاً من 6 أرقام إلى هاتفك. الرمز صالح لمدة قصيرة.</div></div>
+        <div class="type-row"><div class="type-meta"><b>تسمية</b>Plex 600<br>12.5 / 1.4</div><div class="t-label">رقم الهاتف</div></div>
+        <div class="type-row"><div class="type-meta"><b>دقيق</b>Plex 400<br>10.5 / 1.6</div><div class="t-micro">الفروع الحالية بيانات اختبارية موسومة · الدفع الإلكتروني غير مفعّل</div></div>
+        <p class="t-micro" style="margin:14px 0 0">قاعدة عربية: لا تباعد حروف سالب ولا كبير على النص العربي؛ Arabic يحتاج ارتفاع سطر أكبر (1.75–1.9 للنص). الأرقام دايماً <span class="num">tabular</span> وLTR داخل جملة RTL.</p>
+      </div>
+      <div class="card">
+        <div class="icons">
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>التالي</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg><span>رسالة</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>أمان</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>مؤقّت</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M2 8.8a16 16 0 0 1 20 0"/><path d="M5 12.5a11 11 0 0 1 14 0"/><path d="M8.5 16.2a6 6 0 0 1 7 0"/><path d="M12 20h.01"/></svg><span>شبكة</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg><span>تنبيه</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>إظهار</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>لغة</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>حساب</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m6 9 6 6 6-6"/></svg><span>توسيع</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>تم</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg><span>إلغاء</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><span>جهاز</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><span>موقع</span></div>
+          <div class="icon-cell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 5v14M5 12h14"/></svg><span>إضافة</span></div>
+        </div>
+        <p class="t-micro" style="margin:16px 0 0;line-height:1.8"><b style="color:var(--ink-soft)">المجموعة:</b> Lucide، سُمْك 1.75، مقاس 18–22. الويب يستخدم <span class="mono">lucide-react</span> أصلاً، فالأيقونات ستكون متطابقة بصرياً بين المنصتين. الترخيص ISC. في Flutter: نفس مسارات SVG، أو حزمة Lucide متوافقة بعد فحص ترخيصها — لا نضيف اعتماداً في هذه الجولة.</p>
+        <p class="t-micro" style="margin:8px 0 0;line-height:1.8"><b style="color:var(--ink-soft)">قاعدة RTL:</b> السهم «التالي» يشير يساراً في العربية ويميناً في الإنجليزية — يُقلَب بالاتجاه، لا الأيقونة نفسها.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · COMPONENTS -->
+  <section>
+    <h2><span class="n">4</span> المكوّنات وحالاتها</h2>
+    <p class="sub">كل مكوّن هنا له مقابل مباشر في <span class="mono">app/components/ui/*</span> يجب أن يرث منه التصميم: نصف قطر الحبة للزر، الحقل 14–16، والشرائح.</p>
+    <div class="three">
+      <div class="card comp">
+        <div class="f-label" style="font-family:var(--font-display);font-size:14px;color:var(--ink)">الأزرار</div>
+        <div class="btnrow">
+          <span class="btn b-primary">أنشئ الحساب</span>
+          <span class="btn b-secondary">رجوع</span>
+          <span class="btn b-ghost">تعديل</span>
+        </div>
+        <div class="btnrow">
+          <span class="btn b-loading"><span class="spin"></span>جارٍ التحقق…</span>
+          <span class="btn b-disabled">تأكيد</span>
+          <span class="btn b-danger">حذف</span>
+        </div>
+        <p class="f-help">ارتفاع 56 في الشاشات، 999 نصف قطر. حالات: default / pressed / loading / disabled / focus-visible (حلقة طين 2px).</p>
+      </div>
+      <div class="card comp">
+        <div class="f-label" style="font-family:var(--font-display);font-size:14px;color:var(--ink)">الحقول</div>
+        <div class="field-demo"><span class="f-label">رقم الهاتف</span><div class="f-box focus"><span style="color:#6b5f52;font-weight:600">+962</span> 79 123 4567</div><span class="f-help">تركيز: حد طيني + هالة 12%</span></div>
+        <div class="field-demo"><div class="f-box err"><span style="color:#6b5f52;font-weight:600">+962</span> 79 12</div><span class="f-err">أدخل رقماً أردنياً صحيحاً.</span></div>
+      </div>
+      <div class="card comp">
+        <div class="f-label" style="font-family:var(--font-display);font-size:14px;color:var(--ink)">رمز التحقق</div>
+        <div class="otp-demo"><span class="ocell">4</span><span class="ocell">8</span><span class="ocell">2</span><span class="ocell a"></span><span class="ocell e"></span><span class="ocell e"></span></div>
+        <div class="otp-demo" style="margin-top:8px"><span class="ocell x">4</span><span class="ocell x">8</span><span class="ocell x">2</span><span class="ocell x">1</span><span class="ocell x">9</span><span class="ocell x">9</span></div>
+        <p class="f-help">الصف LTR دائماً؛ الخانة النشطة زعفران/طين لا لون ثالث. عند الخطأ تُلوَّن كل الخانات، لا واحدة.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="two">
+        <div>
+          <div class="f-label" style="font-family:var(--font-display);font-size:14px;color:var(--ink);margin-bottom:10px">الأشرطة</div>
+          <div class="banners">
+            <div class="bn e"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg><span>رقم الهاتف أو كلمة المرور غير صحيحة.</span></div>
+            <div class="bn w"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8.8a16 16 0 0 1 20 0"/><path d="M5 12.5a11 11 0 0 1 14 0"/><path d="M8.5 16.2a6 6 0 0 1 7 0"/></svg><span>تعذّر الاتصال. تحقّق من اتصالك وحاول مرة ثانية. <u>إعادة المحاولة</u></span></div>
+            <div class="bn o"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>تم إنشاء حسابك. أرسلنا رمز التحقق.</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="f-label" style="font-family:var(--font-display);font-size:14px;color:var(--ink);margin-bottom:10px">مؤشّر الخطوة</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-muted);font-weight:600">
+            <span style="width:30px;height:3px;border-radius:2px;background:var(--clay)"></span>
+            <span style="width:22px;height:3px;border-radius:2px;background:var(--line-strong)"></span>
+            <span class="num">1 من 2</span>
+          </div>
+          <p class="f-help" style="margin-top:10px;line-height:1.8">خيطان لا أرقام كبيرة. لا شريط تقدّم مئوي لأن الخطوتين قصيرتان؛ النسبة توحي بعمل أطول مما هو.</p>
+          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+            <span class="pill">ورق + خط 1px</span><span class="pill">ظل واحد فقط</span><span class="pill">لا زجاج ولا توهّج</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · FLOW -->
+  <section>
+    <h2><span class="n">5</span> تجربة المستخدم والتنقّل</h2>
+    <p class="sub">أربع شاشات فقط، ومسارَان لا أكثر. كل انتقال له رجوع واضح، وكل خطأ يبقى في مكانه بدل أن يفتح شاشة جديدة.</p>
+    <div class="card">
+      <div class="flow">
+        <div class="col">
+          <h4>الدخول</h4>
+          <div class="node primary"><b>الإطلاق</b><small>كلمة + خيط · 700ms</small></div>
+          <div class="arrow">↓</div>
+          <div class="node primary"><b>الترحيب</b><small>وعد + 3 نقاط + CTA</small><span class="tagline">نقطة القرار</span></div>
+        </div>
+        <div class="col">
+          <h4>حساب جديد</h4>
+          <div class="node"><b>إنشاء حساب</b><small>هاتف + كلمة مرور 12</small></div>
+          <div class="arrow">↓</div>
+          <div class="node"><b>رمز التحقق</b><small>6 أرقام · إعادة إرسال 60 ث</small></div>
+          <div class="arrow">↓</div>
+          <div class="node"><b>خطأ في الرمز</b><small>6 خانات حمراء + جملة واحدة</small></div>
+        </div>
+        <div class="col">
+          <h4>حساب موجود</h4>
+          <div class="node"><b>تسجيل الدخول</b><small>هاتف + كلمة مرور</small></div>
+          <div class="arrow">↓</div>
+          <div class="node"><b>خطأ دخول</b><small>شريط عام · لا يكشف السبب</small></div>
+          <div class="arrow">↓</div>
+          <div class="node"><b>شبكة/مهلة</b><small>إعادة المحاولة دون فقد الحقول</small></div>
+        </div>
+        <div class="col">
+          <h4>النتيجة</h4>
+          <div class="node terminal"><b>جلسة</b><small>رمز وصول + تحديث</small></div>
+          <div class="arrow">↓</div>
+          <div class="node terminal"><b>المحادثة</b><small>نفس لغة الشاشة الأولى</small></div>
+        </div>
+        <div class="col">
+          <h4>قواعد ثابتة</h4>
+          <div class="node"><b>رجوع أحادي</b><small>سهم واحد، لا قوائم</small></div>
+          <div class="node"><b>لا فقدان إدخال</b><small>الخطأ يحتفظ بالرقم</small></div>
+          <div class="node"><b>لوحة الأرقام</b><small>OTP يفتحها فوراً</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · REPOS -->
+  <section>
+    <h2><span class="n">6</span> تقييم المستودعات الثلاثة</h2>
+    <p class="sub">تم التحقق من المواقع الرسمية والتراخيص. الخلاصة قبل التفاصيل: <b>لا أحدها يوفر مكوّنات Flutter</b>، واثنان منها كتالوجان مدفوعان بلا مستودع عام. لذلك تُستخدم كمراجع للتفاصيل والحركة فقط.</p>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table>
+        <thead><tr><th style="min-width:130px">المستودع</th><th>ما هو فعلاً</th><th>الترخيص والاستخدام التجاري</th><th>التقنية والنشاط</th><th>الفائدة لسُفرة / Flutter</th><th>الحكم</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><b>Skiper UI</b><br><span class="mono">skiper-ui.com</span></td>
+            <td>106+ مكوّن shadcn/Next.js، ملف واحد لكل مكوّن، عبر <span class="mono">npx shadcn add</span>.</td>
+            <td>مجاني ~24 مكوّناً <b>بشرط الإسناد</b>؛ Pro ‏$129 دفعة واحدة بلا إسناد. لا مستودع عام؛ شروط الموقع تمنع إعادة النشر.</td>
+            <td>React + Tailwind + Motion. نشط (مكوّنات 2026).</td>
+            <td>صفر كود Flutter. يُستفاد من <b>انضباط التفاصيل</b>: حالة الحقل، المؤقّت، حركة الأزرار.</td>
+            <td><span class="verdict v-ref">مرجع بصري</span></td>
+          </tr>
+          <tr>
+            <td><b>Animmaster Lib</b><br><span class="mono">animmasterlib.dev</span></td>
+            <td>~300 مكوّن حركة (سكرول، سلايدر، WebGL، نصوص) من مطوّر منفرد.</td>
+            <td>مدفوع ($4.99–$8)؛ يسمح بالاستخدام في مشاريع العملاء وبتعديل الكود، ويمنع إعادة التوزيع. لا مستودع للمكتبة؛ التسليم عبر Drive.</td>
+            <td>60% HTML/CSS/JS، 30% React، 10% Next. لا صلة بـ Flutter.</td>
+            <td>شاشة مصادقة لا تحتاج سكرول ولا WebGL؛ الأفكار غير قابلة للنقل، والإضافة تعني شراءً.</td>
+            <td><span class="verdict v-no">غير مناسب</span></td>
+          </tr>
+          <tr>
+            <td><b>ThreeUI</b><br><span class="mono">threeui.com</span></td>
+            <td>مكوّنات Three.js/WebGL/Shaders وقوالب صفحات، من Meng To.</td>
+            <td>Community على npm بترخيص <b>MIT</b>؛ Pro ‏$299 مدى الحياة مع استخدام تجاري. لا شيء منه Flutter.</td>
+            <td>React 18/19 + three؛ أُطلق Community في أغسطس 2026، واجهته شابة وتتغير.</td>
+            <td>يصلح لصفحة تسويق ويب مستقبلاً. على الجوال يعني WebView أو محرّك 3D ثقيل — عكس هدف الخفة.</td>
+            <td><span class="verdict v-no">خارج النطاق</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="verdict-box">
+      <b>الخلاصة</b>
+      <p>لا نعتمد أي مستودع كاعتماد تقني، ولا نضيف اعتماداً واحداً. نأخذ من Skiper UI تحديداً ثلاثة دروس: (1) الحالة الدقيقة للحقل هي التصميم، (2) الحركة تخدم الفهم ولا تُعرض، (3) كل مكوّن ملف مستقل قابل للفهم. أما ThreeUI وAnimmaster فلا يخدمان شاشة مصادقة موبايل، واستخدامهما سيكون تكلفة بلا فائدة.</p>
+    </div>
+  </section>
+
+  <!-- 7 · DIRECTION B -->
+  <section style="padding-bottom:52px">
+    <h2><span class="n">7</span> الاتجاه البديل B: «ليل الزرقاء»</h2>
+    <p class="sub">اتجاه قوي بصرياً، لكنه يغيّر مزاج المنتج ويرفع كلفة الحالات. معروض للمقارنة، وليس مرشّحاً للاعتماد.</p>
+    <div class="compare">
+      <div>
+        <div class="dark-phone">
+          <div class="glow"></div>
+          <div class="inner">
+            <div class="mini-status"><span>9:41</span><span>▮▮▮</span></div>
+            <div class="dw"><span>سُفرة</span><span class="r"></span><span class="l">SOFRA</span></div>
+            <h3>الليل يفتح<br><em>شهيّته.</em></h3>
+            <p class="dp">اطلب بالكلام، وشوف الأطباق بأسعارها الحقيقية — كأنك تقرأ قائمة على ضوء شمعة.</p>
+            <div class="line"></div>
+            <div class="dbtn">ابدأ الآن</div>
+            <div class="dfine">بيانات اختبارية · لا دفع إلكتروني</div>
+          </div>
+        </div>
+        <div class="compare-label">B · الترحيب</div>
+      </div>
+      <div>
+        <div class="dark-phone">
+          <div class="glow"></div>
+          <div class="inner">
+            <div class="mini-status"><span>9:41</span><span>▮▮▮</span></div>
+            <div class="dw"><span>سُفرة</span><span class="r"></span><span class="l">SOFRA</span></div>
+            <h3 style="font-size:24px;margin:34px 0 0">أدخل الرمز</h3>
+            <p class="dp" style="margin-top:6px">أرسلناه إلى +962 79 123 4567</p>
+            <div class="otp-row"><span class="dc">4</span><span class="dc">8</span><span class="dc">2</span><span class="dc a"></span><span class="dc e"></span><span class="dc e"></span></div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:rgba(255,248,238,.55);margin-top:16px">
+              <span>إعادة الإرسال</span><span>00:47</span>
+            </div>
+            <div class="dbtn" style="opacity:.45">تأكيد</div>
+            <div class="dfine">لوحة الأرقام فاتحة — تباين مفاجئ</div>
+            <div style="height:150px;border-radius:14px 14px 0 0;background:#e9e2d7;margin:14px -22px -22px;display:flex;align-items:center;justify-content:center;color:#8a7a6b;font-size:9.5px;letter-spacing:.02em">لوحة أرقام النظام — فاتحة دائماً</div>
+          </div>
+        </div>
+        <div class="compare-label">B · التحقق OTP</div>
+      </div>
+    </div>
+    <div class="two" style="margin-top:20px">
+      <div class="card">
+        <b style="font-size:13px;display:block;margin-bottom:8px">ما ينجح فيه B</b>
+        <ul class="pros">
+          <li><span class="p">＋</span><span>شاشة ترحيب لا تُنسى، مناسبة لصورة الإطلاق والتسويق.</span></li>
+          <li><span class="p">＋</span><span>الباذنجان/الزعفران يعطي إحساس مطعم ليلي فاخر.</span></li>
+          <li><span class="p">＋</span><span>يميّز سُفرة عن كل تطبيقات التوصيل الفاتحة.</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <b style="font-size:13px;display:block;margin-bottom:8px">لماذا لا يُرشَّح الآن</b>
+        <ul class="pros">
+          <li><span class="m">−</span><span>لوحة مفاتيح النظام فاتحة دائماً؛ الشاشة الغامقة + كيبورد فاتح + ورقة OTP = ثلاث طبقات متضاربة.</span></li>
+          <li><span class="m">−</span><span>حقول الإدخال والتحقق في وضع داكن تفقد الوضوح الذي يحتاجه نموذج من خطوتين.</span></li>
+          <li><span class="m">−</span><span>يقطع الاستمرارية مع كتالوج وسلة ومحادثة فاتحة، فيصير الدخول «تطبيقاً آخر».</span></li>
+          <li><span class="m">−</span><span>يكلّف ضعف الحالات في Flutter (ألوان حالة لكل مكوّن، تباين، ظلال).</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="verdict-box">
+      <b>الترشيح: الاتجاه A</b>
+      <p>A هو امتداد للهوية القائمة لا إعادة اختراع لها؛ يقود المستخدم من الورق إلى المحادثة بلا انقطاع بصري، ويظل مقروءاً في أسوأ ظرف (شمس الزرقاء، شاشة قديمة، كيبورد مفتوح). ويُحتفظ بلمسة B حيث تنفع: شاشة الإطلاق والباذنجان في التوست والأشرطة الغامقة.</p>
+    </div>
+  </section>
+
+  <!-- 8 · CONSISTENCY -->
+  <section>
+    <h2><span class="n">8</span> الاتساق مع بقية واجهات سُفرة</h2>
+    <div class="two">
+      <div class="card">
+        <p style="font-size:12.5px;line-height:1.9;color:var(--ink-soft);margin:0">
+          الشاشة لا تعرّف نظاماً جديداً؛ تستهلك نفس الرموز. أي شاشة قادمة (المحادثة، بطاقة الفرع، السلة، الطلب) ترث منها بلا قرارات لونية جديدة:
+        </p>
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;font-size:11.5px">
+          <div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding-bottom:7px"><span>اللون والخلفية</span><span class="mono" style="direction:ltr">globals.css → SofraColors</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding-bottom:7px"><span>الزر والحقل والشريحة</span><span class="mono" style="direction:ltr">ui/button · ui/field · ui/chip</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding-bottom:7px"><span>الخط الفاصل والخيط</span><span class="mono" style="direction:ltr">.khayt</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px"><span>القفل النصّي للعلامة</span><span class="mono" style="direction:ltr">brand/wordmark</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <b style="font-size:13px;display:block;margin-bottom:10px">شبكة القياس</b>
+        <div style="display:flex;gap:6px;align-items:flex-end;margin-bottom:12px">
+          <span style="width:4px;height:4px;background:var(--clay)"></span>
+          <span style="width:8px;height:8px;background:var(--clay)"></span>
+          <span style="width:12px;height:12px;background:var(--clay)"></span>
+          <span style="width:16px;height:16px;background:var(--clay)"></span>
+          <span style="width:24px;height:24px;background:var(--clay)"></span>
+          <span style="width:32px;height:32px;background:var(--clay)"></span>
+          <span style="width:48px;height:48px;background:var(--clay)"></span>
+          <span style="width:64px;height:64px;background:var(--clay)"></span>
+        </div>
+        <p class="t-micro" style="margin:0;line-height:1.8">4 · 8 · 12 · 16 · 24 · 32 · 48 · 64. هوامش الشاشة 24. نصف الأقطار: حقل 15–16، بطاقة 20، ورقة 28، زر 999، هاتف 46. الظل مستوى واحد للبطاقة وآخر للورقة المرتفعة — لا أكثر.</p>
+        <b style="font-size:13px;display:block;margin:14px 0 6px">الحركة</b>
+        <div class="motion">
+          <div class="m-card"><b>دخول</b><span>شفافية + إزاحة 8px</span><code>180–240ms</code></div>
+          <div class="m-card"><b>خطأ</b><span>اهتزاز 2px مرة واحدة</span><code>160ms</code></div>
+          <div class="m-card"><b>انتقال</b><span>تلاشي الورقة</span><code>220ms</code></div>
+        </div>
+        <p class="t-micro" style="margin:10px 0 0">منحنى <span class="mono">cubic-bezier(.2,.7,.2,1)</span>، وكل الحركة تُلغى مع <span class="mono">prefers-reduced-motion</span>. لا Parallax ولا Lottie ولا فيديو.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span><b>الحالة:</b> تصميم للمراجعة فقط · لم يُعدَّل أي ملف تطبيق، ولا API، ولا قاعدة بيانات.</span>
+    <span>SOFRA · المرحلة الأولى · 2026-11-23</span>
+  </footer>
+</div>
+</body>
+</html>

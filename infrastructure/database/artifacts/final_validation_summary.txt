@@ -1,0 +1,117 @@
+SOFRA DATABASE INFRASTRUCTURE — FINAL VALIDATION SUMMARY
+Generated: 2026-11-20 UTC
+Canonical repo: C:\dev\SOFRA
+Branch: master
+HEAD: 2c893c071228bc9effe8c988757d7cab1f0e11d3
+Target revision: d20261120pyld
+
+[GATE] Stack health
+Command: .\Invoke-DatabaseHealthCheck.ps1
+Status: PASSED
+Exit: 0
+Evidence: console output; PostgreSQL 18.7, both databases, 7 mandatory extensions each.
+
+[GATE] Alembic validation
+Command: .\Invoke-AlembicValidation.ps1
+Status: PASSED
+Exit: 0
+Evidence: alembic_validation_summary.txt, alembic_heads.txt, alembic_history.txt,
+          alembic_validation_upgrade.sql, alembic_validation_downgrade.sql
+Result: HEADS_COUNT=1, HEAD=d20261120pyld (head), RESULT=PASS.
+
+[GATE] Extension functionality
+Command: .\Invoke-ExtensionVerification.ps1
+Status: PASSED
+Exit: 0
+Evidence: extension_verification_20261120T025357Z.txt
+Result: RESULT=PASS; pg_cron installed only in postgres; cron.job count 0.
+
+[GATE] Schema, privileges, and data verification
+Command: .\Invoke-SchemaVerification.ps1
+Status: PASSED
+Exit: 0
+Evidence: schema_verification_20261120T025357Z.txt
+Result: both databases at d20261120pyld; 50 tables, 661 constraints, 133 indexes,
+        9 non-internal triggers each; SUMMARY=failures=0.
+
+[GATE] Application connectivity and isolation
+Command: .\Invoke-ApplicationConnectivity.ps1
+Status: PASSED
+Exit: 0
+Evidence: application_connectivity_20261120T025745Z.txt
+Result: 7 positive role/database connections passed; 2 negative cross-database
+        connection attempts correctly refused; SUMMARY=failures=0.
+
+[GATE] Full relevant database test suite
+Command: .\Run-DatabaseTests.ps1
+Status: PASSED
+Exit: 0
+Evidence: database_tests_20261120T025541Z.txt
+Result: 80 passed, 621 warnings in 10.93s; DEV_ISOLATION_OK; DATABASE_TESTS_PASSED.
+
+[GATE] Restart persistence
+Command: .\Invoke-RestartPersistenceCheck.ps1
+Status: PASSED
+Exit: 0
+Evidence: restart_persistence_20261120T025607Z.txt
+Result: container ID, volume sofra_infra_pgdata, port 127.0.0.1:55620, server
+        version, snapshots, and both revisions unchanged; SUMMARY=failures=0.
+
+[GATE] Final-state backup/restore — sofra_dev
+Command: .\Invoke-BackupRestoreVerification.ps1 -Database sofra_dev
+Status: PASSED
+Exit: 0
+Evidence: backup_restore_verification_sofra_dev_20261120T025627Z.txt
+Backup: sofra_dev_20261120T025630Z.dump, 197925 bytes, 429 TOC entries
+Target: sofra_restore_verify_sofra_dev_20261120T025627Z (new, retained)
+
+[GATE] Final-state backup/restore — sofra_test
+Command: .\Invoke-BackupRestoreVerification.ps1 -Database sofra_test
+Status: PASSED
+Exit: 0
+Evidence: backup_restore_verification_sofra_test_20261120T025647Z.txt
+Backup: sofra_test_20261120T025651Z.dump, 636347 bytes, 429 TOC entries
+Target: sofra_restore_verify_sofra_test_20261120T025647Z (new, retained)
+
+[GATE] Pre-migration backup/restore — sofra_dev
+Command: .\Invoke-BackupRestoreVerification.ps1 -Database sofra_dev
+Status: PASSED
+Exit: 0
+Evidence: backup_restore_verification_sofra_dev_20261120T024858Z.txt
+Backup: sofra_dev_20261120T024900Z.dump, 6336 bytes, 36 TOC entries
+Target: sofra_restore_verify_sofra_dev_20261120T024858Z (new, retained)
+
+[GATE] Pre-final backup/restore — sofra_test
+Command: .\Invoke-BackupRestoreVerification.ps1 -Database sofra_test
+Status: PASSED
+Exit: 0
+Evidence: backup_restore_verification_sofra_test_20261120T024914Z.txt
+Backup: sofra_test_20261120T024916Z.dump, 636347 bytes, 429 TOC entries
+Target: sofra_restore_verify_sofra_test_20261120T024914Z (new, retained)
+
+[GATE] Guarded dev migration
+Command: .\Invoke-SofraDevMigration.ps1 -ConfirmDev -BackupVerificationArtifact <pre-migration artifact>
+Status: PREFLIGHT PASSED then APPLY PASSED
+Exit: 0
+Evidence: sofra_dev_migration_20261120T025107Z.txt, sofra_dev_migration_20261120T025115Z.txt
+
+[STATIC] Full backend Ruff review
+Command: python -m ruff check . --output-format concise
+Status: REVIEWED — 40 remaining pre-existing findings outside the database scope
+Exit: 1 (expected while those findings remain)
+Evidence: ruff_final_20261120T025522Z.txt
+Database-related finding fixed: 3 E501 in backend/tests/test_dev_provisioning.py.
+
+[STATIC] Scoped Ruff check
+Command: python -m ruff check <database test files> <connectivity helper>
+Status: PASSED
+Exit: 0
+Evidence: ruff_scoped_20261120T025802Z.txt
+
+[SAFETY] Ownership and conflict audit
+Evidence: docs/database-infrastructure/SAFETY_AUDIT_ARTIFACT.md
+Status: NO CONFLICT — AI Assistant/Freebuff use separate PostgreSQL instances and roles.
+
+OVERALL: GO
+No failed, skipped, or blocked database infrastructure gate. The only nonzero static
+check is the full-backend Ruff baseline, documented as out of scope with file locations.

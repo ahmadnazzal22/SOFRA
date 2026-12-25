@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useState,
 } from "react";
 
@@ -15,30 +14,24 @@ import {
   Button,
   Card,
   CardBody,
-  CardHead,
   EmptyState,
   ErrorState,
   Field,
   Input,
   Select,
   Spinner,
-  Switch,
-  Tabs,
-  TabPanel,
   ActiveBadge,
   PermissionDenied,
   Alert,
-  Modal,
   PageHead,
 } from "@/app/components/ui";
 import { usePermissions, PermissionGate } from "@/app/components/permission-gate";
 import { useStore } from "@/app/components/store-provider";
 import { useAuth } from "@/app/components/auth-provider";
-import { useI18n, type Translate } from "@/app/components/locale-provider";
+import { useI18n } from "@/app/components/locale-provider";
 import {
   login,
   logout,
-  listStores,
   listBranches,
   createBranch,
   getMenuCatalog,
@@ -57,7 +50,7 @@ import type {
   BranchCreatePayload,
 } from "@/app/lib/types";
 import { PERMISSIONS } from "@/app/lib/permissions";
-import { formatPrice, formatClock, formatDateTime, weekdayName } from "@/app/lib/format";
+import { formatDateTime } from "@/app/lib/format";
 
 type View =
   | "dashboard"
@@ -250,7 +243,7 @@ export default function RestaurantPage() {
 
 function RestaurantPageBody() {
   const { t } = useI18n();
-  const { status, signIn, signOut } = useAuth();
+  const { status, signOut } = useAuth();
   const {
     stores,
     loading: storesLoading,
@@ -421,7 +414,6 @@ function RestaurantShell({ store, onLogout, view, setView, toast }: RestaurantSh
 
   const side = dir === "rtl" ? "right" : "left";
   const start = dir === "rtl" ? "right" : "left";
-  const end = dir === "rtl" ? "left" : "right";
 
   return (
     <div style={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }}>
@@ -564,12 +556,12 @@ function RestaurantShell({ store, onLogout, view, setView, toast }: RestaurantSh
           </div>
         </header>
         <div style={{ flex: 1, overflowY: "auto", padding: "var(--s-6) var(--s-5) var(--s-9)" }}>
-          {view === "dashboard" && <RestaurantDashboard toast={toast} />}
+          {view === "dashboard" && <RestaurantDashboard />}
           {view === "branches" && <RestaurantBranches toast={toast} />}
-          {view === "menu" && <RestaurantMenu toast={toast} />}
+          {view === "menu" && <RestaurantMenu />}
           {view === "orders" && <RestaurantOrders toast={toast} />}
-          {view === "staff" && <RestaurantStaff toast={toast} />}
-          {view === "settings" && <RestaurantSettings toast={toast} />}
+          {view === "staff" && <RestaurantStaff />}
+          {view === "settings" && <RestaurantSettings />}
         </div>
       </main>
     </div>
@@ -578,7 +570,7 @@ function RestaurantShell({ store, onLogout, view, setView, toast }: RestaurantSh
 
 /* ------------------------------------------------------------------ dashboard */
 
-function RestaurantDashboard({ toast }: { toast: (t: Omit<Toast, "id">) => void }) {
+function RestaurantDashboard() {
   const { t } = useI18n();
   const { selectedStoreId } = useStore();
   const [stats, setStats] = useState<{ total: number; pending: number; active: number; delivered: number } | null>(null);
@@ -784,7 +776,7 @@ function RestaurantBranches({ toast }: { toast: (t: Omit<Toast, "id">) => void }
 
 /* ------------------------------------------------------------------ menu */
 
-function RestaurantMenu({ toast }: { toast: (t: Omit<Toast, "id">) => void }) {
+function RestaurantMenu() {
   const { t } = useI18n();
   const { selectedStoreId } = useStore();
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -829,8 +821,6 @@ function RestaurantMenu({ toast }: { toast: (t: Omit<Toast, "id">) => void }) {
         <MenuCatalogView
           storeId={selectedStoreId}
           branchId={selectedBranch.id}
-          branchName={selectedBranch.name}
-          toast={toast}
         />
       ) : (
         <EmptyState title={t("menu.noBranch")} />
@@ -839,8 +829,9 @@ function RestaurantMenu({ toast }: { toast: (t: Omit<Toast, "id">) => void }) {
   );
 }
 
-function MenuCatalogView({ storeId, branchId, branchName, toast }: { storeId: string; branchId: string; branchName: string; toast: (t: Omit<Toast, "id">) => void }) {
+function MenuCatalogView({ storeId, branchId }: { storeId: string; branchId: string }) {
   const { t } = useI18n();
+  const { toast } = useToast();
   const [menus, setMenus] = useState<Menu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<MenuCatalog | null>(null);
@@ -939,10 +930,6 @@ function MenuCatalogView({ storeId, branchId, branchName, toast }: { storeId: st
             </h2>
             <CatalogRenderer
               catalog={catalog}
-              toast={toast}
-              storeId={storeId}
-              branchId={branchId}
-              menuId={selectedMenu.id}
               handleSetPrice={handleSetPrice}
               editingItem={editingItem}
               priceValue={priceValue}
@@ -960,10 +947,6 @@ function MenuCatalogView({ storeId, branchId, branchName, toast }: { storeId: st
 
 function CatalogRenderer({
   catalog,
-  toast,
-  storeId,
-  branchId,
-  menuId,
   handleSetPrice,
   editingItem,
   priceValue,
@@ -971,10 +954,6 @@ function CatalogRenderer({
   setEditingItem,
 }: {
   catalog: MenuCatalog | null;
-  toast: (t: Omit<Toast, "id">) => void;
-  storeId: string;
-  branchId: string;
-  menuId: string;
   handleSetPrice: (itemId: string, branchItem: { price: string; currency: string; is_available: boolean } | null) => void;
   editingItem: string | null;
   priceValue: string;
@@ -1233,7 +1212,7 @@ function RestaurantOrders({ toast }: { toast: (t: Omit<Toast, "id">) => void }) 
 
 /* ------------------------------------------------------------------ staff */
 
-function RestaurantStaff({ toast }: { toast: (t: Omit<Toast, "id">) => void }) {
+function RestaurantStaff() {
   const { t } = useI18n();
   const { selectedStoreId } = useStore();
   const { can } = usePermissions();
@@ -1296,7 +1275,7 @@ function RestaurantStaff({ toast }: { toast: (t: Omit<Toast, "id">) => void }) {
 
 /* ------------------------------------------------------------------ settings */
 
-function RestaurantSettings({ toast }: { toast: (t: Omit<Toast, "id">) => void }) {
+function RestaurantSettings() {
   const { t } = useI18n();
   const { selectedStore, permissions } = useStore();
 

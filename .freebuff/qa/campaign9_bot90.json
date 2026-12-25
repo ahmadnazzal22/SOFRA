@@ -1,0 +1,82 @@
+{
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "failed": 0
+  },
+  "p50_s": 0.102,
+  "p95_s": 0.181,
+  "max_s": 0.387,
+  "rows": [
+    {
+      "case": "tool_search_sweets",
+      "ok": true,
+      "status": 200,
+      "s": 0.387,
+      "detail": "{\"query\": \"حلويات\", \"results\": [{\"brand_id\": \"f2f90757-05a5-4368-8258-e5dff4481ba7\", \"brand_name\": \"حلويات إبراهيم القاضي\", \"branch_id\": \"7c9d9def-5060-4960-92bd-c2afc24ed31c\", \"br"
+    },
+    {
+      "case": "tool_search_restaurants",
+      "ok": true,
+      "status": 200,
+      "s": 0.181,
+      "detail": "{\"results\": [{\"id\": \"00b3e740-dbf5-49d1-b28d-5d2502d8c98d\", \"store_id\": \"209ce5a6-8f74-4b1d-a8fd-e0b584880e32\", \"brand_id\": \"d0ff4ae7-52ef-42eb-a7b9-ed72ee687d8f\", \"name\": \"ابناء ا"
+    },
+    {
+      "case": "tool_track_not_found_404",
+      "ok": true,
+      "status": 404,
+      "s": 0.179,
+      "detail": "{'detail': 'Order not found.'}"
+    },
+    {
+      "case": "chat_track_clarifies_fast",
+      "ok": true,
+      "status": 200,
+      "s": 0.055,
+      "detail": "أي طلب تود متابعة حالته؟"
+    },
+    {
+      "case": "chat_track_real_id",
+      "ok": true,
+      "status": 200,
+      "s": 0.079,
+      "detail": "حالة طلبك الآن: جاهز."
+    },
+    {
+      "case": "chat_wifi_out_of_scope",
+      "ok": true,
+      "status": 200,
+      "s": 0.072,
+      "detail": "مش متأكد من هالسؤال، وما عندي معلومة موثقة عنه. بقدر أساعدك بطلب طعام أو مطاعم أو تتبع طلبك — شو بدك تطلب؟"
+    },
+    {
+      "case": "chat_generic_food_grounded_fast",
+      "ok": true,
+      "status": 200,
+      "s": 0.125,
+      "detail": "أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• المشروبات — 0.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد — 4.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد دجاج 16 قطعة — 16.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد دجاج 4 قطع — 4.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بوستد دجاج 8 قطع — 8.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1"
+    },
+    {
+      "case": "chat_recommend_grounded_fast",
+      "ok": true,
+      "status": 200,
+      "s": 0.135,
+      "detail": "أكيد! لقيتلك هالأصناف، شوف شو بناسبك:\n• المشروبات — 0.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد — 4.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد دجاج 16 قطعة — 16.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بروستد دجاج 4 قطع — 4.50 د.أ — ابناء ابو وجيه — فرع تجريبي 1\n• بوستد دجاج 8 قطع — 8.00 د.أ — ابناء ابو وجيه — فرع تجريبي 1"
+    },
+    {
+      "case": "tool_delivery_invalid_422",
+      "ok": true,
+      "status": 422,
+      "s": 0.065,
+      "detail": "{'detail': 'Assistant tool arguments are invalid.'}"
+    },
+    {
+      "case": "chat_long_history_track",
+      "ok": true,
+      "status": 200,
+      "s": 0.068,
+      "detail": "أي طلب تود متابعة حالته؟"
+    }
+  ]
+}

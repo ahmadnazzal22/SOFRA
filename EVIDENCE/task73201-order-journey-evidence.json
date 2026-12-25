@@ -1,0 +1,661 @@
+{
+  "task": "73201",
+  "started_at": "2026-12-25T00:36:33.661208+00:00",
+  "database": {
+    "name": "sofra_test_task73201",
+    "port": 51662,
+    "data_dir": "C:\\dev\\SOFRA\\sofra-task73201-pg-f7dtcocx\\data",
+    "url_role": "sofra",
+    "identity": {
+      "current_database": "sofra_test_task73201",
+      "inet_server_port": 51662,
+      "current_user": "sofra",
+      "server_address": "127.0.0.1/32"
+    },
+    "postgres_version": "PostgreSQL 18.7 on x86_64-windows",
+    "alembic_head": "merge_pwchange_testotp"
+  },
+  "catalog": {
+    "seed_counts": {
+      "branches": 22,
+      "items": 1152,
+      "branch_items": 1152
+    },
+    "branch_id": "09128743-0053-40df-b12d-62bb3b6572d8",
+    "branch_name": "برجر ميكرز — فرع تجريبي 1",
+    "items": [
+      {
+        "item_id": "010a0e44-e415-4877-88b1-99c6d547fc26",
+        "name": "وجبة سماش تريبل تشكن",
+        "branch_item_id": "fd33618e-675b-4af3-99c2-47f166dc35b6",
+        "price": "4.740",
+        "currency": "JOD"
+      },
+      {
+        "item_id": "0127408b-524b-4cc0-9e10-9c5c0b64337f",
+        "name": "وجبة دبل ميكرز لحمة",
+        "branch_item_id": "a38561e3-e2b9-4cf0-aca5-e677b9e749a4",
+        "price": "4.270",
+        "currency": "JOD"
+      },
+      {
+        "item_id": "0ba9d539-443f-4d62-b19d-bfb1b55ccfa0",
+        "name": "وجبة دبل سماش بيف",
+        "branch_item_id": "7180647b-7431-439f-a52e-69b9902e4272",
+        "price": "4.030",
+        "currency": "JOD"
+      }
+    ]
+  },
+  "customers": {
+    "A": {
+      "id": "bfcfddab-d188-416f-a05e-6e3c37878f53",
+      "phone": "+962790073201"
+    },
+    "B": {
+      "id": "15798ce0-542e-40ba-a847-2a8aeeddda8a",
+      "phone": "+962790073202"
+    }
+  },
+  "journey": {
+    "quote": {
+      "branch_id": "09128743-0053-40df-b12d-62bb3b6572d8",
+      "currency": "JOD",
+      "subtotal": "13.750",
+      "delivery_fee": "0.750",
+      "total": "14.500",
+      "delivery_fee_source": "test_fixture",
+      "is_test_order": true,
+      "items": [
+        {
+          "item_id": "010a0e44-e415-4877-88b1-99c6d547fc26",
+          "item_name": "وجبة سماش تريبل تشكن",
+          "quantity": 2,
+          "unit_price": "4.740",
+          "currency": "JOD",
+          "line_total": "9.480",
+          "discount_amount": "0.000"
+        },
+        {
+          "item_id": "0127408b-524b-4cc0-9e10-9c5c0b64337f",
+          "item_name": "وجبة دبل ميكرز لحمة",
+          "quantity": 1,
+          "unit_price": "4.270",
+          "currency": "JOD",
+          "line_total": "4.270",
+          "discount_amount": "0.000"
+        }
+      ],
+      "promotion_discount": "0.000",
+      "delivery_discount": "0.000",
+      "loyalty_discount": "0.000",
+      "discount_total": "0.000",
+      "loyalty_points_redeemed": 0,
+      "delivery_distance_m": 0,
+      "delivery_breakdown": {
+        "currency": "JOD",
+        "distance_m": 0,
+        "distance_km": "0",
+        "distance_basis": "straight_line",
+        "base_fee": "0.750",
+        "included_distance_m": 0,
+        "chargeable_distance_m": 0,
+        "per_km_fee": "0.000",
+        "distance_charge": "0.000",
+        "fuel_adjustment": "0.000",
+        "zone_name": null,
+        "zone_multiplier": "1.000",
+        "zone_adjustment": "0.000",
+        "subtotal_before_clamp": "0.750",
+        "min_fee": "0.750",
+        "max_fee": "0.750",
+        "total_fee": "0.750",
+        "free_delivery_applied": false,
+        "clamped": false,
+        "notes": [
+          "Test fixture delivery fee."
+        ]
+      },
+      "applied_promotions": [],
+      "loyalty_points_balance": 0,
+      "max_redeemable_points": 0,
+      "quote_fingerprint": "334f01c70aa6e7683cc0c9f6cb83c0c1f1a6112ba161c0d2eb20268609b0c5a7",
+      "issued_at": "2026-12-25T00:36:55.150360Z",
+      "expires_at": "2026-12-25T00:46:55.150360Z"
+    },
+    "order": {
+      "id": "fd11a512-2348-48be-9ce0-7c0dbd4d306d",
+      "customer_id": "bfcfddab-d188-416f-a05e-6e3c37878f53",
+      "branch_id": "09128743-0053-40df-b12d-62bb3b6572d8",
+      "store_id": "ed8e108a-146e-4413-bd7d-dfed8dab9053",
+      "status": "pending",
+      "payment_status": "unpaid",
+      "currency": "JOD",
+      "subtotal": "13.750",
+      "delivery_fee": "0.750",
+      "delivery_fee_source": "test_fixture",
+      "promotion_discount": "0.000",
+      "delivery_discount": "0.000",
+      "loyalty_discount": "0.000",
+      "discount_total": "0.000",
+      "loyalty_points_redeemed": 0,
+      "coupon_code": null,
+      "delivery_distance_m": 0,
+      "delivery_fee_breakdown": {
+        "currency": "JOD",
+        "distance_m": 0,
+        "distance_km": "0",
+        "distance_basis": "straight_line",
+        "base_fee": "0.750",
+        "included_distance_m": 0,
+        "chargeable_distance_m": 0,
+        "per_km_fee": "0.000",
+        "distance_charge": "0.000",
+        "fuel_adjustment": "0.000",
+        "zone_name": null,
+        "zone_multiplier": "1.000",
+        "zone_adjustment": "0.000",
+        "subtotal_before_clamp": "0.750",
+        "min_fee": "0.750",
+        "max_fee": "0.750",
+        "total_fee": "0.750",
+        "free_delivery_applied": false,
+        "clamped": false,
+        "applied_rule": "test_fixture",
+        "notes": [
+          "Test fixture delivery fee."
+        ]
+      },
+      "promotion_snapshot": {
+        "currency": "JOD",
+        "subtotal": "13.750",
+        "delivery_fee": "0.750",
+        "order_discount": "0.000",
+        "delivery_discount": "0.000",
+        "applied": [],
+        "delivery_funding": null,
+        "rejected": [],
+        "loyalty": {
+          "points_redeemed": 0,
+          "discount": "0.000",
+          "reward_id": null
+        },
+        "coupon_codes": []
+      },
+      "total": "14.500",
+      "delivery_address": "عمّان - شارع المدينة المنورة - مبنى 12",
+      "latitude": "32.085",
+      "longitude": "36.105",
+      "is_test_order": true,
+      "cancel_request_by": null,
+      "cancel_request_status": null,
+      "cancel_request_reason": null,
+      "created_at": "2026-12-25T03:36:55.192447+03:00",
+      "updated_at": "2026-12-25T03:36:55.192447+03:00",
+      "items": [
+        {
+          "id": "08757c19-588f-43f4-8f09-bcf98044f6a1",
+          "item_id": "010a0e44-e415-4877-88b1-99c6d547fc26",
+          "item_name": "وجبة سماش تريبل تشكن",
+          "item_description": "تريبل تشكن سماش 210غ مع جبنة شيدر، صوص\nسماش، خس ومخلل بخبز بطاطا مكرمل, بطاطا , مشروب محلي. --- **4.74\nدينار أردني**",
+          "quantity": 2,
+          "unit_price": "4.740",
+          "currency": "JOD",
+          "line_total": "9.480",
+          "discount_amount": "0.000"
+        },
+        {
+          "id": "6c06b61a-6793-4c73-bdb2-cb57011abfe6",
+          "item_id": "0127408b-524b-4cc0-9e10-9c5c0b64337f",
+          "item_name": "وجبة دبل ميكرز لحمة",
+          "item_description": "قطعتين لحمة 60 غرام، خس، مخلل، بصل، جبنة،\nمايونيز، خردل، كاتشب مع بطاطا مقلية ومشروب. --- **4.27 دينار أردني**",
+          "quantity": 1,
+          "unit_price": "4.270",
+          "currency": "JOD",
+          "line_total": "4.270",
+          "discount_amount": "0.000"
+        }
+      ],
+      "events": [
+        {
+          "id": "251660a1-d7fe-4837-aa50-2c0cf7a0e000",
+          "actor_user_id": "bfcfddab-d188-416f-a05e-6e3c37878f53",
+          "actor_type": "customer",
+          "event_type": "status_transition",
+          "previous_status": null,
+          "new_status": "pending",
+          "reason": null,
+          "created_at": "2026-12-25T03:36:55.277670+03:00"
+        }
+      ]
+    },
+    "db_order": {
+      "id": "fd11a512-2348-48be-9ce0-7c0dbd4d306d",
+      "customer_id": "bfcfddab-d188-416f-a05e-6e3c37878f53",
+      "branch_id": "09128743-0053-40df-b12d-62bb3b6572d8",
+      "store_id": "ed8e108a-146e-4413-bd7d-dfed8dab9053",
+      "status": "pending",
+      "payment_status": "unpaid",
+      "currency": "JOD",
+      "subtotal": "13.750",
+      "delivery_fee": "0.750",
+      "delivery_fee_source": "test_fixture",
+      "discount_total": "0.000",
+      "total": "14.500",
+      "delivery_address": "عمّان - شارع المدينة المنورة - مبنى 12",
+      "is_test_order": true,
+      "idempotency_key": "task73201-order-1",
+      "request_hash": "f4507f7ed0437f4efb7c962fbf2c93469a9c53850c5f3a6f078b07b387c64351",
+      "created_at": "2026-12-25T03:36:55.192447+03:00",
+      "items": [
+        {
+          "item_id": "010a0e44-e415-4877-88b1-99c6d547fc26",
+          "item_name": "وجبة سماش تريبل تشكن",
+          "quantity": 2,
+          "unit_price": "4.740",
+          "currency": "JOD",
+          "line_total": "9.480",
+          "discount_amount": "0.000"
+        },
+        {
+          "item_id": "0127408b-524b-4cc0-9e10-9c5c0b64337f",
+          "item_name": "وجبة دبل ميكرز لحمة",
+          "quantity": 1,
+          "unit_price": "4.270",
+          "currency": "JOD",
+          "line_total": "4.270",
+          "discount_amount": "0.000"
+        }
+      ],
+      "events": [
+        {
+          "event_type": "status_transition",
+          "previous_status": null,
+          "new_status": "pending",
+          "actor_type": "customer"
+        }
+      ]
+    },
+    "order_ids": [
+      "fd11a512-2348-48be-9ce0-7c0dbd4d306d",
+      "94c9a7ee-1a61-4b52-857d-33229061df11",
+      "c89b22a0-8214-4977-8b39-0367ad42d64a"
+    ],
+    "final_order_counts": {
+      "A": 4,
+      "B": 0
+    }
+  },
+  "checks": [
+    {
+      "name": "isolated database identity is sofra_test_task73201 on the task port",
+      "passed": true,
+      "detail": {
+        "database": "sofra_test_task73201",
+        "port": 51662
+      }
+    },
+    {
+      "name": "application role is the non-superuser 'sofra'",
+      "passed": true,
+      "detail": {
+        "role": "sofra"
+      }
+    },
+    {
+      "name": "alembic migrations reached a single head",
+      "passed": true,
+      "detail": {
+        "head": "merge_pwchange_testotp"
+      }
+    },
+    {
+      "name": "approved test catalog seeded",
+      "passed": true,
+      "detail": {
+        "branches": 22,
+        "items": 1152,
+        "branch_items": 1152
+      }
+    },
+    {
+      "name": "catalog search answered through the Next BFF",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "body": "{\"query\":\"\",\"results\":[{\"brand_id\":\"5d63d5ec-d6e1-4837-87fc-f711cba887dd\",\"brand_name\":\"برجر ميكرز\",\"branch_id\":\"09128743-0053-40df-b12d-62bb3b6572d8\",\"branch_name\":\"برجر ميكرز — فرع تجريبي 1\",\"addres"
+      }
+    },
+    {
+      "name": "customer sign-in through the Next BFF",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "body": "{\"authenticated\":true,\"requires_password_change\":false}"
+      }
+    },
+    {
+      "name": "BFF issued the session cookies",
+      "passed": true,
+      "detail": {
+        "cookies": [
+          "sofra_access",
+          "sofra_refresh"
+        ]
+      }
+    },
+    {
+      "name": "session belongs to the seeded customer",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "body": "{\"id\":\"bfcfddab-d188-416f-a05e-6e3c37878f53\",\"phone_e164\":\"+962790073201\",\"status\":\"active\",\"phone_verified_at\":\"2026-12-25T03:36:48.921074+03:00\",\"full_name\":null,\"profile_completed\":false,\"email\":nu"
+      }
+    },
+    {
+      "name": "backend quoted the cart",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "body": "{\"branch_id\":\"09128743-0053-40df-b12d-62bb3b6572d8\",\"currency\":\"JOD\",\"subtotal\":\"13.750\",\"delivery_fee\":\"0.750\",\"total\":\"14.500\",\"delivery_fee_source\":\"test_fixture\",\"is_test_order\":true,\"items\":[{\"item_id\":\"010a0e44-e415-4877-88b1-99c6d547fc26\",\"item_name\":\"وجبة سماش تريبل تشكن\",\"quantity\":2,\"unit_price\":\"4.740\",\"currency\":\"JOD\",\"line_total\":\"9.480\",\"discount_amount\":\"0.000\"},{\"item_id\":\"0127408b"
+      }
+    },
+    {
+      "name": "order created through Next BFF -> FastAPI -> PostgreSQL",
+      "passed": true,
+      "detail": {
+        "status": 201,
+        "body": "{\"id\":\"fd11a512-2348-48be-9ce0-7c0dbd4d306d\",\"customer_id\":\"bfcfddab-d188-416f-a05e-6e3c37878f53\",\"branch_id\":\"09128743-0053-40df-b12d-62bb3b6572d8\",\"store_id\":\"ed8e108a-146e-4413-bd7d-dfed8dab9053\",\"status\":\"pending\",\"payment_status\":\"unpaid\",\"currency\":\"JOD\",\"subtotal\":\"13.750\",\"delivery_fee\":\"0.750\",\"delivery_fee_source\":\"test_fixture\",\"promotion_discount\":\"0.000\",\"delivery_discount\":\"0.000\",\"loyalty_discount\":\"0.000\",\"discount_total\":\"0.000\",\"loyalty_points_redeemed\":0,\"coupon_code\":null,\"delivery_distance_m\":0,\"delivery_fee_breakdown\":{\"currency\":\"JOD\",\"distance_m\":0,\"distance_km\":\"0\",\"di"
+      }
+    },
+    {
+      "name": "order row persisted in the isolated database",
+      "passed": true,
+      "detail": {
+        "order_id": "fd11a512-2348-48be-9ce0-7c0dbd4d306d"
+      }
+    },
+    {
+      "name": "order is owned by the signed-in customer",
+      "passed": true,
+      "detail": {
+        "customer_id": "bfcfddab-d188-416f-a05e-6e3c37878f53"
+      }
+    },
+    {
+      "name": "order is a test order in pending/unpaid state",
+      "passed": true,
+      "detail": {
+        "is_test_order": true,
+        "status": "pending",
+        "payment_status": "unpaid"
+      }
+    },
+    {
+      "name": "persisted line وجبة سماش تريبل تشكن uses the catalog price",
+      "passed": true,
+      "detail": {
+        "unit_price": "4.740",
+        "catalog_price": "4.740"
+      }
+    },
+    {
+      "name": "persisted line وجبة سماش تريبل تشكن total = price x quantity",
+      "passed": true,
+      "detail": {
+        "line_total": "9.480",
+        "quantity": 2
+      }
+    },
+    {
+      "name": "persisted line وجبة دبل ميكرز لحمة uses the catalog price",
+      "passed": true,
+      "detail": {
+        "unit_price": "4.270",
+        "catalog_price": "4.270"
+      }
+    },
+    {
+      "name": "persisted line وجبة دبل ميكرز لحمة total = price x quantity",
+      "passed": true,
+      "detail": {
+        "line_total": "4.270",
+        "quantity": 1
+      }
+    },
+    {
+      "name": "persisted subtotal equals the sum of persisted lines",
+      "passed": true,
+      "detail": {
+        "subtotal": "13.750",
+        "sum": "13.750"
+      }
+    },
+    {
+      "name": "persisted total = subtotal + delivery fee - discounts",
+      "passed": true,
+      "detail": {
+        "total": "14.500",
+        "subtotal": "13.750",
+        "delivery_fee": "0.750",
+        "discount_total": "0.000"
+      }
+    },
+    {
+      "name": "creation event recorded with the customer actor",
+      "passed": true,
+      "detail": [
+        {
+          "event_type": "status_transition",
+          "previous_status": null,
+          "new_status": "pending",
+          "actor_type": "customer"
+        }
+      ]
+    },
+    {
+      "name": "order total matches the quote",
+      "passed": true,
+      "detail": {
+        "quote_total": "14.500",
+        "order_total": "14.500"
+      }
+    },
+    {
+      "name": "customer order list reads the persisted order",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "replaying the same Idempotency-Key returns the same order",
+      "passed": true,
+      "detail": {
+        "status": 201,
+        "id": "fd11a512-2348-48be-9ce0-7c0dbd4d306d"
+      }
+    },
+    {
+      "name": "replay did not create a second row",
+      "passed": true,
+      "detail": {
+        "orders": 1
+      }
+    },
+    {
+      "name": "the same key with a different request is rejected",
+      "passed": true,
+      "detail": {
+        "status": 409,
+        "body": "{\"detail\":\"This Idempotency-Key was already used with a different request.\"}"
+      }
+    },
+    {
+      "name": "the conflicting request created no order",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "quote for the concurrent order",
+      "passed": true,
+      "detail": "{\"branch_id\":\"09128743-0053-40df-b12d-62bb3b6572d8\",\"currency\":\"JOD\",\"subtotal\":\"4.740\",\"delivery_fee\":\"0.750\",\"total\":\"5.490\",\"delivery_fee_source\":\"test_fixture\",\"is_test_order\":true,\"items\":[{\"item_id\":\"010a0e44-e415-4877-88b1-99c6d547fc26\",\"item_name\":\"وجبة سماش تريبل تشكن\",\"quantity\":1,\"unit_pr"
+    },
+    {
+      "name": "two simultaneous submissions with one key both succeed",
+      "passed": true,
+      "detail": {
+        "statuses": [
+          201,
+          201
+        ]
+      }
+    },
+    {
+      "name": "both concurrent responses name one order",
+      "passed": true,
+      "detail": {
+        "ids": [
+          "94c9a7ee-1a61-4b52-857d-33229061df11"
+        ]
+      }
+    },
+    {
+      "name": "concurrent double-submit created exactly one additional order",
+      "passed": true,
+      "detail": {
+        "orders": 2
+      }
+    },
+    {
+      "name": "second customer signs in",
+      "passed": true,
+      "detail": "{\"authenticated\":true,\"requires_password_change\":false}"
+    },
+    {
+      "name": "another customer cannot read the order",
+      "passed": true,
+      "detail": {
+        "status": 404
+      }
+    },
+    {
+      "name": "another customer's order list is empty",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "a stale expected total is rejected",
+      "passed": true,
+      "detail": {
+        "status": 409,
+        "body": "{\"detail\":\"The quoted total changed. Request a new quote before confirming.\"}"
+      }
+    },
+    {
+      "name": "the rejected stale total wrote no order",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "retrying the same key with the correct total succeeds",
+      "passed": true,
+      "detail": {
+        "status": 201,
+        "body": "{\"id\":\"c89b22a0-8214-4977-8b39-0367ad42d64a\",\"customer_id\":\"bfcfddab-d188-416f-a05e-6e3c37878f53\",\"branch_id\":\"09128743-0053-40df-b12d-62bb3b6572d8\",\"store_id\":\"ed8e108a-146e-4413-bd7d-dfed8dab9053\",\"status\":\"pending\",\"payment_status\":\"unpaid\",\"currency\":\"JOD\",\"subtotal\":\"13.750\",\"delivery_fee\":\"0.7"
+      }
+    },
+    {
+      "name": "a tampered quote fingerprint is rejected",
+      "passed": true,
+      "detail": {
+        "status": 409,
+        "body": "{\"detail\":\"The quote is no longer valid. Request a new quote before confirming.\"}"
+      }
+    },
+    {
+      "name": "an expired quote is rejected",
+      "passed": true,
+      "detail": {
+        "status": 409,
+        "body": "{\"detail\":\"The quote has expired. Request a new quote before confirming.\"}"
+      }
+    },
+    {
+      "name": "a catalog price change invalidates the old quote",
+      "passed": true,
+      "detail": {
+        "status": 409,
+        "body": "{\"detail\":\"The quoted total changed. Request a new quote before confirming.\"}"
+      }
+    },
+    {
+      "name": "the stale-price attempt wrote no order",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "after the price is restored the same key succeeds",
+      "passed": true,
+      "detail": {
+        "status": 201,
+        "body": "{\"id\":\"bcd1a01a-fb22-480c-bff7-a32b39e4a808\",\"customer_id\":\"bfcfddab-d188-416f-a05e-6e3c37878f53\",\"branch_id\":\"09128743-0053-40df-b12d-62bb3b6572d8\",\"store_id\":\"ed8e108a-146e-4413-bd7d-dfed8dab9053\",\"status\":\"pending\",\"payment_status\":\"unpaid\",\"currency\":\"JOD\",\"subtotal\":\"13.750\",\"delivery_fee\":\"0.7"
+      }
+    },
+    {
+      "name": "pending order cancelled through the BFF",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "body": "{\"id\":\"94c9a7ee-1a61-4b52-857d-33229061df11\",\"customer_id\":\"bfcfddab-d188-416f-a05e-6e3c37878f53\",\"branch_id\":\"09128743-0053-40df-b12d-62bb3b6572d8\",\"store_id\":\"ed8e108a-146e-4413-bd7d-dfed8dab9053\",\"status\":\"cancelled\",\"payment_status\":\"unpaid\",\"currency\":\"JOD\",\"subtotal\":\"4.740\",\"delivery_fee\":\"0."
+      }
+    },
+    {
+      "name": "cancellation persisted in PostgreSQL",
+      "passed": true,
+      "detail": {
+        "status": "cancelled",
+        "events": [
+          {
+            "event_type": "status_transition",
+            "previous_status": null,
+            "new_status": "pending",
+            "actor_type": "customer"
+          },
+          {
+            "event_type": "status_transition",
+            "previous_status": "pending",
+            "new_status": "cancelled",
+            "actor_type": "customer"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cancelled order cannot be cancelled twice",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "exactly four orders exist for customer A",
+      "passed": true,
+      "detail": {
+        "orders": 4
+      }
+    },
+    {
+      "name": "customer B owns no orders",
+      "passed": true,
+      "detail": {
+        "orders": 0
+      }
+    }
+  ],
+  "backend_url": "http://127.0.0.1:51677",
+  "next_url": "http://127.0.0.1:51678",
+  "cluster_port": 51662,
+  "google_oauth": {
+    "status": 302,
+    "location": "http://localhost:51678/signin?google=unavailable"
+  },
+  "finished_at": "2026-12-25T00:37:00.922999+00:00",
+  "passed": true
+}

@@ -1,49 +1,56 @@
-import type { Metadata, Viewport } from "next";
-import { Alexandria, IBM_Plex_Sans_Arabic } from "next/font/google";
-import "./globals.css";
-import "./components/design-system.css";
+import type { Metadata } from "next";
+import { Noto_Kufi_Arabic, Noto_Sans_Arabic } from "next/font/google";
 
-const display = Alexandria({
+import { AppProviders } from "@/components/providers";
+import { SkipLink } from "@/components/skip-link";
+import "./globals.css";
+
+const bodyFont = Noto_Sans_Arabic({
+  variable: "--font-body",
   subsets: ["arabic", "latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
   display: "swap",
 });
 
-const body = IBM_Plex_Sans_Arabic({
+const displayFont = Noto_Kufi_Arabic({
+  variable: "--font-display",
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-body",
+  weight: ["500", "600", "700"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: "سُفرة | اكتشف مطاعم الزرقاء واطلب من قوائمها الحقيقية",
-    template: "%s · سُفرة",
-  },
+  title: "سُفرة — بوابة الشركاء | SOFRA Partner",
   description:
-    "سُفرة تجمع قوائم المطاعم المنشورة في مكان واحد: اكتشف، قارن، واسأل مساعد سُفرة بلغتك.",
-  applicationName: "سُفرة",
+    "لوحة إدارة المطعم: الفروع والقوائم والموظفون. Restaurant dashboard for branches, menus and staff.",
 };
 
-export const viewport: Viewport = {
-  themeColor: "#0B0F12",
-  colorScheme: "dark",
-};
+/**
+ * Applies the stored language before first paint so the document direction is
+ * correct without a flash. Arabic (RTL) is the default.
+ *
+ * Because this script changes `lang`/`dir` before React hydrates, the `<html>`
+ * element carries `suppressHydrationWarning`: the difference is intentional and
+ * would otherwise be reported as a hydration error on every visit.
+ */
+const LOCALE_BOOTSTRAP = `(function(){try{var l=window.localStorage.getItem("sofra.partner.locale");if(l!=="ar"&&l!=="en")l="ar";document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";}catch(e){}})();`;
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ar"
       dir="rtl"
-      className={`${display.variable} ${body.variable}`}
+      className={`${bodyFont.variable} ${displayFont.variable}`}
+      suppressHydrationWarning
     >
-      <body>{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LOCALE_BOOTSTRAP }} />
+      </head>
+      <body>
+        <AppProviders>
+          <SkipLink />
+          {children}
+        </AppProviders>
+      </body>
     </html>
   );
 }

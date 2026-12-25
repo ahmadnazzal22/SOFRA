@@ -1,0 +1,13 @@
+label='وجبة تريبل سماش بيف'
+term_q='وجبة'
+search_terms(label)=['وجبة', 'تريبل', 'سماش', 'بيف']
+expanded(q)=['وجبة']
+expand_terms(q)=[]
+normalize_arabic(label)='وجبه تريبل سماش بيف'
+normalize_arabic(q)='وجبه'
+FROM='أإآٱىئؤة'
+TO='ااااييوه'
+primary(exp[0]) in norm(label): False
+q_norm in norm(label): True
+FROM contains ة: True, TO contains ه: True
+translate(term)='وجبه'

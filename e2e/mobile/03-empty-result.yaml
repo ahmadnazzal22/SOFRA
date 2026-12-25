@@ -1,0 +1,12 @@
+appId: com.sofra.sofra_client
+name: 03 empty result state
+tags:
+  - android
+---
+- launchApp:
+    clearState: true
+- tapOn: "اكتب أو احكِ شو نفسك فيه"
+- inputText: "zzzz-no-such-dish"
+- tapOn: "إرسال الطلب"
+- assertVisible: "لم أجد نتيجة مطابقة في القوائم المنشورة."
+- takeScreenshot: 04-empty-result

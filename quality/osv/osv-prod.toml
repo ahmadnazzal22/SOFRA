@@ -1,0 +1,4 @@
+# Production dependency view: exclude packages reported in a dev dependency group.
+[[PackageOverrides]]
+group = "dev"
+ignore = true

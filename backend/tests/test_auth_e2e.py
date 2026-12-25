@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-import base64
-import os
 import uuid
-from datetime import datetime, timezone
 from collections.abc import Generator
+from datetime import datetime, timezone
 from typing import cast
 
 import pytest
@@ -433,6 +431,7 @@ def test_customer_phone_login_with_otp(
 def test_emergency_admin_password_recovery_then_login_mfa_and_admin_access(
     client: tuple[TestClient, Session, FakeOtpProvider],
     auth_settings: AuthSettings,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     test_client, session, _fake = client
     # 1. Create an admin, then recover its password via the CLI-only service
@@ -442,7 +441,7 @@ def test_emergency_admin_password_recovery_then_login_mfa_and_admin_access(
     session.flush()
 
     recovery_password = "RecoveredAdminPass12345!"
-    os.environ["SOFRA_ADMIN_RECOVERY"] = "1"
+    monkeypatch.setenv("SOFRA_ADMIN_RECOVERY", "1")
     recovered = recover_single_admin_password(
         session, username="test.admin", new_password=recovery_password
     )

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import logging
+import uuid
 from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException, Response
 from pydantic import ValidationError
 
+from app.api.routes import assistant as assistant_routes
 from app.api.routes.assistant import get_assistant_model_adapter, post_assistant_chat
 from app.schemas.assistant import (
     AssistantChatRequest,
@@ -33,7 +35,10 @@ class ScriptedAdapter:
         self,
         messages: list[dict],
         tools: list[dict],
+        *,
+        context=None,
     ) -> AssistantModelTurn:
+        del context
         self.requests.append((messages, tools))
         return next(self.turns)
 
@@ -83,6 +88,13 @@ def test_assistant_runtime_executes_registered_tool_and_returns_model_answer(
     assert response == AssistantChatResponse(
         answer="لم أجد أصنافاً مطابقة.",
         tools_used=["search_catalog"],
+        blocks=[
+            {
+                "type": "catalog_results",
+                "tool": "search_catalog",
+                "results": [],
+            }
+        ],
     )
     assert executed == [
         (session, "search_catalog", {"query": sensitive_marker}, user)
@@ -190,8 +202,7 @@ def test_invalid_search_is_recovered_from_explicit_current_user_text(
         adapter,
     )
 
-    # Fast grounded path answers empty results deterministically (no model call).
-    assert "ما لقيت هالصنف" in response.answer
+    assert response.answer == "لم أجد صنفاً مطابقاً."
     assert len(executed) == 1
     assert executed[0][0] == "search_catalog"
     assert executed[0][1]["query"] == "شاورما دجاج"
@@ -367,23 +378,81 @@ def test_vague_budget_is_clarified_before_search() -> None:
     assert response.tools_used == []
 
 
-def test_assistant_chat_forwards_bounded_history_without_logging_its_contents(
-    caplog,
+def test_query_terms_remove_english_generic_food_words() -> None:
+    # "meal" is not a dish, so it must not become a literal catalog query.
+    assert _query_terms("find me a meal") == []
+    assert _query_terms("show me something to eat") == []
+
+
+def test_english_generic_food_request_becomes_grounded_browse(monkeypatch) -> None:
+    executed = []
+    result = CatalogSearchResponse(query="", results=[])
+
+    def execute(session, name, arguments, user):
+        executed.append((name, arguments))
+        return result
+
+    monkeypatch.setattr(assistant_runtime, "execute_tool", execute)
+    adapter = ScriptedAdapter(
+        [
+            AssistantModelTurn(
+                tool_calls=[
+                    AssistantModelToolCall(
+                        call_id="meal-budget",
+                        name="search_catalog",
+                        arguments={"query": "meal", "max_price": "3"},
+                    )
+                ]
+            ),
+            AssistantModelTurn(text="هذه خيارات ضمن ميزانيتك."),
+        ]
+    )
+
+    run_assistant_turn(object(), _user(), "Find me a meal under 3 JOD", adapter)
+
+    assert executed[0][0] == "search_catalog"
+    assert executed[0][1]["browse"] is True
+    assert executed[0][1]["query"] is None
+    assert executed[0][1]["max_price"] == assistant_runtime.Decimal("2.999")
+    assert executed[0][1]["price_currency"] == "JOD"
+
+
+def test_assistant_chat_forwards_server_history_without_logging_its_contents(
+    monkeypatch, caplog
 ) -> None:
     caplog.set_level(logging.INFO, logger="app.services.assistant_runtime")
     history_user = "private-history-user-marker"
     history_assistant = "private-history-assistant-marker"
     current_message = "private-current-message-marker"
     adapter = ScriptedAdapter([AssistantModelTurn(text="شو بتحب أساعدك؟")])
-    request = AssistantChatRequest(
-        message=current_message,
-        history=[
+    conversation = SimpleNamespace(id=uuid.uuid4(), status="active")
+    monkeypatch.setattr(
+        assistant_routes, "enforce_assistant_rate_limit", lambda *args, **kwargs: None
+    )
+    monkeypatch.setattr(
+        assistant_routes,
+        "create_conversation",
+        lambda *args, **kwargs: conversation,
+    )
+    monkeypatch.setattr(
+        assistant_routes,
+        "load_history",
+        lambda *args, **kwargs: [
             AssistantConversationMessage(role="user", content=history_user),
             AssistantConversationMessage(
                 role="assistant", content=history_assistant
             ),
         ],
     )
+    monkeypatch.setattr(
+        assistant_routes, "append_user_message", lambda *args, **kwargs: None
+    )
+    monkeypatch.setattr(
+        assistant_routes,
+        "append_assistant_message",
+        lambda *args, **kwargs: SimpleNamespace(id=uuid.uuid4()),
+    )
+    request = AssistantChatRequest(message=current_message)
 
     result = post_assistant_chat(
         request,
@@ -405,31 +474,14 @@ def test_assistant_chat_forwards_bounded_history_without_logging_its_contents(
     assert "private-current-message-marker" not in caplog.text
 
 
-@pytest.mark.parametrize(
-    "history",
-    [
-        [{"role": "user", "content": "only user"}],
-        [
-            {"role": "user", "content": "first"},
-            {"role": "user", "content": "not alternating"},
-        ],
-        [
-            {"role": "system", "content": "forbidden"},
-            {"role": "assistant", "content": "response"},
-        ],
-        [
-            {"role": role, "content": "x" * 2000}
-            for role in ("user", "assistant", "user", "assistant")
-        ]
-        + [
-            {"role": role, "content": "x" * 2000}
-            for role in ("user", "assistant", "user", "assistant")
-        ],
-    ],
-)
-def test_assistant_chat_rejects_invalid_or_oversized_history(history) -> None:
+def test_assistant_chat_rejects_client_supplied_history() -> None:
     with pytest.raises(ValidationError):
-        AssistantChatRequest(message="current turn", history=history)
+        AssistantChatRequest(message="current turn", history=[])
+
+
+def test_assistant_chat_rejects_oversized_message() -> None:
+    with pytest.raises(ValidationError):
+        AssistantChatRequest(message="x" * 2001)
 
 
 def test_assistant_chat_requires_an_explicitly_configured_adapter() -> None:
@@ -442,15 +494,32 @@ def test_assistant_chat_requires_an_explicitly_configured_adapter() -> None:
 
 
 def test_assistant_chat_returns_trace_id_without_logging_prompt_or_provider_error(
-    caplog,
+    monkeypatch, caplog
 ) -> None:
     sensitive_marker = "private-user-message-marker"
 
     class FailingAdapter:
-        def complete(self, messages, tools):
+        def complete(self, messages, tools, *, context=None):
+            del context
             raise RuntimeError(f"provider rejected {sensitive_marker}")
 
     response = Response()
+    monkeypatch.setattr(
+        assistant_routes, "enforce_assistant_rate_limit", lambda *args, **kwargs: None
+    )
+    monkeypatch.setattr(
+        assistant_routes,
+        "create_conversation",
+        lambda *args, **kwargs: SimpleNamespace(
+            id=uuid.uuid4(), status="active"
+        ),
+    )
+    monkeypatch.setattr(
+        assistant_routes, "load_history", lambda *args, **kwargs: []
+    )
+    monkeypatch.setattr(
+        assistant_routes, "append_user_message", lambda *args, **kwargs: None
+    )
 
     with pytest.raises(HTTPException) as error:
         post_assistant_chat(

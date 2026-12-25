@@ -124,6 +124,13 @@ def test_labeled_accuracy_separates_annotation_sparsity() -> None:
     assert intent["labeled_accuracy"] is None
     # Every other field matched, so only the empty label is penalized.
     assert fields["type"]["accuracy"] == 1.0
+    summary = evaluate([case], observations)
+    assert summary.state_accuracy == 0.0
+    # The turn has plenty of labeled fields; the null intent is missing data,
+    # not a negative expectation.  Labeled accuracy must not be dragged down
+    # by annotation sparsity.
+    assert summary.labeled_state_accuracy == 1.0
+    assert summary.labeled_state_sample_count == 1
 
 
 def test_set_valued_fields_are_compared_order_insensitively() -> None:

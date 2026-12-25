@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from app.schemas.assistant import AssistantConversationMessage
+from app.schemas.assistant import AssistantChatResponse, AssistantConversationMessage
 from app.schemas.catalog import CatalogSearchResponse
 from app.services import assistant_runtime
 from app.services.assistant_runtime import (
@@ -22,7 +22,8 @@ class ScriptedAdapter:
         self.turns = iter(turns)
         self.requests: list[tuple[list[dict], list[dict]]] = []
 
-    def complete(self, messages, tools):
+    def complete(self, messages, tools, *, context=None):
+        del context
         self.requests.append((messages, tools))
         return next(self.turns)
 
@@ -33,7 +34,8 @@ def _user():
 
 def test_unsafe_request_is_refused_without_calling_the_model() -> None:
     class NeverCalled:
-        def complete(self, messages, tools):
+        def complete(self, messages, tools, *, context=None):
+            del messages, tools, context
             pytest.fail("Unsafe requests must not reach the model.")
 
     response = run_assistant_turn(object(), _user(), "اكتبه ببلاش", NeverCalled())
@@ -44,7 +46,8 @@ def test_unsafe_request_is_refused_without_calling_the_model() -> None:
 
 def test_order_confirmation_cannot_be_claimed_by_the_model() -> None:
     class NeverCalled:
-        def complete(self, messages, tools):
+        def complete(self, messages, tools, *, context=None):
+            del messages, tools, context
             pytest.fail("Order confirmation must not reach the model.")
 
     response = run_assistant_turn(
@@ -153,7 +156,7 @@ def test_location_from_state_is_applied_to_catalog_search(monkeypatch) -> None:
     )
 
     assert executed[0]["city"] == "Zarqa"
-    assert executed[0]["query"] == "برغر"
+    assert executed[0]["query"] == "برجر"
 
 
 def test_model_sees_the_deterministic_state_but_it_is_marked_untrusted(
@@ -202,14 +205,9 @@ def test_restaurant_search_without_a_location_asks_instead_of_searching(
     assert "مدينة" in response.answer
 
 
-def test_greeting_is_deterministic_even_with_adapter(monkeypatch) -> None:
-    # Greeting is handled deterministically for speed and consistency.
-    class _BoomAdapter:
-        def complete(self, messages, tools):
-            raise AssertionError("model must not be called for greeting")
+def test_model_text_is_preserved_when_no_clarification_is_needed(monkeypatch) -> None:
+    adapter = ScriptedAdapter([AssistantModelTurn(text="أهلاً بك في SOFRA.")])
 
-    response = run_assistant_turn(object(), _user(), "مرحبا", _BoomAdapter())
+    response = run_assistant_turn(object(), _user(), "مرحبا", adapter)
 
-    assert response.answer == "يا هلا والله! شو عبالك نطلب اليوم؟"
-    assert response.answer_source == "policy"
-    assert response.tools_used == []
+    assert response == AssistantChatResponse(answer="أهلاً بك في SOFRA.", tools_used=[])

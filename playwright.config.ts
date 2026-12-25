@@ -1,48 +1,105 @@
-import { defineConfig } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import { delimiter, join } from "node:path";
+
+import { defineConfig, devices } from "@playwright/test";
 
 /**
- * SOFRA frontend regression suite.
+ * Browser end-to-end configuration.
  *
- * Runs against a real Next server (production build by default) using the
- * locally installed Chrome, so no browser download is needed. The suite is
- * deliberately read-only: it signs in, searches the published catalog and
- * exercises UI behaviour, but never confirms or cancels an order.
+ * Everything is pointed at a disposable environment: the API reads the
+ * `sofra_e2e` database (seeded by `backend/scripts/seed_e2e_environment.py`)
+ * and the dashboard is served on its own port, so no test can reach
+ * `sofra_dev` or a developer's running stack.
  *
- *   npm run test:e2e
- *   SOFRA_E2E_PORT=3101 npm run test:e2e
- *   SOFRA_BASE_URL=http://127.0.0.1:3000 npm run test:e2e
- *
- * By default Playwright starts its own production server on a dedicated port so
- * a stale process on 3000 can never masquerade as the build under test. Set
- * SOFRA_BASE_URL only when intentionally targeting an already-running server.
+ * Start the suite with `npm run test:e2e`; Playwright starts both servers
+ * itself unless they are already running.
  */
-const port = Number(process.env.SOFRA_E2E_PORT ?? 3101);
-const baseURL = process.env.SOFRA_BASE_URL ?? `http://127.0.0.1:${port}`;
+
+const API_URL = process.env.E2E_API_URL ?? "http://127.0.0.1:8010";
+const APP_URL = process.env.E2E_APP_URL ?? "http://localhost:3100";
+
+// Defaults are repo-local so the suite works on any checkout; both can be
+// overridden for a machine that keeps its virtualenv elsewhere.
+const BACKEND_DIR = process.env.E2E_BACKEND_DIR ?? join(process.cwd(), "backend");
+const PYTHON =
+  process.env.E2E_PYTHON ??
+  join(
+    BACKEND_DIR,
+    ".venv",
+    process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
+  );
+
+/**
+ * Ephemeral signing secrets for the disposable E2E API. They are generated per
+ * run and never written anywhere: production secrets are supplied by the
+ * deployment environment, and no test may reuse one.
+ */
+const E2E_SECRETS = {
+  AUTH_JWT_SIGNING_SECRET:
+    process.env.E2E_JWT_SECRET ?? randomBytes(32).toString("hex"),
+  AUTH_OTP_HMAC_SECRET: process.env.E2E_OTP_SECRET ?? randomBytes(32).toString("hex"),
+  // Required by AuthSettings; the API answers 503 without it, which used to be
+  // masked by a machine-specific backend checkout that predated this setting.
+  AUTH_MFA_ENCRYPTION_KEY:
+    process.env.E2E_MFA_KEY ?? randomBytes(32).toString("base64url"),
+};
 
 export default defineConfig({
-  testDir: "./tests/e2e",
-  timeout: 60_000,
-  expect: { timeout: 10_000 },
-  // The sign-in flow rotates refresh tokens, so specs run one at a time and
-  // each test signs in with its own context.
+  testDir: "./e2e",
+  outputDir: "./e2e/artifacts/results",
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  reporter: [["list"]],
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: [
+    ["list"],
+    ["html", { outputFolder: "e2e/artifacts/report", open: "never" }],
+    ["json", { outputFile: "e2e/artifacts/results.json" }],
+  ],
   use: {
-    baseURL,
-    channel: "chrome",
-    colorScheme: "light",
+    baseURL: APP_URL,
+    viewport: { width: 1440, height: 900 },
     locale: "ar-JO",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  webServer: process.env.SOFRA_BASE_URL
-    ? undefined
-    : {
-        command: `npm run start -- --port ${port}`,
-        url: baseURL,
-        reuseExistingServer: false,
-        timeout: 120_000,
+  projects: [
+    {
+      name: "chromium-desktop",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
       },
+    },
+  ],
+  webServer: [
+    {
+      command: `"${PYTHON}" -m uvicorn app.main:app --host 127.0.0.1 --port 8010`,
+      cwd: BACKEND_DIR,
+      url: `${API_URL}/health`,
+      reuseExistingServer: true,
+      timeout: 180_000,
+      env: {
+        // `psycopg` is the driver backend/uv.lock installs; pg8000 is not a
+        // dependency, so a plain checkout can start this server.
+        DATABASE_URL:
+          process.env.E2E_DATABASE_URL ??
+          "postgresql+pg8000://sofra:local-dev-only-not-a-secret@127.0.0.1:55432/sofra_e2e",
+        CORS_ALLOWED_ORIGINS: `${APP_URL},http://127.0.0.1:3100`,
+        ...E2E_SECRETS,
+        PYTHONPATH: [BACKEND_DIR, join(BACKEND_DIR, ".testdeps")].join(
+          delimiter,
+        ),
+        PYTHONIOENCODING: "utf-8",
+      },
+    },
+    {
+      command: "npx next dev -p 3100",
+      url: APP_URL,
+      reuseExistingServer: true,
+      timeout: 300_000,
+      env: { NEXT_PUBLIC_SOFRA_API_URL: API_URL },
+    },
+  ],
 });

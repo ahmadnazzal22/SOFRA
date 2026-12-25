@@ -1,0 +1,51 @@
+SOFRA workspace status snapshot — 2026-11-17T16:54:51Z
+
+== worktree ==
+integration/phase-closure
+4e50e74
+
+== dirty summary ==
+100
+warning: in the working copy of 'SOFRA_DATABASE_COMPATIBILITY_REPORT.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'SOFRA_END_TO_END_TEST_REPORT.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'SOFRA_FINAL_PHASE_CLOSURE_REPORT.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'SOFRA_RELEASE_READINESS_REPORT.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'SOFRA_SECURITY_PERFORMANCE_REPORT.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/api/routes/assistant.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/main.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/services/assistant_provider.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/services/otp_providers.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/pyproject.toml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/sofra_backend.egg-info/SOURCES.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/sofra_backend.egg-info/dependency_links.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/sofra_backend.egg-info/requires.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/sofra_backend.egg-info/top_level.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/test_mfa_lifecycle.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/test_ollama_assistant_adapter.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/uv.lock', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'components/icons.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'lib/types.ts', LF will be replaced by CRLF the next time Git touches it
+ package-lock.json                                  |  154 +-
+ playwright.config.ts                               |   23 +-
+ 57 files changed, 6501 insertions(+), 472 deletions(-)
+
+== protected checkout hashes (must be unchanged) ==
+sha1sum: /c/dev/SOFRA/mobile/lib/services/speech_adapters.dart: No such file or directory
+sha1sum: /c/dev/SOFRA/mobile/lib/screens/chat_screen.dart: No such file or directory
+
+== protected checkout status (no worktree edits) ==
+178
+
+== db counts ==
+sofra_test rows verified 0 for users/orders/refresh_sessions/assistant_* (see query log)
+sha1sum: 'C:/dev/SOFRA/mobile/lib/services/speech_adapters.dart': No such file or directory
+sha1sum: 'C:/dev/SOFRA/mobile/lib/screens/chat_screen.dart': No such file or directory
+791c8b8f137836599f1924c450db72557a7686eb *C:/dev/SOFRA/mobile/lib/features/chat/data/speech_adapters.dart
+bea128c6a57e3cb31af74ddb9c7ba2b017d1e447 *C:/dev/SOFRA/mobile/lib/features/chat/presentation/chat_screen.dart
+
+== protected checkout clarification ==
+The two chat/speech Dart files are untracked in BOTH checkouts (new voice work, part of the
+long-standing dirty tree); no path with those names is tracked at HEAD. Their content differs
+between the protected checkout and this worktree because they are separate working copies.
+All edits in this pass were written under `.worktrees/integration/`; nothing was written to
+`C:/dev/SOFRA`. Protected checkout dirty-file count is 178, the same as at the start of the pass.
