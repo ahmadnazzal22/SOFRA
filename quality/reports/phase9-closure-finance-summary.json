@@ -1,0 +1,33 @@
+{
+  "target": "http://127.0.0.1:3000/manage/finance (synthetic data only)",
+  "backend": "http://127.0.0.1:8000 (ephemeral random-port PostgreSQL)",
+  "productionDataUsed": false,
+  "sharedDatabaseUsed": false,
+  "authBypassUsed": false,
+  "secretValuesRecorded": false,
+  "syntheticScopeOnly": true,
+  "databasePort": 53204,
+  "databaseName": "sofra_test (disposable)",
+  "globalRolesSeeded": [
+    "customer",
+    "courier",
+    "admin"
+  ],
+  "syntheticTrialBalance": {
+    "balanced": true,
+    "journalledEntries": 12
+  },
+  "backendReady": true,
+  "adminLoginStatus": 200,
+  "adminMfaVerifyStatus": 200,
+  "realAdminMfaLogin": "PASS",
+  "adminTrialBalanceApiStatus": 200,
+  "customerFinanceApiStatus": 403,
+  "rbacIsolation": "PASS",
+  "playwrightCommand": "SOFRA_BASE_URL=http://127.0.0.1:3000 SOFRA_TEST_PHONE=<synthetic-admin> SOFRA_TEST_PASSWORD=<synthetic> SOFRA_TEST_MFA_CODE=<totp> SOFRA_BACKEND_URL=http://127.0.0.1:8000 exec playwright -- test tests/e2e/finance-dashboard-synthetic.spec.ts --reporter=list",
+  "playwrightExitCode": 1,
+  "playwrightLog": "quality/reports/phase9-closure-finance-browser.log",
+  "playwrightTail": "\nRunning 1 test using 1 worker\n\n  x  1 tests\\e2e\\finance-dashboard-synthetic.spec.ts:17:3 \u203a synthetic populated finance dashboard \u203a real MFA login, populated API, search, sort, pagination and drill-down (23.5s)\n\n\n  1) tests\\e2e\\finance-dashboard-synthetic.spec.ts:17:3 \u203a synthetic populated finance dashboard \u203a real MFA login, populated API, search, sort, pagination and drill-down \n\n    TimeoutError: locator.waitFor: Timeout 20000ms exceeded.\n    Call log:\n      - waiting for locator('input[autocomplete=\"one-time-code\"]') to be visible\n\n\n      38 |\n      39 |     const codeInput = page.locator('input[autocomplete=\"one-time-code\"]');\n    > 40 |     await codeInput.waitFor({ state: \"visible\", timeout: 20_000 });\n         |                     ^\n      41 |     await codeInput.fill(MFA_CODE);\n      42 |     await page.locator('form button[type=\"submit\"]').click();\n      43 |     await page.waitForURL((url) => url.pathname === \"/\", { timeout: 30_000 });\n        at C:\\dev\\SOFRA\\tests\\e2e\\finance-dashboard-synthetic.spec.ts:40:21\n\n    attachment #1: screenshot (image/png) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    test-results\\finance-dashboard-syntheti-8b309-t-pagination-and-drill-down\\test-failed-1.png\n    \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\n    Error Context: test-results\\finance-dashboard-syntheti-8b309-t-pagination-and-drill-down\\error-context.md\n\n    attachment #3: trace (application/zip) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    test-results\\finance-dashboard-syntheti-8b309-t-pagination-and-drill-down\\trace.zip\n    Usage:\n\n        npx playwright show-trace test-results\\finance-dashboard-syntheti-8b309-t-pagination-and-drill-down\\trace.zip\n\n    \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\n  1 failed\n    tests\\e2e\\finance-dashboard-synthetic.spec.ts:17:3 \u203a synthetic populated finance dashboard \u203a real MFA login, populated API, search, sort, pagination and drill-down \n",
+  "result": "FAIL",
+  "error": "synthetic finance Playwright spec failed"
+}
