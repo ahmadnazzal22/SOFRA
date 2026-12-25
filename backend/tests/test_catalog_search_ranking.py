@@ -1,9 +1,7 @@
 from decimal import Decimal
-from types import SimpleNamespace
 from uuid import uuid4
 
 from app.api.routes.catalog import search_public_catalog
-from app.models.catalog import Branch
 
 _UUID = str(uuid4())
 
@@ -52,46 +50,14 @@ class _Rows:
         return iter(self._rows)
 
 
-class _Scalars:
-    def __init__(self, values):
-        self._values = values
-
-    def all(self):
-        return list(self._values)
-
-    def __iter__(self):
-        return iter(self._values)
-
-
 class _Session:
-    def __init__(self, rows):
+    def __init__(self, rows, scalar_value=None):
         self.rows = rows
+        self.scalar_value = scalar_value
         self.statement = None
 
     def scalar(self, statement):
-        return None
-
-    def scalars(self, statement):
-        self.statement = statement
-        entity = statement.column_descriptions[0].get("entity")
-        if entity is Branch:
-            # The search resolves branch orderability from the catalog rows.
-            seen = {}
-            for row in self.rows:
-                seen.setdefault(
-                    row["branch_id"],
-                    SimpleNamespace(
-                        id=row["branch_id"],
-                        timezone_name=row["timezone_name"],
-                        is_test_data=row["is_test_data"],
-                        test_service_status=row["branch_service_status"],
-                        temporarily_closed_until=None,
-                        temporary_closure_reason=None,
-                    ),
-                )
-            return _Scalars(seen.values())
-        # Ranking tests do not model opening hours or exceptions (no schedule).
-        return _Scalars([])
+        return self.scalar_value
 
     def execute(self, statement):
         self.statement = statement
@@ -104,24 +70,6 @@ def _search(q, rows, **kw):
         q=q, session=session, latitude=None, longitude=None, **kw
     )
     return [r.item_name for r in resp.results]
-
-
-def test_category_query_drops_unrelated_description_match():
-    rows = [
-        _row(
-            item_name="فاهيتا الدجاج بالفرن",
-            category_name="غير مصنف",
-            description="من قسم الحلويات",
-            is_available=True,
-        ),
-        _row(
-            item_name="حلويات عربية",
-            category_name="حلويات",
-            description="",
-            is_available=True,
-        ),
-    ]
-    assert _search("حلويات", rows, limit=5) == ["حلويات عربية"]
 
 
 def test_exact_name_match_ranks_first():
@@ -223,6 +171,8 @@ def test_synonyms_kebab_broast_maqluba():
     assert _search("maqluba", rows, limit=5)[0] == "مقلوبة"
 
 
+
+
 def test_multi_word_query_ranks_by_token_coverage():
     rows = [
         _row(item_name="برغر", description="", is_available=True),
@@ -234,28 +184,29 @@ def test_multi_word_query_ranks_by_token_coverage():
     assert names[1] == "برغر" or names[1] == "طبق جانبي"
 
 
-def test_browse_without_query_respects_limit():
-    rows = [_row(item_name=f"Item {index}") for index in range(6)]
-    session = _Session(rows)
-    response = search_public_catalog(
-        q="", session=session, browse=True, limit=2
+def test_empty_results_with_no_published_branch_report_catalog_unavailable():
+    session = _Session([], scalar_value=None)
+    resp = search_public_catalog(
+        q="برغر", session=session, latitude=None, longitude=None, limit=5
     )
-    assert [result.item_name for result in response.results] == ["Item 0", "Item 1"]
+    assert resp.results == []
+    assert resp.catalog_available is False
 
 
-def test_location_only_search_respects_limit():
-    rows = [_row(item_name=f"Item {index}") for index in range(6)]
-    session = _Session(rows)
-    response = search_public_catalog(
-        q="",
-        session=session,
-        latitude=31.9454,
-        longitude=35.9284,
-        limit=3,
+def test_empty_results_with_published_branches_report_catalog_available():
+    session = _Session([], scalar_value=object())
+    resp = search_public_catalog(
+        q="لا-يوجد", session=session, latitude=None, longitude=None, limit=5
     )
-    assert len(response.results) == 3
+    assert resp.results == []
+    assert resp.catalog_available is True
 
 
-def test_query_search_never_exceeds_limit():
-    rows = [_row(item_name="برغر", description="برغر") for _ in range(5)]
-    assert len(_search("برغر", rows, limit=2)) == 2
+def test_non_empty_results_default_to_catalog_available():
+    rows = [_row(item_name="برغر", description="", is_available=True)]
+    session = _Session(rows)
+    resp = search_public_catalog(
+        q="برغر", session=session, latitude=None, longitude=None, limit=5
+    )
+    assert resp.results
+    assert resp.catalog_available is True

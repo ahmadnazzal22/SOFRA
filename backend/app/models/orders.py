@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from geoalchemy2 import Geometry
 from geoalchemy2.elements import WKBElement, WKTElement
@@ -30,9 +31,12 @@ class Order(Base):
     __table_args__ = (
         CheckConstraint(
             "status IN ('pending', 'accepted', 'preparing', 'ready', "
-            "'out_for_delivery', 'delivered', 'delivery_failed', 'rejected', "
-            "'cancelled')",
+            "'out_for_delivery', 'delivered', 'rejected', 'cancelled')",
             name="ck_orders_status",
+        ),
+        CheckConstraint(
+            "payment_method IN ('cash_on_delivery', 'card')",
+            name="ck_orders_payment_method",
         ),
         CheckConstraint(
             "payment_status IN ('unpaid', 'pending', 'paid', 'failed', 'refunded')",
@@ -52,30 +56,6 @@ class Order(Base):
             "delivery_fee >= 0", name="ck_orders_delivery_fee_nonnegative"
         ),
         CheckConstraint("total >= 0", name="ck_orders_total_nonnegative"),
-        CheckConstraint(
-            "discount_total = promotion_discount + loyalty_discount",
-            name="ck_orders_discount_total_consistent",
-        ),
-        CheckConstraint(
-            "promotion_discount >= 0 AND loyalty_discount >= 0 "
-            "AND delivery_discount >= 0 AND discount_total >= 0",
-            name="ck_orders_discounts_nonnegative",
-        ),
-        CheckConstraint(
-            "discount_total <= subtotal", name="ck_orders_discount_within_subtotal"
-        ),
-        CheckConstraint(
-            "total = subtotal - discount_total + delivery_fee",
-            name="ck_orders_total_consistent",
-        ),
-        CheckConstraint(
-            "loyalty_points_redeemed >= 0",
-            name="ck_orders_loyalty_points_nonnegative",
-        ),
-        CheckConstraint(
-            "delivery_distance_m IS NULL OR delivery_distance_m >= 0",
-            name="ck_orders_delivery_distance_nonnegative",
-        ),
         UniqueConstraint(
             "customer_id",
             "idempotency_key",
@@ -85,7 +65,6 @@ class Order(Base):
             "latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180",
             name="ck_orders_delivery_coordinates",
         ),
-        CheckConstraint("is_test_order IS TRUE", name="ck_orders_test_only"),
         Index("ix_orders_customer_created", "customer_id", "created_at"),
         Index("ix_orders_store_created", "store_id", "created_at"),
         Index("ix_orders_status_created", "status", "created_at"),
@@ -114,32 +93,18 @@ class Order(Base):
     payment_status: Mapped[str] = mapped_column(
         String(16), default="unpaid", server_default="unpaid", nullable=False
     )
+    payment_method: Mapped[str] = mapped_column(
+        String(16),
+        default="cash_on_delivery",
+        server_default="cash_on_delivery",
+        nullable=False,
+    )
+    customer_phone_e164: Mapped[str | None] = mapped_column(String(20))
+    customer_note: Mapped[str | None] = mapped_column(Text)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     subtotal: Mapped[Decimal] = mapped_column(Numeric(10, 3), nullable=False)
     delivery_fee: Mapped[Decimal] = mapped_column(Numeric(10, 3), nullable=False)
     total: Mapped[Decimal] = mapped_column(Numeric(10, 3), nullable=False)
-    promotion_discount: Mapped[Decimal] = mapped_column(
-        Numeric(10, 3), default=Decimal("0"), server_default="0", nullable=False
-    )
-    delivery_discount: Mapped[Decimal] = mapped_column(
-        Numeric(10, 3), default=Decimal("0"), server_default="0", nullable=False
-    )
-    loyalty_discount: Mapped[Decimal] = mapped_column(
-        Numeric(10, 3), default=Decimal("0"), server_default="0", nullable=False
-    )
-    discount_total: Mapped[Decimal] = mapped_column(
-        Numeric(10, 3), default=Decimal("0"), server_default="0", nullable=False
-    )
-    loyalty_points_redeemed: Mapped[int] = mapped_column(
-        Integer, default=0, server_default="0", nullable=False
-    )
-    coupon_code: Mapped[str | None] = mapped_column(String(40))
-    delivery_distance_m: Mapped[int | None] = mapped_column(Integer)
-    delivery_pricing_policy_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("delivery_pricing_policies.id", ondelete="RESTRICT")
-    )
-    delivery_fee_breakdown: Mapped[dict | None] = mapped_column(JSONB)
-    promotion_snapshot: Mapped[dict | None] = mapped_column(JSONB)
     delivery_address: Mapped[str] = mapped_column(String(512), nullable=False)
     latitude: Mapped[Decimal] = mapped_column(Numeric(10, 7), nullable=False)
     longitude: Mapped[Decimal] = mapped_column(Numeric(10, 7), nullable=False)
@@ -171,6 +136,12 @@ class Order(Base):
 
     items: Mapped[list[OrderItem]] = relationship(back_populates="order")
     events: Mapped[list[OrderEvent]] = relationship(back_populates="order")
+    delivery: Mapped[Any] = relationship(
+        "Delivery", back_populates="order", uselist=False
+    )
+    payments: Mapped[list[Any]] = relationship(
+        "OrderPayment", back_populates="order"
+    )
 
 
 class OrderItem(Base):
@@ -181,10 +152,6 @@ class OrderItem(Base):
             "unit_price > 0", name="ck_order_items_unit_price_positive"
         ),
         CheckConstraint("line_total > 0", name="ck_order_items_line_total_positive"),
-        CheckConstraint(
-            "discount_amount >= 0 AND discount_amount <= line_total",
-            name="ck_order_items_discount_within_line",
-        ),
         Index("ix_order_items_order_id", "order_id"),
     )
 
@@ -203,9 +170,6 @@ class OrderItem(Base):
     unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 3), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     line_total: Mapped[Decimal] = mapped_column(Numeric(10, 3), nullable=False)
-    discount_amount: Mapped[Decimal] = mapped_column(
-        Numeric(10, 3), default=Decimal("0"), server_default="0", nullable=False
-    )
 
     order: Mapped[Order] = relationship(back_populates="items")
 
@@ -214,16 +178,13 @@ class OrderEvent(Base):
     __tablename__ = "order_events"
     __table_args__ = (
         CheckConstraint(
-            "actor_type IN ('customer', 'store', 'admin', 'courier')",
+            "actor_type IN ('customer', 'store', 'courier', 'admin', 'system')",
             name="ck_order_events_actor_type",
         ),
         CheckConstraint(
             "event_type IN ('status_transition', 'cancellation_requested', "
-            "'cancellation_decision', 'courier_assigned', 'courier_accepted', "
-            "'courier_picked_up', 'courier_location', 'delivery_completed', "
-            "'delivery_failed', 'delivery_failure_reviewed', "
-            "'delivery_location_exception', 'delivery_gps_exception_requested', "
-            "'delivery_gps_exception_decided')",
+            "'cancellation_decision', 'payment_status_transition', "
+            "'delivery_status_transition', 'courier_assigned')",
             name="ck_order_events_event_type",
         ),
         Index("ix_order_events_order_created", "order_id", "created_at"),
@@ -235,14 +196,15 @@ class OrderEvent(Base):
     order_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False
     )
-    actor_user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT")
     )
     actor_type: Mapped[str] = mapped_column(String(16), nullable=False)
     event_type: Mapped[str] = mapped_column(String(32), nullable=False)
     previous_status: Mapped[str | None] = mapped_column(String(24))
     new_status: Mapped[str] = mapped_column(String(24), nullable=False)
     reason: Mapped[str | None] = mapped_column(Text)
+    event_metadata: Mapped[dict[str, object] | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

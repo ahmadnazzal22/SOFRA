@@ -206,12 +206,11 @@ def test_initial_enrollment_activation_revokes_old_sessions(
     login_result = auth_service.login(
         db_session, target.phone_e164, "test-mfa-password", _settings()
     )
-    assert login_result.challenge is not None
-    assert isinstance(login_result.challenge, MfaLoginChallenge)
+    assert isinstance(login_result, MfaLoginChallenge)
 
     result = verify_admin_login_challenge(
         db_session,
-        login_result.challenge.token,
+        login_result.token,
         totp_code(secret),
         _settings(),
     )
@@ -284,7 +283,12 @@ def test_expired_login_challenge_is_rejected_without_issuing_a_session(
             db_session, challenge.token, totp_code(secret), _settings()
         )
 
-    assert db_session.scalar(select(RefreshSession.id)) is None
+    assert (
+        db_session.scalar(
+            select(RefreshSession.id).where(RefreshSession.user_id == user.id)
+        )
+        is None
+    )
 
 
 def test_totp_cannot_be_reused_across_distinct_login_challenges(
@@ -300,7 +304,12 @@ def test_totp_cannot_be_reused_across_distinct_login_challenges(
     with pytest.raises(MfaLoginRejected):
         verify_admin_login_challenge(db_session, second.token, code, _settings())
 
-    assert db_session.scalar(select(RefreshSession.id)) is not None
+    assert (
+        db_session.scalar(
+            select(RefreshSession.id).where(RefreshSession.user_id == user.id)
+        )
+        is not None
+    )
     assert (
         db_session.scalar(
             select(AdminMfaLoginChallenge.consumed_at).where(

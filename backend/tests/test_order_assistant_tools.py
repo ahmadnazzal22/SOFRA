@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -20,7 +19,6 @@ from app.schemas.orders import OrderCreateRequest, OrderQuoteResponse
 from app.services import assistant_tools
 from app.services.orders import (
     _event_actor_type,
-    _is_isolated_test_db_name,
     _normalize_idempotency_key,
     _require_test_database,
 )
@@ -37,17 +35,11 @@ def test_assistant_tool_catalog_exposes_only_registered_tool_schemas() -> None:
     definitions = assistant_tools.tool_catalog()
 
     assert {tool["name"] for tool in definitions} == {
-            "search_catalog",
-            "search_restaurants",
-            "check_delivery",
-            "create_order",
-                        "track_order",
-            "list_customer_orders",
-            "list_branch_promotions",
-            "get_loyalty_account",
-            "start_visa_payment",
-            "check_payment_status",
-        }
+        "search_catalog",
+        "search_restaurants",
+        "check_delivery",
+        "track_order",
+    }
     assert all(tool["input_schema"]["type"] == "object" for tool in definitions)
     paths = app.openapi()["paths"]
     assert "/assistant/tools/execute" in paths
@@ -56,12 +48,19 @@ def test_assistant_tool_catalog_exposes_only_registered_tool_schemas() -> None:
     assert "/orders/{order_id}/status" in paths
 
 
-def test_order_and_assistant_routes_guard_environment_before_authentication() -> None:
-    for route in [*orders_router.routes, *assistant_router.routes]:
+def test_assistant_routes_guard_environment_before_authentication() -> None:
+    for route in assistant_router.routes:
         dependencies = route.dependant.dependencies
         assert dependencies[0].call is require_test_environment, route.path
         assert get_current_user in {
             dependency.call for dependency in dependencies
+        }, route.path
+
+
+def test_customer_order_routes_are_available_outside_the_test_gate() -> None:
+    for route in orders_router.routes:
+        assert require_test_environment not in {
+            dependency.call for dependency in route.dependant.dependencies
         }, route.path
 
 
@@ -85,11 +84,14 @@ def test_order_quote_route_delegates_to_server_calculator(monkeypatch) -> None:
     )
     expected = OrderQuoteResponse(
         branch_id=request.branch_id,
+        store_id=uuid.uuid4(),
         currency="JOD",
         subtotal="4.000",
         delivery_fee="1.000",
         total="5.000",
         delivery_fee_source="test_fixture",
+        delivery_distance_m=120.0,
+        payment_method="cash_on_delivery",
         is_test_order=True,
         items=[],
     )
@@ -116,39 +118,21 @@ def test_order_route_forwards_the_confirmed_server_total(monkeypatch) -> None:
         longitude=36.09,
     )
     expected_total = Decimal("3.500")
-    quote_fingerprint = "quote-fp-123"
-    quote_expires_at = datetime(2030, 1, 1, 12, 0)
     called = {}
 
-    def create(
-        session,
-        user,
-        payload,
-        idempotency_key,
-        quoted_total,
-        quote_fingerprint=None,
-        quote_expires_at=None,
-    ):
+    def create(session, user, payload, idempotency_key, quoted_total):
         called.update(
             session=session,
             user=user,
             payload=payload,
             idempotency_key=idempotency_key,
             expected_total=quoted_total,
-            quote_fingerprint=quote_fingerprint,
-            quote_expires_at=quote_expires_at,
         )
         return object()
 
     monkeypatch.setattr(order_routes, "create_order", create)
     order_routes.post_order(
-        request,
-        "order-key",
-        expected_total,
-        quote_fingerprint=quote_fingerprint,
-        quote_expires_at=quote_expires_at,
-        user=customer,
-        session="session",
+        request, "order-key", expected_total, customer, "session"
     )
 
     assert called == {
@@ -157,18 +141,13 @@ def test_order_route_forwards_the_confirmed_server_total(monkeypatch) -> None:
         "payload": request,
         "idempotency_key": "order-key",
         "expected_total": expected_total,
-        "quote_fingerprint": quote_fingerprint,
-        "quote_expires_at": quote_expires_at,
     }
 
 
-@pytest.mark.parametrize("path", ["/orders", "/assistant/tools"])
-def test_test_only_http_routes_reject_before_auth_or_database(
-    monkeypatch, path
-) -> None:
+def test_test_only_http_routes_reject_before_auth_or_database(monkeypatch) -> None:
     monkeypatch.setenv("SOFRA_ENVIRONMENT", "production")
 
-    response = TestClient(app).get(path)
+    response = TestClient(app).get("/assistant/tools")
 
     assert response.status_code == 503
 
@@ -202,89 +181,6 @@ def test_order_database_guard_accepts_only_test_database(database) -> None:
         with pytest.raises(HTTPException) as error:
             _require_test_database(session)
         assert error.value.status_code == 503
-
-
-def _guard_session(database, project="", branch=""):
-    def scalar(statement):
-        sql = str(statement)
-        if "neon.project_id" in sql:
-            return project
-        if "neon.branch_id" in sql:
-            return branch
-        return database
-
-    return SimpleNamespace(scalar=scalar)
-
-
-@pytest.mark.parametrize(
-    ("database", "expected"),
-    [
-        ("sofra_test", True),
-        ("sofra_test_task73201", True),
-        ("neondb", False),
-        ("sofra_dev", False),
-        ("", False),
-        (None, False),
-    ],
-)
-def test_isolated_test_db_name_defaults_to_canonical(monkeypatch, database, expected) -> None:
-    monkeypatch.delenv("SOFRA_TEST_DATABASE_NAME", raising=False)
-
-    assert _is_isolated_test_db_name(database) is expected
-
-
-def test_isolated_test_db_name_honours_configured_name(monkeypatch) -> None:
-    monkeypatch.setenv("SOFRA_TEST_DATABASE_NAME", "neondb")
-
-    assert _is_isolated_test_db_name("neondb") is True
-    assert _is_isolated_test_db_name("sofra_test") is False
-    assert _is_isolated_test_db_name("postgres") is False
-
-
-def test_isolated_test_db_name_rejects_invalid_configured_name(monkeypatch) -> None:
-    monkeypatch.setenv("SOFRA_TEST_DATABASE_NAME", "bad name!")
-
-    assert _is_isolated_test_db_name("bad name!") is False
-    assert _is_isolated_test_db_name("sofra_test") is False
-
-
-def test_order_database_guard_accepts_pinned_neon_test_database(monkeypatch) -> None:
-    monkeypatch.setenv("SOFRA_TEST_DATABASE_NAME", "neondb")
-    monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", "proj-test")
-    monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", "br-test")
-
-    _require_test_database(_guard_session("neondb", "proj-test", "br-test"))
-
-
-@pytest.mark.parametrize(
-    ("project_env", "branch_env", "actual_project", "actual_branch"),
-    [
-        (None, "br-test", "proj-test", "br-test"),
-        ("proj-test", None, "proj-test", "br-test"),
-        ("proj-other", "br-test", "proj-test", "br-test"),
-        ("proj-test", "br-other", "proj-test", "br-test"),
-        ("proj-test", "br-test", "", ""),
-        ("proj-test", "br-test", "proj-test", ""),
-    ],
-)
-def test_order_database_guard_fails_closed_without_exact_neon_pin(
-    monkeypatch, project_env, branch_env, actual_project, actual_branch
-) -> None:
-    monkeypatch.setenv("SOFRA_TEST_DATABASE_NAME", "neondb")
-    if project_env is None:
-        monkeypatch.delenv("SOFRA_TEST_NEON_PROJECT_ID", raising=False)
-    else:
-        monkeypatch.setenv("SOFRA_TEST_NEON_PROJECT_ID", project_env)
-    if branch_env is None:
-        monkeypatch.delenv("SOFRA_TEST_NEON_BRANCH_ID", raising=False)
-    else:
-        monkeypatch.setenv("SOFRA_TEST_NEON_BRANCH_ID", branch_env)
-
-    with pytest.raises(HTTPException) as error:
-        _require_test_database(
-            _guard_session("neondb", actual_project, actual_branch)
-        )
-    assert error.value.status_code == 503
 
 
 @pytest.mark.parametrize(
@@ -366,6 +262,19 @@ def test_unknown_tool_is_rejected() -> None:
         assistant_tools.execute_tool(
             session=object(),
             tool_name="not_a_tool",
+            arguments={},
+            user=_customer(),
+        )
+
+    assert error.value.status_code == 404
+
+
+def test_write_tool_is_not_reachable_through_the_generic_catalog() -> None:
+    assert "create_order" not in assistant_tools.TOOL_DEFINITIONS
+    with pytest.raises(HTTPException) as error:
+        assistant_tools.execute_tool(
+            session=object(),
+            tool_name="create_order",
             arguments={},
             user=_customer(),
         )

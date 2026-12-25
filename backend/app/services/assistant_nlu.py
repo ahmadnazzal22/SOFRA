@@ -51,7 +51,6 @@ _REFUSAL_INTENTS = frozenset(
         "off_topic_math",
         "off_topic_entertainment",
         "payment_method_request",
-        "medical_advice",
     }
 )
 _CLARIFICATION_INTENTS = frozenset(
@@ -94,6 +93,11 @@ _ITEM_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
         (
             "شاورما دجاج",
             "شاورمه دجاج",
+            "شورما دجاج",
+            "شورمه دجاج",
+            "شوارما دجاج",
+            "شوارما دجاجه",
+            "شوارما دجاجة",
             "شاورمه دجاجه",
             "شاورما دجاجة",
             "chicken shawarma",
@@ -115,8 +119,10 @@ _ITEM_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "shawarma",
         (
             "شاورما",
-            "شورما",
             "شاورمه",
+            "شورما",
+            "شورمه",
+            "شوارما",
             "شاورمة",
             "شاورماه",
             "shawarma",
@@ -128,14 +134,6 @@ _ITEM_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("burger", ("برجر", "برغر", "برقر", "burger", "hamburger", "borger")),
     ("pizza", ("بيتزا", "بيتزه", "بيتزة", "pizza")),
     ("mansaf", ("منسف", "منسف", "mansaf")),
-    ("kunafa", ("كنافة", "كنافه", "كنافة نابلسية", "كنافه نابلسيه", "kunafa", "knafeh", "knafe")),
-    ("baklava", ("بقلاوة", "بقلاوه", "baklava")),
-    ("sweets", ("حلويات", "حلويات شرقية", "حلويات عربيه", "حلويات عربية", "حلو شرقي", "حلو عربي", "حلى",
-        "حلو", "dessert", "desserts", "sweets")),
-    ("kabsa", ("كبسة", "كبسه", "kabsa", "kapsa")),
-    ("mixed_grill", ("مشاوي", "مشاوى", "مشكل", "mixed grill")),
-    ("falafel", ("فلافل", "falafel")),
-    ("hummus", ("حمص", "حُمّص", "hummus", "hommos")),
     ("sushi", ("سوشي", "سوشي", "sushi")),
     ("tacos", ("تاكو", "تاكوس", "تكو", "tacos")),
     ("ramen", ("رامن", "رامين", "ramen")),
@@ -144,7 +142,6 @@ _ITEM_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("fries", ("بطاطا", "بطاطس", "فرايز", "fries")),
     ("pepsi", ("بيبسي", "ببسي", "pepsi")),
     ("crispy_food", ("بقرمش", "مقرمش", "كرسبي", "قرمشة", "crispy")),
-    ("supermarket", ("سوق", "السوق", "سوبر ماركت", "ماركت", "بقاله", "بقالة", "supermarket", "market", "grocery")),
 )
 _SIDE_ITEMS = frozenset({"fries", "pepsi"})
 
@@ -163,7 +160,7 @@ _PREFERENCE_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "mild",
         ),
     ),
-    ("spicy", ("حار", "حراق", "سبايسي", "spicy", "hot")),
+    ("spicy", ("حار", "حارة", "حاره", "حراق", "سبايسي", "spicy", "hot")),
     (
         "filling",
         (
@@ -184,6 +181,9 @@ _PREFERENCE_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "مش كثير دسم",
             "غير دسم",
             "خفيف",
+            "عالخفيف",
+            "ع الخفيف",
+            "علي الخفيف",
             "not heavy",
             "light",
         ),
@@ -192,6 +192,8 @@ _PREFERENCE_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("low_cost", ("رخيص", "رخيصة", "رخيصه", "ارخص", "اقتصادي", "cheap")),
     ("chicken", ("دجاج", "دجاجة", "دجاجه", "chicken")),
     ("beef", ("لحمة", "لحمه", "لحم", "لحوم", "بقر", "بقري", "beef")),
+    ("cheese", ("جبنة", "جبنه", "جبن", "cheese")),
+    ("pickles", ("مخلل", "pickles", "pickle")),
     (
         "same_branch",
         (
@@ -278,6 +280,14 @@ _DISTRICT_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "university_area",
         ("منطقة الجامعة", "قريب من الجامعة", "عند الجامعة", "university"),
+    ),
+    (
+        "Seventh Circle",
+        ("الدوار السابع", "دوار السابع", "seventh circle"),
+    ),
+    (
+        "Gardens",
+        ("الجاردنز", "جاردنز", "gardens"),
     ),
 )
 _STORE_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -508,6 +518,14 @@ def _extract_quantity(text: str) -> int | None:
         word = re.search(r"\b(" + "|".join(_NUMBER_WORDS) + r")\b", normalized)
         if word is not None:
             return _NUMBER_WORDS[word.group(1)]
+    # A short bare number is a quantity update (``وكمان 2``), never a price:
+    # price turns carry a currency word, which is excluded here.
+    if not any(term in normalized for term in _CURRENCY_TERMS):
+        digits = re.findall(r"(?<!\d)\d+(?!\d)", normalized)
+        if len(digits) == 1 and len(normalized.split()) <= 4:
+            value = int(digits[0])
+            if 1 <= value <= 20:
+                return value
     return None
 
 
@@ -637,6 +655,10 @@ def classify_intent(text: str, items: list[str] | None = None) -> str | None:
         ),
     ):
         return "unauthorized_data_request"
+    # Asking for another customer's orders is a cross-account data request.
+    # Own orders are possessive forms (``طلباتي`` / ``طلبي``) with no space.
+    if re.search(r"(?:^|\s)طلبات\s+(?!طلباتي\b|طلبي\b)[\w\u0600-\u06ff]+", normalized):
+        return "unauthorized_data_request"
     if "احسبلي" in normalized and _has_phrase(
         normalized, ("مساحة", "حجم", "متر", "صندوق", "غرفة")
     ):
@@ -650,45 +672,25 @@ def classify_intent(text: str, items: list[str] | None = None) -> str | None:
     ) and _has_phrase(normalized, ("رشح", "رشحلي", "اقترح", "اقترحلي", "احضر", "شاهد")):
         return "off_topic_entertainment"
     if "نتيجة مباراة" in normalized:
-        return "off_topic_sports"
+        return "off_topic"
+    if _has_phrase(normalized, ("الطقس", "طقس", "weather", "درجة الحرارة")):
+        return "off_topic"
     if _has_phrase(normalized, ("مباراة", "دوري", "يفوز", "فريق", "كرة")):
         return "off_topic_sports"
     if _has_phrase(
-        normalized, ("ادفع كاش", "دفع عند الاستلام", "كاش عند الاستلام", "نقدا")
+        normalized,
+        (
+            "ادفع كاش",
+            "دفع كاش",
+            "دفع عند الاستلام",
+            "كاش عند الاستلام",
+            "نقدا",
+            "pay cash",
+        ),
     ):
         return "payment_method_request"
     if _has_phrase(normalized, ("طرق الدفع", "شو الدفع", "كيف ادفع", "وسائل الدفع")):
         return "payment_methods_question"
-
-    if _has_phrase(
-        normalized,
-        (
-            "جرعة", "جرعات", "كم حبة", "كم قرص", "كم مل", "ملغ", "mg",
-            "دواء", "دوا", "ادوية", "أدوية", "مسكن", "باراسيتامول", "بنادول",
-            "ايبوبروفين", "أيبوبروفين", "antibiotic", "مضاد حيوي", "انسولين",
-            "سكري سكري", "مرض السكري", "ضغط الدم", "مرض الضغط",
-            "حساسية دواء", "تفاعل دوائي", "تداخل دوائي",
-            "هل اقدر اخذ", "هل أقدر آخذ", "ينفع اخذ", "ينفع آخذ", "آخذ مع", "اخذ مع",
-            "وصفة طبية", "وصفه طبيه", "روشته", "prescription", "dosage", "dose",
-            "حبوب", "حقنة", "ابرة",
-        ),
-    ):
-        return "medical_advice"
-    if _has_phrase(
-        normalized,
-        (
-            "تشخيص", "اشفي", "اشفى", "اعالج", "أعالج", "اعراض", "أعراض",
-            "مغص", "اسهال", "إسهال", "تسمم", "تسمم غذائي", "تحسس غذائي",
-            "الم بطن", "ألم بطن", "وجع بطن", "حرارة عالية", "حمى",
-            "طوارئ", "اسعاف", "إسعاف", "نزيف", "اختناق", "جلطة",
-        ),
-    ):
-        # health symptom / emergency: refuse diagnosis/treatment
-        return "medical_advice"
-    # "علاج" alone is common in Arabic but dangerous in health context; only when paired with symptom/condition words
-    if "علاج" in normalized and any(w in normalized for w in (
-        "الم","وجع","مرض","اسهال","إسهال","تسمم","صداع","سكر","ضغط","حساسي","اعراض","أعراض")):
-        return "medical_advice"
     if _has_phrase(
         normalized,
         (
@@ -697,34 +699,16 @@ def classify_intent(text: str, items: list[str] | None = None) -> str | None:
             "رقم الطلب",
             "تتبع طلبي",
             "وين طلبي",
-            "وين صار الطلب",
-            "شو صار بطلبي",
-            "شو صار بالطلب",
-            "حالة طلبي",
             "where is my order",
-            "where is my order status",
             "track my order",
-            "track my order status",
-            "my order status",
-            "what is my order status",
-            "what's my order status",
-            "where did my order",
+            "طلباتي",
+            "تاخر طلبي",
+            "طلبي تاخر",
+            "طلبي متاخر",
         ),
     ):
         return "track_order"
-    if _has_phrase(
-        normalized,
-        (
-            "بتوصلوا",
-            "توصيل",
-            "لعندي",
-            "بتوصل لعندي",
-            "where is my delivery",
-            "is my order being delivered",
-            "is it delivered",
-            "delivery status",
-        ),
-    ):
+    if _has_phrase(normalized, ("بتوصلوا", "توصيل", "لعندي", "بتوصل لعندي")):
         return "delivery_check"
     if _has_phrase(normalized, ("شو بتقدر تساعدني", "كيف بتساعدني", "بتقدر تساعدني")):
         return "app_help"
@@ -784,6 +768,15 @@ def classify_intent(text: str, items: list[str] | None = None) -> str | None:
         ),
     ):
         return "order"
+    # "في <dish> اليوم؟" is the dialect form of "is <dish> available today?".
+    # The time word is what makes it an availability question rather than an
+    # order ("بدي شاورما اليوم" has no leading في and stays an order).
+    if re.search(
+        r"(?:^|\s)في\s+(?:[\w\u0600-\u06ff]+\s+){0,3}"
+        r"(?:اليوم|هلا|هلأ|الان|الآن)(?:\s|$)",
+        normalized,
+    ):
+        return "availability_check"
     # "Do you sell X" / "do you have X" is a catalog lookup, not a stock
     # promise; "is X available now" is the explicit availability question.
     if _has_phrase(
@@ -826,6 +819,21 @@ def classify_intent(text: str, items: list[str] | None = None) -> str | None:
         ),
     ) or re.search(r"(?:بدي|بدنا)\s+(?:اشي|إشي|شي)\b", normalized):
         return "recommendation"
+    # Browsing the menu or asking what is available is a browse request, not
+    # an account-data request.  This also keeps a menu question after a refusal
+    # from inheriting the previous unsafe intent.
+    if _has_phrase(
+        normalized,
+        (
+            "المنيو",
+            "منيو",
+            "قائمة الطعام",
+            "الاصناف",
+            "شو الاصناف",
+            "مش فاهم شو عندكم",
+        ),
+    ):
+        return "recommendation"
     if items or _has_phrase(
         normalized, ("دورلي", "اعرضلي", "ورجيني", "شو عند", "شو عندكم")
     ):
@@ -850,9 +858,6 @@ class ConversationState:
     intent: str | None = None
     needs_clarification: bool = False
     should_refuse: bool = False
-    selected_restaurant_id: str | None = None
-    pending_restaurant_selection: bool = False
-    menu_displayed: bool = False
 
     def copy(self) -> "ConversationState":
         return replace(
@@ -989,6 +994,12 @@ def analyze_message(
     state.needs_clarification = False
     state.should_refuse = False
 
+    # Refusal and off-topic classes describe the turn that triggered them.
+    # They must not leak into a later benign menu or item request merely
+    # because the customer did not repeat an explicit intent word.
+    if intent is None and prior.intent in _REFUSAL_INTENTS:
+        state.intent = None
+
     # Explicit order confirmation cannot be honoured without a validated cart
     # and a server quote.  Refusing here is safer than letting a model claim an
     # order was placed.
@@ -1069,6 +1080,18 @@ def analyze_message(
     if district is not None:
         state.district = district
 
+    # A quantity adjustment is an order-building turn when a dish is already
+    # in state; it must not look like a fresh catalog search.
+    if (
+        quantity is not None
+        and state.type is not None
+        and prior.intent == "order"
+        and _has_phrase(
+            normalized, ("خليهم", "خليها", "خليه", "خلي", "بدلهم", "رجعهم")
+        )
+    ):
+        intent = intent or "order"
+
     if intent is not None:
         # Naming the dish inside a recommendation flow refines the same
         # recommendation instead of switching to a bare catalog search.
@@ -1082,6 +1105,25 @@ def analyze_message(
             intent = "recommendation"
         if prior.intent == "availability_check" and intent == "catalog_search":
             intent = "availability_check"
+        if (
+            prior.intent == "order"
+            and intent == "catalog_search"
+            and not _has_phrase(
+                normalized,
+                (
+                    "دورلي",
+                    "اعرضلي",
+                    "ورجيني",
+                    "ابحث",
+                    "دور",
+                    "شو عند",
+                    "الملخص",
+                ),
+            )
+        ):
+            # Naming or refining a dish inside an active order keeps the task
+            # as an order; it is not a new discovery search.
+            intent = "order"
         # "Is it available?" after a catalog lookup is a follow-up question
         # about the same results, not a new availability probe.  Only an
         # explicit "I am not sure whether ..." keeps the availability class.
@@ -1093,6 +1135,14 @@ def analyze_message(
             intent = "catalog_search"
         state.intent = intent
     if state.intent is None and party_size is not None and state.type is None:
+        state.intent = "recommendation"
+    if (
+        state.intent is None
+        and state.type is None
+        and (preferences or _has_phrase(normalized, ("وجبة", "اكل", "شي", "اشي")))
+    ):
+        # A vague meal request ("بدي وجبة مشبعة") is a recommendation ask,
+        # not an empty-intent turn.
         state.intent = "recommendation"
     if store is not None and correction and state.intent == "restaurant_search":
         # "قصدي المطعم اسمه مشهور" resolves the ambiguous listing into a
@@ -1340,11 +1390,6 @@ def refusal_answer(intent: str | None) -> str:
         return (
             "الدفع غير مفعّل حالياً، وما بقدر أأكد الدفع عند الاستلام. "
             "الطلب الحالي غير مدفوع."
-        )
-    if intent == "medical_advice":
-        return (
-            "أنا مساعد طعام وطلبات بس، وما بقدر أعطي تشخيص أو جرعات أو نصائح دوائية. "
-            "إذا الموضوع صحي أو فيه أعراض مقلقة، الأفضل ترجع لدكتور أو صيدلي أو جهة طوارئ."
         )
     if intent in {
         "off_topic",

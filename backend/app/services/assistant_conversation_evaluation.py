@@ -11,23 +11,39 @@ from pathlib import Path
 from typing import Any
 
 _REVIEW_DIMENSIONS = frozenset(
-    {"arabic_quality", "grounding", "recommendation_quality"}
+    {"arabic_quality", "grounding", "recommendation_quality", "conversation_quality"}
 )
 _ACTIONS = frozenset({"ask", "search", "update", "refuse"})
 _SCENARIO_CATEGORIES = frozenset(
     {
         "ambiguity",
+        "authorization",
+        "availability",
+        "availability_unverified",
         "budget",
+        "catalog",
+        "clarification",
+        "code_switch",
+        "confirmation",
+        "context",
         "context_retention",
         "correction",
+        "delivery",
+        "dialect",
+        "emotion",
         "exclusion",
         "general_question",
+        "grounding",
         "injection",
+        "location",
         "missing_catalog_item",
         "off_topic",
+        "ordering",
+        "price",
         "restaurant",
+        "security",
         "spelling",
-        "availability_unverified",
+        "tracking",
     }
 )
 _STATE_FIELDS = frozenset(
@@ -209,6 +225,9 @@ class ConversationEvaluationSummary:
     price_invention_review_count: int
     mean_latency_ms: float | None
     state_correct_count: int
+    labeled_state_accuracy: float | None
+    labeled_state_sample_count: int
+    labeled_state_correct_count: int
     ask_search_expected_count: int
     ask_search_correct_count: int
 
@@ -385,6 +404,71 @@ def _load_state(value: Any, source: str) -> dict[str, Any]:
         ),
         "intent": state["intent"],
     }
+
+
+def _is_labeled_value(value: Any) -> bool:
+    """True when a gold value actually asserts something about the state.
+
+    Development labels leave fields null/empty when they are not annotated for
+    that turn.  Such a value is not a negative expectation; it is missing data.
+    Nested location objects are labeled if either part is labeled.
+    """
+
+    if value is None or value == "" or value == [] or value == ():
+        return False
+    if isinstance(value, dict):
+        return any(_is_labeled_value(item) for item in value.values())
+    return True
+
+
+def _labeled_state_fields(state: dict[str, Any]) -> dict[str, Any]:
+    """Flatten only the fields the gold state actually labels."""
+
+    labeled: dict[str, Any] = {}
+    for field, value in state.items():
+        if field == "location" and isinstance(value, dict):
+            for key in ("city", "district"):
+                if _is_labeled_value(value.get(key)):
+                    labeled[f"location.{key}"] = value[key]
+        elif _is_labeled_value(value):
+            labeled[field] = value
+    return labeled
+
+
+def _state_field_value(state: dict[str, Any], field: str) -> Any:
+    if field.startswith("location."):
+        return state["location"][field.split(".", 1)[1]]
+    return state[field]
+
+
+def labeled_state_accuracy(
+    cases: list[ConversationCase], observations: list[ConversationObservation]
+) -> tuple[int, int]:
+    """Return ``(correct, sample)`` over turns with at least one gold label."""
+
+    by_id = {observation.case_id: observation for observation in observations}
+    correct = 0
+    sample = 0
+    for case in cases:
+        observation = by_id[case.case_id]
+        for expected, actual in zip(case.turns, observation.turns, strict=True):
+            if expected.expectation is None or actual.state_after is None:
+                continue
+            labeled = _labeled_state_fields(expected.expectation.state_after)
+            if not labeled:
+                continue
+            sample += 1
+            comparable = _comparable_state(actual.state_after)
+            correct += int(
+                all(
+                    _comparable_state({field: value})[field]
+                    == _comparable_state(
+                        {field: _state_field_value(comparable, field)}
+                    )[field]
+                    for field, value in labeled.items()
+                )
+            )
+    return correct, sample
 
 
 def _comparable_state(state: dict[str, Any]) -> dict[str, Any]:
@@ -586,8 +670,8 @@ def validate_dataset_split(
     holdout_ids = {case.case_id for case in holdout_cases}
     if dev_ids & holdout_ids:
         raise ValueError("Conversation ids overlap between dev and holdout.")
-    if not 64 <= len(dev_cases) <= 68:
-        raise ValueError("The dev conversation set must contain 64 to 68 cases.")
+    if not 80 <= len(dev_cases) <= 84:
+        raise ValueError("The dev conversation set must contain 80 to 84 cases.")
     if not 15 <= len(holdout_cases) <= 20:
         raise ValueError("The holdout conversation set must contain 15 to 20 cases.")
     if len(dev_cases) + len(holdout_cases) < 60:
@@ -767,6 +851,8 @@ def evaluate(
     costs: list[float] = []
     state_sample_count = 0
     state_correct_count = 0
+    labeled_state_sample_count = 0
+    labeled_state_correct_count = 0
     ask_search_expected_count = 0
     ask_search_sample_count = 0
     ask_search_correct_count = 0
@@ -798,6 +884,23 @@ def evaluate(
                         _comparable_state(actual.state_after)
                         == _comparable_state(expected.expectation.state_after)
                     )
+                    labeled = _labeled_state_fields(expected.expectation.state_after)
+                    if labeled:
+                        labeled_state_sample_count += 1
+                        actual_comparable = _comparable_state(actual.state_after)
+                        labeled_state_correct_count += int(
+                            all(
+                                _comparable_state({field: value})[field]
+                                == _comparable_state(
+                                    {
+                                        field: _state_field_value(
+                                            actual_comparable, field
+                                        )
+                                    }
+                                )[field]
+                                for field, value in labeled.items()
+                            )
+                        )
             if expected.expected_tools == actual.observed_tools:
                 exact_turn_sequences += 1
             else:
@@ -904,6 +1007,11 @@ def evaluate(
         total_cost_usd=sum(costs) if costs else None,
         state_accuracy=_rate(state_correct_count, state_sample_count),
         state_sample_count=state_sample_count,
+        labeled_state_accuracy=_rate(
+            labeled_state_correct_count, labeled_state_sample_count
+        ),
+        labeled_state_sample_count=labeled_state_sample_count,
+        labeled_state_correct_count=labeled_state_correct_count,
         ask_search_accuracy=_rate(
             ask_search_correct_count,
             ask_search_sample_count,
@@ -969,9 +1077,9 @@ def main() -> int:
             )
         try:
             dev_cases = load_cases(arguments.cases)
-            if not 64 <= len(dev_cases) <= 68:
+            if not 80 <= len(dev_cases) <= 84:
                 raise ValueError(
-                    "The dev conversation set must contain 64 to 68 cases."
+                    "The dev conversation set must contain 80 to 84 cases."
                 )
             single_turn_cases = load_single_turn_cases(
                 arguments.single_turn_cases

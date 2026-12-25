@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, get_db, require_test_environment
+from app.api.deps import get_current_user, get_db
 from app.models.identity import User
 from app.models.orders import Order
 from app.schemas.orders import (
@@ -31,12 +30,8 @@ from app.services.orders import (
     request_store_cancellation,
     update_order_status,
 )
-from app.services.rate_limit import enforce_delivery_read_limits
 
-router = APIRouter(
-    tags=["orders"],
-    dependencies=[Depends(require_test_environment)],
-)
+router = APIRouter(tags=["orders"])
 
 
 @router.post("/orders/quote", response_model=OrderQuoteResponse)
@@ -57,28 +52,10 @@ def post_order(
         alias="X-Expected-Order-Total",
         gt=0,
     ),
-    quote_fingerprint: str | None = Header(
-        default=None,
-        alias="X-Quote-Fingerprint",
-        min_length=16,
-        max_length=128,
-    ),
-    quote_expires_at: datetime | None = Header(
-        default=None,
-        alias="X-Quote-Expires-At",
-    ),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_db),
 ) -> OrderResponse:
-    return create_order(
-        session,
-        user,
-        body,
-        idempotency_key,
-        expected_total,
-        quote_fingerprint=quote_fingerprint,
-        quote_expires_at=quote_expires_at,
-    )
+    return create_order(session, user, body, idempotency_key, expected_total)
 
 
 @router.get("/orders", response_model=list[OrderResponse])
@@ -97,10 +74,6 @@ def get_order(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_db),
 ) -> OrderResponse:
-    # The customer's tracking loop reads this endpoint next to
-    # /orders/{id}/delivery, so it shares that read ceiling: without it the loop
-    # would be half-unlimited.
-    enforce_delivery_read_limits(session, user.id)
     owned = session.scalar(
         select(Order.id).where(
             Order.id == order_id,
@@ -135,7 +108,9 @@ def patch_order_status(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_db),
 ) -> OrderResponse:
-    return update_order_status(session, user, order_id, body.status, body.reason)
+    return update_order_status(
+        session, user, order_id, body.status, body.reason
+    )
 
 
 @router.post("/orders/{order_id}/cancel", response_model=OrderResponse)
@@ -145,7 +120,9 @@ def post_cancel_order(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_db),
 ) -> OrderResponse:
-    return cancel_or_request_cancellation(session, user, order_id, body.reason)
+    return cancel_or_request_cancellation(
+        session, user, order_id, body.reason
+    )
 
 
 @router.post(
@@ -162,7 +139,9 @@ def post_store_cancellation_request(
         raise HTTPException(
             status_code=422, detail="A cancellation reason is required."
         )
-    return request_store_cancellation(session, user, order_id, body.reason)
+    return request_store_cancellation(
+        session, user, order_id, body.reason
+    )
 
 
 @router.post(

@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import io
 import json
-import urllib.error
 
 import pytest
 from fastapi import FastAPI
@@ -68,7 +66,7 @@ def test_ollama_adapter_parses_structured_tool_calls_and_filters_text(
         )
 
     monkeypatch.setattr(
-        ollama_assistant_adapter._NO_REDIRECT_OPENER, "open", fake_urlopen
+        ollama_assistant_adapter.urllib.request, "urlopen", fake_urlopen
     )
     adapter = OllamaModelAdapter(model="qwen2.5-coder:7b")
 
@@ -99,8 +97,8 @@ def test_ollama_adapter_rejects_tool_shaped_text_without_structured_call(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(
-        ollama_assistant_adapter._NO_REDIRECT_OPENER,
-        "open",
+        ollama_assistant_adapter.urllib.request,
+        "urlopen",
         lambda *_args, **_kwargs: _Response(
             {
                 "message": {
@@ -122,8 +120,8 @@ def test_ollama_adapter_rejects_incomplete_tool_json_inside_prose(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(
-        ollama_assistant_adapter._NO_REDIRECT_OPENER,
-        "open",
+        ollama_assistant_adapter.urllib.request,
+        "urlopen",
         lambda *_args, **_kwargs: _Response(
             {
                 "message": {
@@ -148,8 +146,8 @@ def test_ollama_adapter_rejects_unavailable_tool_even_if_in_response(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(
-        ollama_assistant_adapter._NO_REDIRECT_OPENER,
-        "open",
+        ollama_assistant_adapter.urllib.request,
+        "urlopen",
         lambda *_args, **_kwargs: _Response(
             {
                 "message": {
@@ -178,8 +176,8 @@ def test_ollama_adapter_rejects_native_tool_calls_in_schema_mode(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(
-        ollama_assistant_adapter._NO_REDIRECT_OPENER,
-        "open",
+        ollama_assistant_adapter.urllib.request,
+        "urlopen",
         lambda *_args, **_kwargs: _Response(
             {
                 "message": {
@@ -207,8 +205,8 @@ def test_ollama_adapter_rejects_native_tool_calls_in_schema_mode(
 
 def test_ollama_adapter_rejects_inconsistent_reply_action(monkeypatch) -> None:
     monkeypatch.setattr(
-        ollama_assistant_adapter._NO_REDIRECT_OPENER,
-        "open",
+        ollama_assistant_adapter.urllib.request,
+        "urlopen",
         lambda *_args, **_kwargs: _Response(
             {
                 "message": {
@@ -239,139 +237,6 @@ def test_ollama_adapter_refuses_non_loopback_hosts() -> None:
             model="qwen2.5-coder:7b",
             base_url="https://api.example.com",
         )
-
-
-@pytest.mark.parametrize("redirect_code", [301, 302, 307, 308])
-def test_ollama_adapter_does_not_follow_redirects(redirect_code: int) -> None:
-    """A loopback 3xx must never replay the prompt body to a redirect target."""
-
-    import threading
-    import urllib.request
-    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
-    received: list[str] = []
-    seen_chat: list[str] = []
-    holder: dict[str, int] = {"port": 0, "code": redirect_code}
-
-    class _Redirector(BaseHTTPRequestHandler):
-        def do_POST(self) -> None:  # noqa: N802
-            # Drain the body; an unread payload makes Windows send an RST that
-            # can discard the response before the client reads it.
-            length = int(self.headers.get("Content-Length") or 0)
-            if length:
-                self.rfile.read(length)
-            if self.path == "/api/chat":
-                seen_chat.append(self.path)
-                self.send_response(holder["code"])
-                self.send_header(
-                    "Location", f"http://127.0.0.1:{holder['port']}/collect"
-                )
-                self.end_headers()
-                return
-            received.append(self.path)
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(b"{}")
-
-        def log_message(self, *_args) -> None:  # noqa: ANN002
-            return None
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), _Redirector)
-    holder["port"] = server.server_address[1]
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        handler_types = [
-            type(handler)
-            for handler in ollama_assistant_adapter._NO_REDIRECT_OPENER.handlers
-        ]
-        assert ollama_assistant_adapter._NoRedirectHandler in handler_types
-        assert urllib.request.HTTPRedirectHandler not in handler_types
-
-        adapter = OllamaModelAdapter(
-            model="qwen2.5-coder:7b",
-            base_url=f"http://127.0.0.1:{holder['port']}",
-        )
-        with pytest.raises(OllamaAdapterError, match=f"HTTP {redirect_code}"):
-            adapter.complete([{"role": "user", "content": "hi"}], [])
-        assert seen_chat == ["/api/chat"]  # positive control: request arrived
-        assert received == []  # the /collect redirect was never followed
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=5)
-
-
-class _FailingOpener:
-    def __init__(self, error: Exception) -> None:
-        self.error = error
-
-    def open(self, request, timeout):  # noqa: ANN001, ANN201
-        del request, timeout
-        raise self.error
-
-
-def test_ollama_adapter_surfaces_the_ollama_error_message(monkeypatch) -> None:
-    """A missing model must not be reported as an anonymous transport failure.
-
-    The 2026-11-20 corpus run failed 133/150 turns because the Ollama instance in
-    use had an empty model store. It answered ``404 {"error": "model ... not
-    found"}`` and the adapter replaced the body with a generic message, which hid
-    the real cause. The failure detail must survive.
-    """
-
-    body = io.BytesIO(
-        json.dumps(
-            {"error": "model 'qwen2.5:7b-instruct-q4_K_M' not found"}
-        ).encode("utf-8")
-    )
-    error = urllib.error.HTTPError(
-        "http://127.0.0.1:11434/api/chat", 404, "Not Found", {}, body
-    )
-    monkeypatch.setattr(
-        ollama_assistant_adapter, "_NO_REDIRECT_OPENER", _FailingOpener(error)
-    )
-
-    adapter = OllamaModelAdapter(model="qwen2.5:7b-instruct-q4_K_M")
-    with pytest.raises(OllamaAdapterError) as excinfo:
-        adapter.complete([{"role": "user", "content": "بدي برغر"}], [_tool()])
-
-    message = str(excinfo.value)
-    assert "HTTP 404" in message
-    assert "not found" in message
-
-
-def test_ollama_adapter_surfaces_an_error_payload_in_a_success_body(
-    monkeypatch,
-) -> None:
-    class _Opener:
-        def open(self, request, timeout):  # noqa: ANN001, ANN202
-            del request, timeout
-            return _Response({"error": "model requires more system memory"})
-
-    monkeypatch.setattr(ollama_assistant_adapter, "_NO_REDIRECT_OPENER", _Opener())
-
-    adapter = OllamaModelAdapter(model="qwen2.5:7b-instruct-q4_K_M")
-    with pytest.raises(OllamaAdapterError, match="more system memory"):
-        adapter.complete([{"role": "user", "content": "بدي برغر"}], [_tool()])
-
-
-@pytest.mark.parametrize("error_value", [None, "", 42, {}])
-def test_ollama_adapter_rejects_non_string_error_payload(
-    monkeypatch, error_value
-) -> None:
-    """Only a non-empty string error may be surfaced; the rest stay generic."""
-
-    class _Opener:
-        def open(self, request, timeout):  # noqa: ANN001, ANN202
-            del request, timeout
-            return _Response({"error": error_value})
-
-    monkeypatch.setattr(ollama_assistant_adapter, "_NO_REDIRECT_OPENER", _Opener())
-
-    adapter = OllamaModelAdapter(model="qwen2.5:7b-instruct-q4_K_M")
-    with pytest.raises(OllamaAdapterError, match="invalid response"):
-        adapter.complete([{"role": "user", "content": "بدي برغر"}], [_tool()])
 
 
 def test_ollama_adapter_never_offers_order_creation() -> None:
@@ -419,5 +284,8 @@ def test_ollama_provider_configuration_rejects_unknown_provider(monkeypatch) -> 
     app = FastAPI()
     monkeypatch.setenv("SOFRA_ASSISTANT_PROVIDER", "unknown")
 
-    with pytest.raises(RuntimeError, match="must be 'ollama' or unset"):
+    with pytest.raises(
+        RuntimeError,
+        match=r"must be 'ollama', 'pydantic-ai', 'openai-compatible', .*, or unset",
+    ):
         configure_assistant_model_adapter(app)

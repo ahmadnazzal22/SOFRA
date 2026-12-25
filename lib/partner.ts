@@ -1,7 +1,7 @@
 /** Typed wrappers around every Partner API endpoint used by the dashboard. */
 
-import { apiRequest } from "./partner-api";
-import { setTokens } from "./partner-session";
+import { apiRequest } from "./api";
+import { setTokens } from "./session";
 import type {
   Branch,
   BranchCreatePayload,

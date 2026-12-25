@@ -34,32 +34,32 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/restaurant/manage", labelKey: "nav.overview", icon: IconOverview },
+  { href: "/", labelKey: "nav.overview", icon: IconOverview },
   {
-    href: "/restaurant/manage/branches",
+    href: "/branches",
     labelKey: "nav.branches",
     icon: IconBranch,
     permission: PERMISSIONS.storeProfileRead,
   },
   {
-    href: "/restaurant/manage/orders",
+    href: "/orders",
     labelKey: "nav.orders",
     icon: IconReceipt,
     permission: PERMISSIONS.ordersRead,
   },
   {
-    href: "/restaurant/manage/menu",
+    href: "/menu",
     labelKey: "nav.menu",
     icon: IconMenuBook,
     permission: PERMISSIONS.menuRead,
   },
   {
-    href: "/restaurant/manage/staff",
+    href: "/staff",
     labelKey: "nav.staff",
     icon: IconStaff,
     permission: PERMISSIONS.staffRead,
   },
-  { href: "/restaurant/manage/settings", labelKey: "nav.settings", icon: IconSettings },
+  { href: "/settings", labelKey: "nav.settings", icon: IconSettings },
 ];
 
 function FullPageSpinner() {
@@ -71,7 +71,7 @@ function FullPageSpinner() {
 }
 
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/restaurant/manage") return pathname === "/restaurant/manage";
+  if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -94,7 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // client render the session snapshot is null, so acting on "anonymous"
   // then would bounce deep links to "/" (or "/login").
   useEffect(() => {
-    if (mounted && status === "anonymous") router.replace("/restaurant/manage/login");
+    if (mounted && status === "anonymous") router.replace("/login");
   }, [mounted, status, router]);
 
   // While the session resolves, keep the spinner on screen but still render the

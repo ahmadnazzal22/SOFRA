@@ -3,13 +3,16 @@ from __future__ import annotations
 import os
 import re
 import uuid
+from datetime import datetime, time, timezone
 from decimal import Decimal
+from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.params import Param
 from geoalchemy2 import Geography
 from geoalchemy2.elements import WKTElement
-from pydantic import BaseModel, Field
-from sqlalchemy import Boolean, Float, and_, case, cast, delete, func, or_, select, text
+from sqlalchemy import Boolean, Float, and_, case, cast, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -19,10 +22,7 @@ from app.models.catalog import (
     Branch,
     BranchItem,
     BranchOpeningHour,
-    BranchOpeningHourException,
     Brand,
-    BrandMembership,
-    BrandMembershipBranch,
     Category,
     Item,
     Menu,
@@ -34,10 +34,8 @@ from app.models.catalog_sources import (
     SourceRestaurant,
 )
 from app.models.identity import User
-from app.models.stores import Store, StoreMembership
+from app.models.stores import Store
 from app.schemas.catalog import (
-    BranchBrandUpdateRequest,
-    BranchClosureUpdateRequest,
     BranchCreateRequest,
     BranchItemResponse,
     BranchItemUpdateRequest,
@@ -46,11 +44,7 @@ from app.schemas.catalog import (
     BranchResponse,
     BranchReviewRequest,
     BranchSettingsUpdateRequest,
-    BranchStatusResponse,
     BrandCreateRequest,
-    BrandMembershipCreateRequest,
-    BrandMembershipResponse,
-    BrandMembershipUpdateRequest,
     BrandResponse,
     BrandReviewRequest,
     BrandUpdateRequest,
@@ -69,17 +63,12 @@ from app.schemas.catalog import (
     MenuResponse,
     MenuUpdateRequest,
     OpeningHourCreateRequest,
-    OpeningHourExceptionCreateRequest,
-    OpeningHourExceptionResponse,
-    OpeningHourExceptionUpdateRequest,
     OpeningHourResponse,
     OpeningHourUpdateRequest,
-    PublicBrandResponse,
     PublicCategoryResponse,
     PublicItemResponse,
     PublicMenuResponse,
     StoreBranchCreateRequest,
-    validate_exception_interval,
 )
 from app.schemas.catalog_source import (
     SourceCatalogItemResponse,
@@ -87,81 +76,57 @@ from app.schemas.catalog_source import (
     SourceMenuReviewResponse,
     SourceRestaurantReviewResponse,
 )
-from app.services import arabic_search
-from app.services.arabic_search import SEARCH_TRANSLATE_FROM, SEARCH_TRANSLATE_TO
 from app.services.audit import record_event
-from app.services.authorization import (
-    AuthorizationDenied,
-    require_branch_permission,
-    require_brand_permission,
-    require_store_permission,
-)
-from app.services.branch_hours import (
-    branch_accepts_orders,
-    evaluate_branch_open_state,
-    evaluate_branch_open_states,
-)
-from app.services.catalog_source_import import parse_catalog_source
+from app.services.authorization import AuthorizationDenied, require_store_permission
 from app.services.store_provisioning import ProvisioningError, provision_store_roles
 
 router = APIRouter(tags=["catalog"])
 admin_router = APIRouter(prefix="/admin", tags=["catalog administration"])
 
 
-def _brand_scope(
-    session: Session, user: User
-) -> tuple[list[uuid.UUID] | None, list[uuid.UUID]]:
-    """Brand visibility for the admin/partner console bootstrap.
+def _query_default(value: Any, default: Any) -> Any:
+    """Return the real default when a FastAPI ``Query`` marker reaches a body.
 
-    Admins see every brand (``None``). Store staff see only the brands of
-    stores where they hold an active membership, scoped to those stores.
-    Anyone else (customers, couriers, staff without memberships) is denied.
-    Returns ``(brand_ids_or_None, store_ids_for_scoping)``.
+    FastAPI materializes ``Query(...)`` defaults during request handling. When a
+    route function is called directly — internal reuse, or a service-level test
+    that opens a transaction instead of the HTTP stack — the marker object
+    itself arrives, so arithmetic (``limit * 4``) and slicing (``offset + limit``)
+    raise ``TypeError``. Normalizing at the top keeps one code path correct for
+    both callers instead of making the function depend on how it was invoked.
     """
-    if user.global_role is not None and user.global_role.key == "admin":
-        return None, []
-    store_ids = list(
-        session.scalars(
-            select(StoreMembership.store_id).where(
-                StoreMembership.user_id == user.id,
-                StoreMembership.status == "active",
-            )
-        ).all()
-    )
-    if not store_ids:
-        raise HTTPException(status_code=403, detail="Insufficient permissions.")
-    brand_ids = list(
-        session.scalars(
-            select(Branch.brand_id)
-            .where(Branch.store_id.in_(store_ids))
-            .distinct()
-        ).all()
-    )
-    return brand_ids, store_ids
-
-
-class CatalogSourceDryRunRequest(BaseModel):
-    source_path: str = Field(min_length=1, max_length=512)
-    content: str = Field(min_length=1)
-
-
-_ARABIC_SEARCH_FROM = SEARCH_TRANSLATE_FROM
-_ARABIC_SEARCH_TO = SEARCH_TRANSLATE_TO
-_ARABIC_SEARCH_TRANSLATION = str.maketrans(
-    _ARABIC_SEARCH_FROM, _ARABIC_SEARCH_TO
-)
-
-
-def _normalize_exact_text(value: str) -> str:
-    """Normalize text the same way the SQL exact-match expression does."""
-    normalized = value.translate(
-        str.maketrans(
-            _ARABIC_SEARCH_FROM,
-            _ARABIC_SEARCH_TO,
-        )
-    )
-    normalized = re.sub(arabic_search.TASHKEEL_SQL_PATTERN, "", normalized)
-    return normalized
+    # ``Query(...)`` returns a ``fastapi.params.Query`` instance; the marker base
+    # class is ``Param`` (``Query`` itself is a factory function, not a type).
+    return default if isinstance(value, Param) else value
+_ARABIC_SEARCH_FROM = "أإآى"
+_ARABIC_SEARCH_TO = "اااي"
+_ARABIC_SEARCH_TRANSLATION = str.maketrans(_ARABIC_SEARCH_FROM, _ARABIC_SEARCH_TO)
+_SEARCH_SYNONYMS = {
+    "shawarma": ("شاورما", "شاورمه"),
+    "shawerma": ("شاورما", "شاورمه"),
+    "shawrma": ("شاورما", "شاورمه"),
+    "shwarma": ("شاورما", "شاورمه"),
+    "burger": ("برغر", "برجر"),
+    "burgers": ("برغر", "برجر"),
+    "fries": ("بطاطا", "بطاطس"),
+    "chips": ("بطاطا", "بطاطس"),
+    "pizza": ("بيتزا",),
+    "mansaf": ("منسف",),
+    "falafel": ("فلافل",),
+    "hummus": ("حمص",),
+    "chicken": ("دجاج",),
+    # The catalog's dessert items and their derived category are Arabic-only, so
+    # an English dessert request must map onto the Arabic word to match at all.
+    "dessert": ("حلويات", "حلوى", "كيك", "دونات"),
+    "desserts": ("حلويات", "حلوى", "كيك", "دونات"),
+    "beef": ("لحم", "لحمة"),
+    "kebab": ("كباب", "كباب"),
+    "kabab": ("كباب", "كباب"),
+    "kabob": ("كباب", "كباب"),
+    "broast": ("بروست", "بروستد"),
+    "broasted": ("بروست", "بروستد"),
+    "maqluba": ("مقلوبة", "مقلوبه"),
+    "maqlooba": ("مقلوبة", "مقلوبه"),
+}
 
 
 def _search_terms(query: str) -> list[str]:
@@ -171,69 +136,39 @@ def _search_terms(query: str) -> list[str]:
     return terms[:8] or [query.strip()]
 
 
-def _parse_price_constraint(query: str) -> tuple | None:
-    """Parse a price bound from the query.
+def _english_plural_singulars(term: str) -> list[str]:
+    """Return plausible English singular forms for a plural search term.
 
-    Supports ``أقل من N`` (price < N), ``أكثر من N`` (price > N) and
-    ``بين A و B`` (A < price < B).
+    Catalog names are stored in a single language and script, so a customer
+    typing an English plural ("desserts", "cookies") must still match an item
+    stored with the singular form. Only plain ASCII alphabetic terms are
+    normalized; Arabic and mixed-script terms are left untouched so their
+    morphology is never guessed at.
     """
-
-    match = re.search(r"أقل من\s+(\d+(?:\.\d+)?)", query)
-    if match:
-        return ("<", Decimal(match.group(1)))
-    match = re.search(r"أكثر من\s+(\d+(?:\.\d+)?)", query)
-    if match:
-        return (">", Decimal(match.group(1)))
-    match = re.search(
-        r"بين\s+(\d+(?:\.\d+)?)\s*(?:و|إلى|-)\s*(\d+(?:\.\d+)?)", query
-    )
-    if match:
-        low, high = Decimal(match.group(1)), Decimal(match.group(2))
-        if low > high:
-            low, high = high, low
-        return ("between", low, high)
-    return None
+    if not term.isascii() or not term.isalpha() or len(term) < 4:
+        return []
+    if term.endswith("ss"):
+        return []
+    singulars: list[str] = []
+    if term.endswith("ies") and len(term) > 4:
+        singulars.append(f"{term[:-3]}y")
+    if term.endswith("s"):
+        singulars.append(term[:-1])
+    return [singular for singular in singulars if singular]
 
 
 def _expanded_search_terms(query: str) -> list[str]:
-    """Return query terms plus Jordanian spelling variants for each token.
-
-    ``شورما`` must find ``شاورما``, ``همبرغر`` must find ``برغر``/``برجر`` and
-    ``مارغريتا`` must find ``مارجريتا`` (the spelling used in the source data).
-    Literal matching alone was why the assistant reported items as missing while
-    they were present in the catalog.
-    """
-
     expanded: list[str] = []
-    for term in arabic_search.search_terms(query):
-        normalized = re.sub(
-            r"[\u064b-\u065f\u0670]",
-            "",
-            term.translate(
-                str.maketrans(
-                    arabic_search.SEARCH_TRANSLATE_FROM,
-                    arabic_search.SEARCH_TRANSLATE_TO,
-                )
-            ),
-        )
-        if normalized and normalized not in expanded:
-            expanded.append(normalized)
-        for variant in arabic_search.expand_terms(term):
-            if variant and variant not in expanded:
-                expanded.append(variant)
-    if not expanded and query.strip():
-        # Every token was dropped as filler (e.g. "وجبة" is a stopword, so
-        # search_terms returns []). Fall back to the normalized tokens
-        # first: rerank comparisons run against normalized text, so a raw
-        # "ة" token would never match the normalized "ه" spelling. Keep
-        # the raw query last for SQL matching against stored spellings.
-        for token in arabic_search.normalize_arabic(query).split():
-            if token not in expanded:
-                expanded.append(token)
-        raw = query.strip()
-        if raw not in expanded:
-            expanded.append(raw)
-    return expanded[:32]
+    for term in _search_terms(query):
+        variants = [term, *_english_plural_singulars(term)]
+        for variant in variants:
+            for candidate in (variant, *_SEARCH_SYNONYMS.get(variant, ())):
+                normalized = candidate.translate(_ARABIC_SEARCH_TRANSLATION)
+                # Strip Arabic diacritics (tashkeel).
+                normalized = re.sub(r"[\u064b-\u065f\u0670]", "", normalized)
+                if normalized and normalized not in expanded:
+                    expanded.append(normalized)
+    return expanded[:24]
 
 
 def _contains_pattern(value: str) -> str:
@@ -249,41 +184,17 @@ def _test_catalog_enabled(session: Session) -> bool:
         or os.getenv("SOFRA_ENABLE_TEST_CATALOG") != "1"
     ):
         return False
-    db_name = session.scalar(text("SELECT current_database()"))
-    return isinstance(db_name, str) and (db_name == "sofra_test" or bool(re.match(r"^sofra_test_[a-z0-9_]+$", db_name)))
-
-
-def _branch_coordinates(
-    session: Session, branch_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, tuple[float | None, float | None]]:
-    """Fetch every branch point in one query (avoids per-row coordinate queries)."""
-    if not branch_ids:
-        return {}
-    rows = session.execute(
-        select(
-            Branch.id,
-            func.ST_Y(Branch.location),
-            func.ST_X(Branch.location),
-        ).where(Branch.id.in_(branch_ids))
-    ).all()
-    return {branch_id: (latitude, longitude) for branch_id, latitude, longitude in rows}
+    return session.scalar(text("SELECT current_database()")) == "sofra_test"
 
 
 def _branch_response(
-    session: Session,
-    branch: Branch,
-    *,
-    allow_test_data: bool | None = None,
-    coordinates: tuple[float | None, float | None] | None = None,
+    session: Session, branch: Branch, *, allow_test_data: bool | None = None
 ) -> BranchResponse:
-    if coordinates is None:
-        latitude, longitude = session.execute(
-            select(func.ST_Y(Branch.location), func.ST_X(Branch.location)).where(
-                Branch.id == branch.id
-            )
-        ).one()
-    else:
-        latitude, longitude = coordinates
+    latitude, longitude = session.execute(
+        select(func.ST_Y(Branch.location), func.ST_X(Branch.location)).where(
+            Branch.id == branch.id
+        )
+    ).one()
     return BranchResponse(
         id=branch.id,
         store_id=branch.store_id,
@@ -294,7 +205,9 @@ def _branch_response(
         latitude=latitude,
         longitude=longitude,
         review_status=branch.review_status,
-        is_active=_branch_is_public(session, branch, allow_test_data=allow_test_data),
+        is_active=_branch_is_public(
+            session, branch, allow_test_data=allow_test_data
+        ),
         city=branch.city,
         district=branch.district,
         contact_label=branch.contact_label,
@@ -306,24 +219,10 @@ def _branch_response(
         delivery_radius_m=branch.delivery_radius_m,
         delivery_fee=branch.delivery_fee,
         delivery_policy_source=branch.delivery_policy_source,
-        delivery_enabled=branch.delivery_enabled,
-        temporarily_closed_until=branch.temporarily_closed_until,
-        temporary_closure_reason=branch.temporary_closure_reason,
-    )
-
-
-def _branch_status(session: Session, branch: Branch) -> BranchStatusResponse:
-    state = evaluate_branch_open_state(session, branch)
-    return BranchStatusResponse(
-        branch_id=branch.id,
-        is_open=state.is_open,
-        is_temporarily_closed=state.is_temporarily_closed,
-        accepts_orders=branch_accepts_orders(branch, state),
-        source=state.source,
-        timezone_name=branch.timezone_name,
-        checked_at=state.local_time,
-        reason=state.reason,
-        temporarily_closed_until=state.temporarily_closed_until,
+        source_key=branch.source_key,
+        manually_edited_at=branch.manually_edited_at,
+        created_at=branch.created_at,
+        updated_at=branch.updated_at,
     )
 
 
@@ -343,9 +242,7 @@ def _require_branch_permission(
 ) -> Branch:
     branch = _get_branch(session, branch_id)
     try:
-        # Store membership or an explicit brand-scoped membership; evaluated per
-        # branch so a brand grant can never spill into another brand's branch.
-        require_branch_permission(session, user, branch.id, permission_key)
+        require_store_permission(session, user, branch.store_id, permission_key)
     except AuthorizationDenied as exc:
         raise HTTPException(
             status_code=403, detail="Insufficient permissions."
@@ -403,6 +300,56 @@ def _public_catalog_conditions(allow_test_data: bool) -> list[object]:
     return [approved, Store.is_active.is_(True)]
 
 
+def _branch_is_open_now(branch: Branch, *, now: datetime | None = None) -> bool:
+    """Return whether ``branch`` is open at ``now`` using only stored data.
+
+    Test-fixture branches carry an explicit ``test_service_status`` that is the
+    authoritative signal for the test catalog. Real branches are only approved
+    once at least one active, confirmed opening-hours interval exists, so their
+    stored hours are authoritative. A branch with no usable hours is never
+    reported as open rather than being guessed at.
+    """
+    if getattr(branch, "is_test_data", False):
+        return branch.test_service_status == "open"
+
+    try:
+        reference = now or datetime.now(timezone.utc)
+        local = reference.astimezone(ZoneInfo(branch.timezone_name))
+    except (ValueError, ZoneInfoNotFoundError):
+        return False
+    weekday = local.weekday()
+    current = local.time()
+    for interval in branch.opening_hours:
+        if not interval.is_active or interval.verification_status != "confirmed":
+            continue
+        if interval.day_of_week != weekday:
+            continue
+        if _within_interval(current, interval.opens_at, interval.closes_at):
+            return True
+    return False
+
+
+def _within_interval(current: time, opens_at: time, closes_at: time) -> bool:
+    if opens_at <= closes_at:
+        return opens_at <= current < closes_at
+    # Overnight interval (for example 18:00–02:00) wraps past midnight.
+    return current >= opens_at or current < closes_at
+
+
+def _public_catalog_has_branches(session: Session, allow_test_data: bool) -> bool:
+    """Whether any branch is published to the public catalog at all."""
+    return (
+        session.scalar(
+            select(Branch.id)
+            .join(Brand, Brand.id == Branch.brand_id)
+            .join(Store, Store.id == Branch.store_id)
+            .where(*_public_catalog_conditions(allow_test_data))
+            .limit(1)
+        )
+        is not None
+    )
+
+
 @admin_router.get("/source-imports", response_model=list[SourceImportBatchResponse])
 def list_source_import_batches(
     admin: User = Depends(get_admin_user),
@@ -416,40 +363,6 @@ def list_source_import_batches(
         SourceImportBatchResponse.model_validate(row, from_attributes=True)
         for row in batches
     ]
-
-
-@admin_router.post("/source-imports/dry-run")
-def dry_run_catalog_source(
-    body: CatalogSourceDryRunRequest,
-    admin: User = Depends(get_admin_user),
-    session: Session = Depends(get_db),
-) -> dict[str, object]:
-    del admin, session
-    source = parse_catalog_source(body.source_path, body.content)
-    price_counts: dict[str, int] = {}
-    review_counts: dict[str, int] = {}
-    flag_counts: dict[str, int] = {}
-    for item in source.items:
-        price_counts[item.price_parse_status] = (
-            price_counts.get(item.price_parse_status, 0) + 1
-        )
-        review_counts[item.review_status] = review_counts.get(item.review_status, 0) + 1
-        for flag in item.review_flags:
-            flag_counts[flag] = flag_counts.get(flag, 0) + 1
-    return {
-        "mode": "dry_run",
-        "database_write": False,
-        "source_path": source.source_path,
-        "source_id": source.source_id,
-        "source_sha256": source.source_sha256,
-        "restaurants": len(source.restaurants),
-        "menus": len(source.menus),
-        "items": len(source.items),
-        "unparsed_nonempty_lines": len(source.unparsed_nonempty_lines),
-        "items_by_price_status": price_counts,
-        "items_by_review_status": review_counts,
-        "review_flags": flag_counts,
-    }
 
 
 @admin_router.get(
@@ -626,16 +539,15 @@ def create_brand(
 
 @admin_router.get("/brands", response_model=list[BrandResponse])
 def list_brands(
-    user: User = Depends(get_current_user),
+    admin: User = Depends(get_admin_user),
     session: Session = Depends(get_db),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
 ) -> list[BrandResponse]:
-    brand_ids, _store_ids = _brand_scope(session, user)
-    query = select(Brand).order_by(Brand.created_at.desc())
-    if brand_ids is not None:
-        query = query.where(Brand.id.in_(brand_ids))
-    brands = session.scalars(query.offset(offset).limit(limit))
+    del admin
+    brands = session.scalars(
+        select(Brand).order_by(Brand.created_at.desc()).offset(offset).limit(limit)
+    )
     return [BrandResponse.model_validate(row, from_attributes=True) for row in brands]
 
 
@@ -735,28 +647,19 @@ def create_branch(
 @admin_router.get("/brands/{brand_id}/branches", response_model=list[BranchResponse])
 def list_brand_branches(
     brand_id: uuid.UUID,
-    user: User = Depends(get_current_user),
+    admin: User = Depends(get_admin_user),
     session: Session = Depends(get_db),
 ) -> list[BranchResponse]:
-    brand_ids, store_ids = _brand_scope(session, user)
+    del admin
     if session.scalar(select(Brand.id).where(Brand.id == brand_id)) is None:
         raise HTTPException(status_code=404, detail="Brand not found.")
-    if brand_ids is not None and brand_id not in brand_ids:
-        raise HTTPException(status_code=404, detail="Brand not found.")
-    branch_query = (
+    branches = session.scalars(
         select(Branch)
         .options(joinedload(Branch.store))
         .where(Branch.brand_id == brand_id)
         .order_by(Branch.name, Branch.id)
     )
-    if brand_ids is not None:
-        branch_query = branch_query.where(Branch.store_id.in_(store_ids))
-    branches = list(session.scalars(branch_query))
-    coordinates = _branch_coordinates(session, [row.id for row in branches])
-    return [
-        _branch_response(session, row, coordinates=coordinates.get(row.id))
-        for row in branches
-    ]
+    return [_branch_response(session, row) for row in branches]
 
 
 @admin_router.patch("/branches/{branch_id}/review", response_model=BranchResponse)
@@ -768,16 +671,6 @@ def review_branch(
 ) -> BranchResponse:
     branch = _get_branch(session, branch_id)
     if body.review_status == "approved":
-        brand = session.get(Brand, branch.brand_id)
-        if (
-            brand is None
-            or brand.review_status != "approved"
-            or brand.is_active is not True
-        ):
-            raise HTTPException(
-                status_code=409,
-                detail="The parent brand must be approved and active.",
-            )
         if branch.location is None:
             raise HTTPException(
                 status_code=409,
@@ -810,161 +703,53 @@ def review_branch(
     return _branch_response(session, branch)
 
 
-@admin_router.patch("/branches/{branch_id}/brand", response_model=BranchResponse)
-def transfer_branch_brand(
-    branch_id: uuid.UUID,
-    body: BranchBrandUpdateRequest,
-    admin: User = Depends(get_admin_user),
-    session: Session = Depends(get_db),
-) -> BranchResponse:
-    """Move a branch to another brand (SOFRA administration only).
-
-    Brand-scoped memberships are tied to the branch *and* brand by a composite
-    foreign key, so the old brand's scopes for this branch are removed in the
-    same transaction before the branch moves. The old brand's members therefore
-    lose access immediately, and the new brand's members gain it.
-    """
-    branch = _get_branch(session, branch_id)
-    if branch.brand_id == body.brand_id:
-        return _branch_response(session, branch)
-    new_brand = session.scalar(
-        select(Brand).where(Brand.id == body.brand_id).with_for_update()
-    )
-    if new_brand is None:
-        raise HTTPException(status_code=404, detail="Brand not found.")
-    previous_brand_id = branch.brand_id
-    session.execute(select(Branch.id).where(Branch.id == branch.id).with_for_update())
-    session.execute(
-        delete(BrandMembershipBranch).where(
-            BrandMembershipBranch.branch_id == branch.id
-        )
-    )
-    branch.brand_id = new_brand.id
-    record_event(
-        session,
-        "admin.catalog.branch_brand_changed",
-        actor_user_id=admin.id,
-        details={
-            "branch_id": str(branch.id),
-            "previous_brand_id": str(previous_brand_id),
-            "new_brand_id": str(new_brand.id),
-        },
-    )
-    session.flush()
-    session.expire(branch, ["brand"])
-    return _branch_response(session, _get_branch(session, branch.id))
-
-
 @router.get("/branches", response_model=list[BranchResponse])
 def list_public_branches(
     session: Session = Depends(get_db),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
-    brand_id: uuid.UUID | None = None,
     city: str | None = Query(default=None, max_length=120),
     district: str | None = Query(default=None, max_length=120),
+    open_now: bool = Query(default=False),
 ) -> list[BranchResponse]:
+    offset = _query_default(offset, 0)
+    limit = _query_default(limit, 50)
+    city = _query_default(city, None)
+    district = _query_default(district, None)
+    open_now = _query_default(open_now, False)
     allow_test_data = _test_catalog_enabled(session)
     conditions = _public_catalog_conditions(allow_test_data)
-    if brand_id is not None:
-        conditions.append(Branch.brand_id == brand_id)
     if isinstance(city, str) and city.strip():
         conditions.append(Branch.city.ilike(_contains_pattern(city), escape="\\"))
     if isinstance(district, str) and district.strip():
         conditions.append(
             Branch.district.ilike(_contains_pattern(district), escape="\\")
         )
-    branches = list(
-        session.scalars(
-            select(Branch)
-            .join(Brand, Brand.id == Branch.brand_id)
-            .join(Store, Store.id == Branch.store_id)
-            .options(joinedload(Branch.store))
-            .where(*conditions)
-            .order_by(Brand.name, Branch.name)
-            .offset(offset)
-            .limit(limit)
-        )
+    statement = (
+        select(Branch)
+        .join(Brand, Brand.id == Branch.brand_id)
+        .join(Store, Store.id == Branch.store_id)
+        .options(joinedload(Branch.store))
+        .where(*conditions)
+        .order_by(Brand.name, Branch.name)
     )
-    coordinates = _branch_coordinates(session, [row.id for row in branches])
-    return [
-        _branch_response(
-            session,
-            row,
-            allow_test_data=allow_test_data,
-            coordinates=coordinates.get(row.id),
-        )
-        for row in branches
-    ]
-
-
-@router.get("/brands", response_model=list[PublicBrandResponse])
-def list_public_brands(
-    session: Session = Depends(get_db),
-    offset: int = Query(default=0, ge=0),
-    limit: int = Query(default=50, ge=1, le=100),
-) -> list[PublicBrandResponse]:
-    allow_test_data = _test_catalog_enabled(session)
-    branch_conditions = [
-        Branch.review_status == "approved",
-        Store.is_active.is_(True),
-    ]
-    brand_conditions = [
-        Brand.review_status == "approved",
-        Brand.is_active.is_(True),
-    ]
-    if not allow_test_data:
-        brand_conditions.append(Brand.is_test_data.is_(False))
-        branch_conditions.extend(
-            [Branch.is_test_data.is_(False), Branch.test_data_retired.is_(False)]
-        )
-    else:
-        branch_conditions.append(
-            or_(
-                Branch.is_test_data.is_(False),
-                Branch.test_data_retired.is_(False),
+    if open_now:
+        # Open-ness depends on the branch timezone and stored hours, so it is
+        # evaluated in Python; pagination is applied after filtering so a page
+        # is never short-changed by closed branches.
+        candidates = list(
+            session.scalars(
+                statement.options(selectinload(Branch.opening_hours))
             )
         )
-    branch_count = (
-        select(func.count(Branch.id))
-        .join(Store, Store.id == Branch.store_id)
-        .where(Branch.brand_id == Brand.id, *branch_conditions)
-        .correlate(Brand)
-        .scalar_subquery()
-    )
-    rows = session.execute(
-        select(
-            Brand.id,
-            Brand.name,
-            Brand.description,
-            Brand.logo_url,
-            branch_count.label("branch_count"),
-        )
-        .where(*brand_conditions)
-        .order_by(Brand.name, Brand.id)
-        .offset(offset)
-        .limit(limit)
-    ).mappings()
+        branches = [row for row in candidates if _branch_is_open_now(row)]
+        branches = branches[offset : offset + limit]
+    else:
+        branches = list(session.scalars(statement.offset(offset).limit(limit)))
     return [
-        PublicBrandResponse(
-            id=row["id"],
-            name=row["name"],
-            description=row["description"],
-            logo_url=row["logo_url"],
-            branch_count=int(row["branch_count"] or 0),
-        )
-        for row in rows
+        _branch_response(session, row, allow_test_data=allow_test_data)
+        for row in branches
     ]
-
-
-@router.get("/branches/{branch_id}/status", response_model=BranchStatusResponse)
-def get_public_branch_status(
-    branch_id: uuid.UUID, session: Session = Depends(get_db)
-) -> BranchStatusResponse:
-    branch = _get_branch(session, branch_id)
-    if not _branch_is_public(session, branch):
-        raise HTTPException(status_code=404, detail="Branch not found.")
-    return _branch_status(session, branch)
 
 
 @router.get("/catalog/search", response_model=CatalogSearchResponse)
@@ -986,9 +771,18 @@ def search_public_catalog(
     ),
     price_currency: str = Query(default="JOD", pattern=r"^[A-Z]{3}$"),
 ) -> CatalogSearchResponse:
+    q = _query_default(q, None)
+    latitude = _query_default(latitude, None)
+    longitude = _query_default(longitude, None)
+    radius_m = _query_default(radius_m, 10000)
+    limit = _query_default(limit, 20)
+    city = _query_default(city, None)
+    district = _query_default(district, None)
+    browse = _query_default(browse, False)
+    max_price = _query_default(max_price, None)
+    price_currency = _query_default(price_currency, "JOD")
     allow_test_data = _test_catalog_enabled(session)
     normalized_query = " ".join((q or "").split())
-    price_constraint = _parse_price_constraint(normalized_query)
     if (latitude is None) != (longitude is None):
         raise HTTPException(
             status_code=422,
@@ -1003,7 +797,7 @@ def search_public_catalog(
     searchable_fields = tuple(
         func.regexp_replace(
             func.translate(field, _ARABIC_SEARCH_FROM, _ARABIC_SEARCH_TO),
-            arabic_search.TASHKEEL_SQL_PATTERN,
+            r"[\u064b-\u065f\u0670]",
             "",
             "g",
         )
@@ -1020,12 +814,7 @@ def search_public_catalog(
             Brand.description,
         )
     )
-    if price_constraint is None:
-        escaped_terms = _expanded_search_terms(normalized_query)
-    else:
-        # An explicit price constraint defines the result set; the
-        # remaining words do not filter the catalog rows.
-        escaped_terms = []
+    escaped_terms = _expanded_search_terms(normalized_query)
     match_terms = [
         field.ilike(_contains_pattern(term), escape="\\")
         for term in escaped_terms
@@ -1045,21 +834,16 @@ def search_public_catalog(
     if isinstance(max_price, Decimal):
         conditions.append(BranchItem.price <= max_price)
         conditions.append(BranchItem.currency == price_currency)
-    if price_constraint is not None:
-        if price_constraint[0] == "between":
-            _, low, high = price_constraint
-            conditions.append(BranchItem.price > low)
-            conditions.append(BranchItem.price < high)
-        else:
-            price_op, price_value = price_constraint
-            if price_op == "<":
-                conditions.append(BranchItem.price < price_value)
-            else:
-                conditions.append(BranchItem.price > price_value)
-    # Catalog availability only. Branch closure/test status is resolved into
-    # ``is_orderable`` after the rows are fetched, so item availability itself
-    # never changes because a branch is closed.
-    branch_item_available = BranchItem.is_available
+    branch_item_available = case(
+        (
+            and_(
+                Branch.is_test_data.is_(True),
+                Branch.test_service_status != "open",
+            ),
+            False,
+        ),
+        else_=BranchItem.is_available,
+    )
     if match_terms:
         conditions.append(or_(*match_terms))
     else:
@@ -1087,7 +871,6 @@ def search_public_catalog(
                 ),
                 False,
             ),
-            (Branch.delivery_enabled.is_(False), False),
             (Branch.delivery_radius_m.is_(None), cast(None, Boolean)),
             (distance_m <= Branch.delivery_radius_m, True),
             else_=False,
@@ -1146,33 +929,13 @@ def search_public_catalog(
         )
         .where(*conditions)
     )
-    normalized_item_name = func.regexp_replace(
-        func.translate(Item.name, _ARABIC_SEARCH_FROM, _ARABIC_SEARCH_TO),
-        arabic_search.TASHKEEL_SQL_PATTERN,
-        "",
-        "g",
-    )
-    exact_term = _normalize_exact_text(normalized_query.strip()) if normalized_query else ""
-    exact_match = (
-        normalized_item_name == exact_term
-        if exact_term
-        else cast(False, Boolean)
-    )
     if distance_m is not None:
         statement = statement.order_by(
-            exact_match.desc(),
-            branch_item_available.desc(),
-            distance_m,
-            Brand.name,
-            Item.name,
+            branch_item_available.desc(), distance_m, Brand.name, Item.name
         )
     else:
         statement = statement.order_by(
-            exact_match.desc(),
-            branch_item_available.desc(),
-            Brand.name,
-            Branch.name,
-            Item.name,
+            branch_item_available.desc(), Brand.name, Branch.name, Item.name
         )
     # Fetch a wider candidate set so relevance ranking can promote items that
     # the database's availability/brand/name ordering would otherwise bury.
@@ -1180,121 +943,38 @@ def search_public_catalog(
     candidate_limit = min(max(limit * 4, limit), 200)
     rows = session.execute(statement.limit(candidate_limit)).mappings()
     result_rows = list(rows)
-    # Resolve branch orderability for the fetched page in a fixed number of
-    # queries (branches + hours + exceptions), never one query per row.
-    branch_ids = {row["branch_id"] for row in result_rows}
-    branches = (
-        list(session.scalars(select(Branch).where(Branch.id.in_(branch_ids))))
-        if branch_ids
-        else []
-    )
-    open_states = evaluate_branch_open_states(session, branches)
-    branch_by_id = {branch.id: branch for branch in branches}
-    result_rows = [
-        {
-            **dict(row),
-            "is_orderable": bool(row["is_available"])
-            and branch_accepts_orders(
-                branch_by_id[row["branch_id"]], open_states[row["branch_id"]]
-            ),
-        }
-        for row in result_rows
-    ]
     # Re-rank by relevance so exact/partial name matches are not buried behind
     # alphabetical or availability-only ordering. Normalization is already applied
     # symmetrically in SQL (translate + diacritic stripping); this only reorders
     # the already-retrieved rows.
-    if normalized_query and result_rows and price_constraint is None:
-        _q_norm = arabic_search.normalize_arabic(normalized_query or "")
+    if normalized_query and result_rows:
+        _q_norm = re.sub(
+            r"[\u064b-\u065f\u0670]",
+            "",
+            (normalized_query or "").translate(_ARABIC_SEARCH_TRANSLATION),
+        )
         _q_tokens = _expanded_search_terms(normalized_query)
-        # Normalization makes ة/ه and the hamza forms equal so a tolerant search
-        # finds both spellings; this raw form keeps the spelling the customer
-        # actually typed ranking first (وجبة vs وجبه).
-        _q_raw = (normalized_query or "").strip().casefold()
-
-        def _row_text(row: object, key: str) -> str:
-            return str(row.get(key) or "") if hasattr(row, "get") else ""
-
-        # A dish query is headed by its main food word (شاورما دجاج -> شاورما).
-        # Rows must match that word in the item or category name. Without this,
-        # "دجاج" matched rice dishes and a chicken dish appeared under sweets.
-        # An exact item-name query targets that item directly: keep its rows
-        # even when a category token would otherwise filter it out.
-        primary_term = _q_tokens[0] if _q_tokens else ""
-        exact_name_rows = [
-            row
-            for row in result_rows
-            if _q_norm
-            and arabic_search.normalize_arabic(_row_text(row, "item_name")) == _q_norm
-        ]
-        if exact_name_rows and len(_q_tokens) <= 1:
-            # Single-word exact queries are narrow. Multi-word exact names
-            # must keep other primary-term matches for relevance ranking
-            # (e.g. "برغر دجاج" exact item must not drop "برغر"/description
-            # matches that the ranking contract expects to remain).
-            result_rows = exact_name_rows
-        else:
-            strict_rows = [
-                row
-                for row in result_rows
-                if primary_term
-                and (
-                    primary_term
-                    in arabic_search.normalize_arabic(_row_text(row, "item_name"))
-                    or primary_term
-                    in arabic_search.normalize_arabic(_row_text(row, "category_name"))
-                )
-            ]
-            # Allow rows that fully match the expanded query terms in searchable
-            # text (e.g. all tokens appear in description) so ranking tests keep
-            # the intended candidates. This avoids false negatives like the
-            # multi-word ranking test case.
-            if strict_rows:
-                if len(_q_tokens) >= 2:
-                    token_match_rows = [
-                        row
-                        for row in result_rows
-                        if all(
-                            token
-                            in (
-                                arabic_search.normalize_arabic(_row_text(row, "item_name"))
-                                + " "
-                                + arabic_search.normalize_arabic(_row_text(row, "description"))
-                                + " "
-                                + arabic_search.normalize_arabic(_row_text(row, "category_name"))
-                                + " "
-                                + arabic_search.normalize_arabic(_row_text(row, "brand_name"))
-                                + " "
-                                + arabic_search.normalize_arabic(_row_text(row, "branch_name"))
-                            )
-                            for token in _q_tokens
-                        )
-                    ]
-                    result_rows = strict_rows + [
-                        row for row in token_match_rows if row not in strict_rows
-                    ]
-                else:
-                    result_rows = strict_rows
 
         def _relevance_score(row: object) -> int:
-            name = _row_text(row, "item_name")
-            desc = _row_text(row, "description")
-            category = _row_text(row, "category_name")
-            norm_name = arabic_search.normalize_arabic(name)
-            norm_desc = arabic_search.normalize_arabic(desc)
-            norm_category = arabic_search.normalize_arabic(category)
+            name = ""
+            desc = ""
+            if hasattr(row, "get"):
+                name = str(row.get("item_name") or "")
+                desc = str(row.get("description") or "")
+            norm_name = re.sub(
+                r"[\u064b-\u065f\u0670]", "", name.translate(_ARABIC_SEARCH_TRANSLATION)
+            )
+            norm_desc = re.sub(
+                r"[\u064b-\u065f\u0670]", "", desc.translate(_ARABIC_SEARCH_TRANSLATION)
+            )
             score = 0
             if _q_norm and norm_name == _q_norm:
                 score += 100
             if _q_norm and _q_norm in norm_name:
                 score += 50
-            if _q_raw and _q_raw in name.casefold():
-                score += 20
             for token in _q_tokens:
                 if token in norm_name:
                     score += 10
-                if token in norm_category:
-                    score += 15
                 if token in norm_desc:
                     score += 3
             # Availability is intentionally NOT part of the score; it is only a
@@ -1310,13 +990,17 @@ def search_public_catalog(
                 str(row.get("item_id") if hasattr(row, "get") else ""),
             )
         )
-    # Apply the documented page size to every search shape: browser-only,
-    # location-only and ranked text queries. The wider candidate fetch above is
-    # only an input to relevance ranking; it must never leak into the response.
-    result_rows = result_rows[:limit]
+        result_rows = result_rows[:limit]
+    catalog_available = True
+    if not result_rows:
+        # Distinguish "no item matched" from "nothing is published yet" so the
+        # assistant never tells a customer their search was empty when in fact
+        # the whole public catalog is empty.
+        catalog_available = _public_catalog_has_branches(session, allow_test_data)
     return CatalogSearchResponse(
         query=normalized_query,
         results=[CatalogSearchResult.model_validate(row) for row in result_rows],
+        catalog_available=catalog_available,
     )
 
 
@@ -1437,7 +1121,6 @@ def get_public_branch_menu(
     branch = _get_branch(session, branch_id)
     if not _branch_is_public(session, branch):
         raise HTTPException(status_code=404, detail="Branch not found.")
-    open_state = evaluate_branch_open_state(session, branch)
     menus = list(
         session.scalars(
             select(Menu)
@@ -1478,9 +1161,13 @@ def get_public_branch_menu(
                         image_url=item.image_url,
                         price=branch_price.price,
                         currency=branch_price.currency,
-                        is_available=branch_price.is_available,
-                        is_orderable=branch_price.is_available
-                        and branch_accepts_orders(branch, open_state),
+                        is_available=(
+                            branch_price.is_available
+                            and (
+                                not branch.is_test_data
+                                or branch.test_service_status == "open"
+                            )
+                        ),
                         is_test_data=branch.is_test_data,
                     )
                 )
@@ -1488,12 +1175,7 @@ def get_public_branch_menu(
                 PublicCategoryResponse(id=category.id, name=category.name, items=items)
             )
         result.append(
-            PublicMenuResponse(
-                id=menu.id,
-                name=menu.name,
-                categories=categories,
-                branch_is_open=open_state.is_open,
-            )
+            PublicMenuResponse(id=menu.id, name=menu.name, categories=categories)
         )
     return result
 
@@ -1539,40 +1221,9 @@ def update_branch_settings(
     branch = _require_branch_permission(
         session, user, branch_id, "store.settings.manage"
     )
-    updates = body.model_dump(exclude_unset=True)
-    if "timezone_name" in updates and updates["timezone_name"] is None:
-        raise HTTPException(status_code=422, detail="Timezone cannot be null.")
-    for key, value in updates.items():
-        setattr(branch, key, value)
+    branch.timezone_name = body.timezone_name
     session.flush()
     return _branch_response(session, branch)
-
-
-@router.patch("/branches/{branch_id}/closure", response_model=BranchStatusResponse)
-def update_branch_closure(
-    branch_id: uuid.UUID,
-    body: BranchClosureUpdateRequest,
-    user: User = Depends(get_current_user),
-    session: Session = Depends(get_db),
-) -> BranchStatusResponse:
-    branch = _require_branch_permission(
-        session, user, branch_id, "store.settings.manage"
-    )
-    branch.temporarily_closed_until = body.closed_until
-    branch.temporary_closure_reason = body.reason if body.closed_until else None
-    session.flush()
-    record_event(
-        session,
-        "store.branch.closure_updated",
-        actor_user_id=user.id,
-        details={
-            "branch_id": str(branch.id),
-            "temporarily_closed_until": (
-                body.closed_until.isoformat() if body.closed_until else None
-            ),
-        },
-    )
-    return _branch_status(session, branch)
 
 
 @router.post(
@@ -1932,345 +1583,6 @@ def create_store_branch(
         },
     )
     return _branch_response(session, branch)
-
-
-@router.get(
-    "/branches/{branch_id}/opening-hours/exceptions",
-    response_model=list[OpeningHourExceptionResponse],
-)
-def list_opening_hour_exceptions(
-    branch_id: uuid.UUID,
-    user: User = Depends(get_current_user),
-    session: Session = Depends(get_db),
-) -> list[OpeningHourExceptionResponse]:
-    branch = _require_branch_permission(
-        session, user, branch_id, "store.settings.manage"
-    )
-    rows = session.scalars(
-        select(BranchOpeningHourException)
-        .where(BranchOpeningHourException.branch_id == branch.id)
-        .order_by(BranchOpeningHourException.exception_date)
-    )
-    return [
-        OpeningHourExceptionResponse.model_validate(row, from_attributes=True)
-        for row in rows
-    ]
-
-
-@router.post(
-    "/branches/{branch_id}/opening-hours/exceptions",
-    response_model=OpeningHourExceptionResponse,
-    status_code=201,
-)
-def create_opening_hour_exception(
-    branch_id: uuid.UUID,
-    body: OpeningHourExceptionCreateRequest,
-    user: User = Depends(get_current_user),
-    session: Session = Depends(get_db),
-) -> OpeningHourExceptionResponse:
-    branch = _require_branch_permission(
-        session, user, branch_id, "store.settings.manage"
-    )
-    exception = BranchOpeningHourException(
-        branch_id=branch.id,
-        exception_date=body.exception_date,
-        is_closed=body.is_closed,
-        opens_at=body.opens_at,
-        closes_at=body.closes_at,
-        reason=body.reason,
-    )
-    session.add(exception)
-    try:
-        session.flush()
-    except IntegrityError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail="An opening-hours exception already exists for this date.",
-        ) from exc
-    return OpeningHourExceptionResponse.model_validate(exception, from_attributes=True)
-
-
-@router.patch(
-    "/branches/{branch_id}/opening-hours/exceptions/{exception_id}",
-    response_model=OpeningHourExceptionResponse,
-)
-def update_opening_hour_exception(
-    branch_id: uuid.UUID,
-    exception_id: uuid.UUID,
-    body: OpeningHourExceptionUpdateRequest,
-    user: User = Depends(get_current_user),
-    session: Session = Depends(get_db),
-) -> OpeningHourExceptionResponse:
-    branch = _require_branch_permission(
-        session, user, branch_id, "store.settings.manage"
-    )
-    exception = session.scalar(
-        select(BranchOpeningHourException)
-        .where(
-            BranchOpeningHourException.id == exception_id,
-            BranchOpeningHourException.branch_id == branch.id,
-        )
-        .with_for_update()
-    )
-    if exception is None:
-        raise HTTPException(
-            status_code=404, detail="Opening-hours exception not found."
-        )
-    updates = body.model_dump(exclude_unset=True)
-    if "is_closed" in updates and updates["is_closed"] is None:
-        raise HTTPException(status_code=422, detail="is_closed cannot be null.")
-    is_closed = updates.get("is_closed", exception.is_closed)
-    if is_closed:
-        opens_at = None
-        closes_at = None
-    else:
-        opens_at = updates.get("opens_at", exception.opens_at)
-        closes_at = updates.get("closes_at", exception.closes_at)
-        try:
-            validate_exception_interval(is_closed, opens_at, closes_at)
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-    exception.is_closed = is_closed
-    exception.opens_at = opens_at
-    exception.closes_at = closes_at
-    if "reason" in updates:
-        exception.reason = updates["reason"]
-    session.flush()
-    return OpeningHourExceptionResponse.model_validate(exception, from_attributes=True)
-
-
-def _membership_branch_ids(
-    session: Session, membership_id: uuid.UUID
-) -> list[uuid.UUID]:
-    return list(
-        session.scalars(
-            select(BrandMembershipBranch.branch_id)
-            .where(BrandMembershipBranch.brand_membership_id == membership_id)
-            .order_by(BrandMembershipBranch.branch_id)
-        )
-    )
-
-
-def _brand_membership_response(
-    session: Session, membership: BrandMembership
-) -> BrandMembershipResponse:
-    return BrandMembershipResponse(
-        id=membership.id,
-        brand_id=membership.brand_id,
-        user_id=membership.user_id,
-        role_key=membership.role_key,
-        status=membership.status,
-        branch_ids=_membership_branch_ids(session, membership.id),
-        created_at=membership.created_at,
-    )
-
-
-def _validated_scope_branch_ids(
-    session: Session, brand_id: uuid.UUID, branch_ids: list[uuid.UUID] | None
-) -> list[uuid.UUID]:
-    unique_ids = list(dict.fromkeys(branch_ids or []))
-    if not unique_ids:
-        return []
-    found = set(
-        session.scalars(
-            select(Branch.id).where(
-                Branch.id.in_(unique_ids), Branch.brand_id == brand_id
-            )
-        )
-    )
-    if found != set(unique_ids):
-        raise HTTPException(
-            status_code=422,
-            detail="Every scoped branch must belong to this brand.",
-        )
-    return unique_ids
-
-
-@admin_router.get(
-    "/brands/{brand_id}/memberships",
-    response_model=list[BrandMembershipResponse],
-)
-def list_brand_memberships(
-    brand_id: uuid.UUID,
-    admin: User = Depends(get_admin_user),
-    session: Session = Depends(get_db),
-) -> list[BrandMembershipResponse]:
-    del admin
-    if session.scalar(select(Brand.id).where(Brand.id == brand_id)) is None:
-        raise HTTPException(status_code=404, detail="Brand not found.")
-    memberships = session.scalars(
-        select(BrandMembership)
-        .where(BrandMembership.brand_id == brand_id)
-        .order_by(BrandMembership.created_at, BrandMembership.id)
-    )
-    return [_brand_membership_response(session, row) for row in memberships]
-
-
-@admin_router.post(
-    "/brands/{brand_id}/memberships",
-    response_model=BrandMembershipResponse,
-    status_code=201,
-)
-def create_brand_membership(
-    brand_id: uuid.UUID,
-    body: BrandMembershipCreateRequest,
-    admin: User = Depends(get_admin_user),
-    session: Session = Depends(get_db),
-) -> BrandMembershipResponse:
-    brand = session.scalar(select(Brand).where(Brand.id == brand_id).with_for_update())
-    if brand is None:
-        raise HTTPException(status_code=404, detail="Brand not found.")
-    if session.scalar(select(User.id).where(User.id == body.user_id)) is None:
-        raise HTTPException(status_code=404, detail="User not found.")
-    if (
-        session.scalar(
-            select(BrandMembership.id).where(
-                BrandMembership.brand_id == brand.id,
-                BrandMembership.user_id == body.user_id,
-            )
-        )
-        is not None
-    ):
-        raise HTTPException(
-            status_code=409,
-            detail="This user already has a membership for the brand.",
-        )
-    scoped_branch_ids = _validated_scope_branch_ids(session, brand.id, body.branch_ids)
-    membership = BrandMembership(
-        brand_id=brand.id,
-        user_id=body.user_id,
-        role_key=body.role_key,
-        status="active",
-    )
-    session.add(membership)
-    session.flush()
-    for branch_id in scoped_branch_ids:
-        session.add(
-            BrandMembershipBranch(
-                brand_membership_id=membership.id,
-                brand_id=brand.id,
-                branch_id=branch_id,
-            )
-        )
-    record_event(
-        session,
-        "admin.brand.membership_granted",
-        actor_user_id=admin.id,
-        details={
-            "brand_id": str(brand.id),
-            "membership_id": str(membership.id),
-            "role_key": membership.role_key,
-            "branch_ids": [str(value) for value in scoped_branch_ids],
-        },
-    )
-    session.flush()
-    return _brand_membership_response(session, membership)
-
-
-@admin_router.patch(
-    "/brands/{brand_id}/memberships/{membership_id}",
-    response_model=BrandMembershipResponse,
-)
-def update_brand_membership(
-    brand_id: uuid.UUID,
-    membership_id: uuid.UUID,
-    body: BrandMembershipUpdateRequest,
-    admin: User = Depends(get_admin_user),
-    session: Session = Depends(get_db),
-) -> BrandMembershipResponse:
-    membership = session.scalar(
-        select(BrandMembership)
-        .where(
-            BrandMembership.id == membership_id,
-            BrandMembership.brand_id == brand_id,
-        )
-        .with_for_update()
-    )
-    if membership is None:
-        raise HTTPException(status_code=404, detail="Membership not found.")
-    updates = body.model_dump(exclude_unset=True)
-    if "role_key" in updates:
-        if updates["role_key"] is None:
-            raise HTTPException(status_code=422, detail="Role cannot be null.")
-        membership.role_key = updates["role_key"]
-    if "status" in updates:
-        if updates["status"] is None:
-            raise HTTPException(status_code=422, detail="Status cannot be null.")
-        membership.status = updates["status"]
-    if "branch_ids" in updates:
-        scoped_branch_ids = _validated_scope_branch_ids(
-            session, brand_id, updates["branch_ids"]
-        )
-        session.execute(
-            delete(BrandMembershipBranch).where(
-                BrandMembershipBranch.brand_membership_id == membership.id
-            )
-        )
-        for branch_id in scoped_branch_ids:
-            session.add(
-                BrandMembershipBranch(
-                    brand_membership_id=membership.id,
-                    brand_id=brand_id,
-                    branch_id=branch_id,
-                )
-            )
-    record_event(
-        session,
-        "admin.brand.membership_updated",
-        actor_user_id=admin.id,
-        details={
-            "brand_id": str(brand_id),
-            "membership_id": str(membership.id),
-            "fields": sorted(updates),
-        },
-    )
-    session.flush()
-    return _brand_membership_response(session, membership)
-
-
-@router.get("/brands/{brand_id}/manage/branches", response_model=list[BranchResponse])
-def list_managed_brand_branches(
-    brand_id: uuid.UUID,
-    user: User = Depends(get_current_user),
-    session: Session = Depends(get_db),
-    offset: int = Query(default=0, ge=0),
-    limit: int = Query(default=100, ge=1, le=200),
-) -> list[BranchResponse]:
-    if session.scalar(select(Brand.id).where(Brand.id == brand_id)) is None:
-        raise HTTPException(status_code=404, detail="Brand not found.")
-    try:
-        require_brand_permission(session, user, brand_id, "store.profile.read")
-    except AuthorizationDenied as exc:
-        raise HTTPException(
-            status_code=403, detail="Insufficient permissions."
-        ) from exc
-    statement = (
-        select(Branch)
-        .options(joinedload(Branch.store))
-        .where(Branch.brand_id == brand_id)
-    )
-    if user.global_role is None or user.global_role.key != "admin":
-        membership_id = session.scalar(
-            select(BrandMembership.id).where(
-                BrandMembership.brand_id == brand_id,
-                BrandMembership.user_id == user.id,
-                BrandMembership.status == "active",
-            )
-        )
-        if membership_id is not None:
-            scoped_branch_ids = _membership_branch_ids(session, membership_id)
-            if scoped_branch_ids:
-                statement = statement.where(Branch.id.in_(scoped_branch_ids))
-    branches = list(
-        session.scalars(
-            statement.order_by(Branch.name, Branch.id).offset(offset).limit(limit)
-        )
-    )
-    coordinates = _branch_coordinates(session, [row.id for row in branches])
-    return [
-        _branch_response(session, row, coordinates=coordinates.get(row.id))
-        for row in branches
-    ]
 
 
 router.include_router(admin_router)
