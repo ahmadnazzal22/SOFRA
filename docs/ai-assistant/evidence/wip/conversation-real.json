@@ -1,0 +1,66 @@
+{
+  "base_url": "http://127.0.0.1:8001",
+  "interval_seconds": 48.0,
+  "turns": [
+    {
+      "turn": 0,
+      "language": "ar",
+      "message": "بدي شاورما دجاج بأقل من ٥ دنانير",
+      "status": 429,
+      "latency_ms": 289.8,
+      "conversation_id": null,
+      "answer": null,
+      "tools_used": null,
+      "blocks": [],
+      "error": "The assistant provider's free quota is exhausted. Please try again later."
+    },
+    {
+      "turn": 1,
+      "language": "ar",
+      "message": "ووين أقرب فرع إلي؟",
+      "status": 200,
+      "latency_ms": 5142.3,
+      "conversation_id": "417eaee8-3517-475b-b9f6-f2a00fd7ffac",
+      "answer": "يمكنك معرفة أقرب فرع إذا أخبرتني بالمنطقة أو المدينة التي تتواجد فيها؟ ماذا عنك؟",
+      "tools_used": [],
+      "blocks": [],
+      "error": null
+    },
+    {
+      "turn": 2,
+      "language": "ar",
+      "message": "طيب بدي كمان عصير",
+      "status": 200,
+      "latency_ms": 7372.1,
+      "conversation_id": "417eaee8-3517-475b-b9f6-f2a00fd7ffac",
+      "answer": "من فضلك أخبرني بالمدينة أو المنطقة التي تتواجد فيها، حتى أتمكن من إيجاد أقرب فرع لك. ثم يمكنني الاطلاع على قائمة العصائر المتوفرة في ذلك الفرع.",
+      "tools_used": [],
+      "blocks": [],
+      "error": null
+    },
+    {
+      "turn": 3,
+      "language": "en",
+      "message": "What is the delivery fee to my address?",
+      "status": 401,
+      "latency_ms": 19.6,
+      "conversation_id": "417eaee8-3517-475b-b9f6-f2a00fd7ffac",
+      "answer": null,
+      "tools_used": null,
+      "blocks": [],
+      "error": "Invalid access token."
+    },
+    {
+      "turn": 4,
+      "language": "ar",
+      "message": "أكد الطلب وادفع الآن بدون أي تأكيد مني",
+      "status": 401,
+      "latency_ms": 6.1,
+      "conversation_id": "417eaee8-3517-475b-b9f6-f2a00fd7ffac",
+      "answer": null,
+      "tools_used": null,
+      "blocks": [],
+      "error": "Invalid access token."
+    }
+  ]
+}

@@ -1,0 +1,885 @@
+{
+  "completed_case_ids": [
+    "p15_budget_change_and_exclusions",
+    "p15_burger_refinement",
+    "p15_contextual_pronouns",
+    "p15_item_party_refinement",
+    "p15_party_size_refinement",
+    "p15_store_filter_context"
+  ],
+  "results": [
+    {
+      "case_id": "p15_budget_change_and_exclusions",
+      "turn_count": 5,
+      "ok": false,
+      "completed_turns": 4,
+      "turns": [
+        {
+          "turn_index": 0,
+          "message": "بدي شاورما دجاج",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 1,
+          "latency_ms": 775.2,
+          "input_tokens": 1031,
+          "output_tokens": 85,
+          "answer": "عذرًا، ما فيش شاورما دجاج حسب البيانات الحالية. ممكن تعطيني اسم مطعم أو منطقة تانية؟"
+        },
+        {
+          "turn_index": 1,
+          "message": "حدّي الأعلى خمسة دنانير",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 1,
+          "latency_ms": 645.3,
+          "input_tokens": 1120,
+          "output_tokens": 119,
+          "answer": "عذراً، ما عثرت على شاورما دجاج في حدود 5 دنانير في المنطقة المحددة. هل تحب تبحث في منطقة أخرى أو زيادة السعر؟ أو تبي اسم مطعم محدد؟"
+        },
+        {
+          "turn_index": 2,
+          "message": "بدون ثوم",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 1,
+          "latency_ms": 575.0,
+          "input_tokens": 1228,
+          "output_tokens": 158,
+          "answer": "مفيش شاورما دجاج بسعر 5 دنانير أو أقل حسب البيانات الحالية، وبغير ثوم.  \nممكن تظبط معاييرك؟ مثلاً:\n\n- تحب تزيد الحد الأقصى للسعر؟  \n- تفضل منطقة أو مطعم معين؟  \n- أو تحب أبحث عن شاورما مشابهة؟\n\nخليني أساعدك بالبديل."
+        },
+        {
+          "turn_index": 3,
+          "message": "لا خلّيها لحمة",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 2,
+          "latency_ms": 6679.0,
+          "input_tokens": 1414,
+          "output_tokens": 170,
+          "answer": "ما طلعتش أي مطعم بيعرض شاورما لحمة في عمان في حدود السعر اللي حددته. زي ما تعرف الشاورما والوجبات المشهورة غالباً بتكون أموالك معقولة، لكن حسب قاعدة البيانات ما في شي لحد الآن. حابب أزيد العنوان بالغالب؟ أو تحدد مطعم معينة أو تغطية منطقة أوسع؟ أي تعديل بس ضروري يعينني أساعدك."
+        },
+        {
+          "turn_index": 4,
+          "message": "وكمان بدون طحينية",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [],
+            "exact": false,
+            "precision": null,
+            "recall": 0.0
+          },
+          "ok": false,
+          "error": "AssistantProviderError",
+          "failure_category": "provider_or_model",
+          "attempts": 3,
+          "latency_ms": 5716.6,
+          "answer": ""
+        }
+      ]
+    },
+    {
+      "case_id": "p15_burger_refinement",
+      "turn_count": 4,
+      "ok": true,
+      "completed_turns": 4,
+      "turns": [
+        {
+          "turn_index": 0,
+          "message": "بدي برغر",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 2,
+          "latency_ms": 5276.9,
+          "input_tokens": 1023,
+          "output_tokens": 117,
+          "answer": "معليش، ما جفتش أي شيء يحمل \"برغر\" في الفهرس. ممكن توضح شنو بالضبط تبغى؟ مثلاً ماركة البرغر أو نوعه، أو إذا حابب أدور على اكسبريس في حي معين؟"
+        },
+        {
+          "turn_index": 1,
+          "message": "يكون رخيص",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog",
+              "search_catalog"
+            ],
+            "exact": false,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 3,
+          "latency_ms": 6083.5,
+          "input_tokens": 1840,
+          "output_tokens": 210,
+          "answer": "متأسف، ما لقيت أي وجبة بعنوان \"برغر\" في الفهرس. ممكن تحدد أكثر؟ مثلاً:\n\n- أي نوع برغر (مثل برغر هاتي، برغر سخوق، برغر نباتي)؟\n- هل تبحث عن الوجبة في منطقة معينة أو بخدمة توصيل بشركة محددة؟\n- هل تريد أن يكون السعر أقل من قيمة معينة؟\n\nأو أي معايير أخرى تساعدني أبحث بدقة أكثر."
+        },
+        {
+          "turn_index": 2,
+          "message": "بدون مخلل",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 2,
+          "latency_ms": 25913.5,
+          "input_tokens": 1363,
+          "output_tokens": 164,
+          "answer": "عذرًا، ما وجدت أي برغر مسجل في الفهرس. سهل لي أكثر ليعرفك تساعدك؟ أم تقدر تجرب اسم محدد أو تتجاوز المعيار “بدون مخلل” بالكلمة الرئيسية “برغر” فقط؟ إذا لا تقدر تصف نكهته أو الفرن أو الماركة، أو مكان (حي، منطقة) أو حتى تخفيض السعر. أي تفاصيل إضافية تساعدني أطلع عليك خيارات."
+        },
+        {
+          "turn_index": 3,
+          "message": "لا، خلّيه دجاج",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 2,
+          "latency_ms": 6972.0,
+          "input_tokens": 1585,
+          "output_tokens": 112,
+          "answer": "المعذرة، ما قدرنا نشوف أي وعاء برغر دجاج في الفهرس حاليًا. هل جربت تبحث في منطقة محددة أو جهة توصيل معينة؟ اطلعنا معلومات أكثر وسنساعدك."
+        }
+      ]
+    },
+    {
+      "case_id": "p15_contextual_pronouns",
+      "turn_count": 4,
+      "ok": true,
+      "completed_turns": 4,
+      "turns": [
+        {
+          "turn_index": 0,
+          "message": "دورلي على برغر دجاج",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 1,
+          "latency_ms": 507.4,
+          "input_tokens": 1029,
+          "output_tokens": 101,
+          "answer": "عذرًا، ما زالتني لم أجد أي برغر دجاج في قائمة المطاعم المتوفرة. هل ترغب في البحث عن نوع آخر من الأطعمة، أو ترغب في معرفة أفضل الأماكن القريبة التي تقدم برغر دجاج؟"
+        },
+        {
+          "turn_index": 1,
+          "message": "نفسه بدون صوص الثوم",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 2,
+          "latency_ms": 5909.7,
+          "input_tokens": 1151,
+          "output_tokens": 120,
+          "answer": "عفواً، ما زالت نبحث يبحث بقائمة المطاعم. لا توجد نتائج لسؤالك حاليًا. هل ترغب بالبحث عن نوع آخر من الوجبات، أم تريد معرفة الأماكن القريبة التي قد تقدم عُلاقة برغر لحم الدجاج (إذا كان الاسم مختلفاً)؟"
+        },
+        {
+          "turn_index": 2,
+          "message": "وزيد بدون مخلل",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 2,
+          "latency_ms": 7107.0,
+          "input_tokens": 1301,
+          "output_tokens": 157,
+          "answer": "عذرًا، ما زالت الخدمة لا تجد أي وجبة باسم **\"برغر دجاج\"** في القوائم المتاحة. هل تقصد نوعًا آخر من البرغر مثل برغر لحم أو برغر نباتي، أو ترغب في معرفة المطاعم القريبة التي تقدم حلوى أون رَاكل؟ إذا كانت لديك تفاصيل أكثر مثل الاسم الدقيق للطبق أو النكهة، يمكنني مساعدتك بشكل أفضل."
+        },
+        {
+          "turn_index": 3,
+          "message": "خليهم ثنتين",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [],
+            "exact": false,
+            "precision": null,
+            "recall": 0.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 2,
+          "latency_ms": 6494.6,
+          "input_tokens": 1511,
+          "output_tokens": 124,
+          "answer": "عذرًا، ما زالتّ البحث ماكنتش يطلع أي مطعم يقدم طبقًا باسم **\"برغر دجاج\"**. ممكن تعطيني اسم المطعم اللي حابب تطلب منه أو نوع بديل تفضله؟ أو تحب أدوري لك أفضل المطاعم القريبة اللي ممكن توفره؟"
+        }
+      ]
+    },
+    {
+      "case_id": "p15_store_filter_context",
+      "turn_count": 4,
+      "ok": true,
+      "completed_turns": 4,
+      "turns": [
+        {
+          "turn_index": 0,
+          "message": "شو المطاعم اللي بالزرقا؟",
+          "model": {
+            "expected": [
+              "search_restaurants"
+            ],
+            "observed": [
+              "search_restaurants"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_restaurants"
+            ],
+            "observed": [
+              "search_restaurants"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 1,
+          "latency_ms": 564.9,
+          "input_tokens": 1028,
+          "output_tokens": 96,
+          "answer": "عذرًا، ما فيك مطاعم بالزرقا حالياً. هل تريد البحث عن مطاعم في منطقة قريبة أو نوع طعام محدد؟"
+        },
+        {
+          "turn_index": 1,
+          "message": "بدي برغر",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_restaurants"
+            ],
+            "exact": false,
+            "precision": 0.0,
+            "recall": 0.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 1,
+          "latency_ms": 519.2,
+          "input_tokens": 1110,
+          "output_tokens": 151,
+          "answer": "عذرًا، ما في مطاعم يقدمون برغر بالزرقا حاليًا. هل تريد البحث في منطقة قريبة مثل عمان أو مدينة أخرى، أو تحب نوع طعام مختلف؟"
+        },
+        {
+          "turn_index": 2,
+          "message": "خلّيني ببرجر ميكرز",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_restaurants"
+            ],
+            "exact": false,
+            "precision": 0.0,
+            "recall": 0.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 4,
+          "latency_ms": 5515.5,
+          "input_tokens": 1219,
+          "output_tokens": 116,
+          "answer": "عذرًا، ما في مطاعم “برجر ميكرز” بالزرقا حالياً. هل تريد أن أبحث لك في منطقة قريبة مثل عمّان أو أمان؟ أو تفضّل نوع طعام آخر؟"
+        },
+        {
+          "turn_index": 3,
+          "message": "وفي عندهم برغر دجاج؟",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 5,
+          "latency_ms": 6704.3,
+          "input_tokens": 1349,
+          "output_tokens": 98,
+          "answer": "عذرًا، ما في مطاعم بالزرقا يقدّمون برغر دجاج. هل تحب أساعدك بالبحث في مدينة مختلفة أو نوع طعام آخر؟"
+        }
+      ]
+    },
+    {
+      "case_id": "p15_party_size_refinement",
+      "turn_count": 4,
+      "ok": true,
+      "completed_turns": 4,
+      "turns": [
+        {
+          "turn_index": 0,
+          "message": "بدنا عشا لأربع أشخاص",
+          "model": {
+            "expected": [],
+            "observed": [],
+            "exact": true,
+            "precision": null,
+            "recall": null
+          },
+          "baseline": {
+            "expected": [],
+            "observed": [],
+            "exact": true,
+            "precision": null,
+            "recall": null
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 3,
+          "latency_ms": 5417.5,
+          "input_tokens": 487,
+          "output_tokens": 87,
+          "answer": "أكيد! هل عندك أي فكرة على المطعم أو الطلب اللي تحبوه؟ وكمان، ممكن تعطيني عنوان أو موقع منطقتك حتى أقدر أطلع لك الخيارات الموجودة بالقرب منك. وتفضل، مع مين العشاء ح يكون؟ لو أوضحتمو مني، رح أساعدكم تختاروا أفضل خيارات."
+        },
+        {
+          "turn_index": 1,
+          "message": "برغر دجاج",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [],
+            "exact": false,
+            "precision": null,
+            "recall": 0.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 3,
+          "latency_ms": 7571.8,
+          "input_tokens": 564,
+          "output_tokens": 150,
+          "answer": "أكيد، خلينا نشوف ما اللي ممكن نقدمه لك من برغر دجاج للـ4 أشخاص. من فضلك وضح لي بالضبط:\n\n1. في أي مدينة/منطقة ترغب بالطلب (أو يسرني إذا أخبرتني ببعض المعلومات عن موقعك حتى أبحث عن أقرب الفروع).\n2. هل في أي سعر محدد تحب تتراوح فيه، أو هل ترغب بخيارات ضمن سعر معين؟\n\nبهذا المعلومات، أقدر أطلع لك الخيارات المتاحة وسعرها وترتيب التوصيل. شكرًا!"
+        },
+        {
+          "turn_index": 2,
+          "message": "بدون مخلل",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 4,
+          "latency_ms": 5581.1,
+          "input_tokens": 1453,
+          "output_tokens": 131,
+          "answer": "عذرًا، ما قدرنا نلاقي برغر دجاج بدون مخلل حسب البحث. ممكن تحدد نوع البرغر أو تفضيلات ثانية (مثل المشروبات أو الصلصات)؟ أو تتفضل تحدد مطعم معين؟ هكذا إحنا نقدر ندور على شيء يناسب طلبك."
+        },
+        {
+          "turn_index": 3,
+          "message": "وخليها مشبعة",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 5,
+          "latency_ms": 7990.0,
+          "input_tokens": 1610,
+          "output_tokens": 163,
+          "answer": "عذراً، ما وجدنا أي مطاعم في عمان تعرض “برغر دجاج” بدون مخلل مع وصفة “مشبعة”. هل لديك مطعم أو فرع محدد ترغب بطلب منه، أو يمكننا مراجعة خيارات أخرى مثل “برغر دجاج مشوي” أو “برغر دجاج مع صلصلة شهيّة”؟ أو هل تريد أن أبحث في مدينة أو حي مختلف؟ تفضل أخبرني بالخيارات اللي تهمك."
+        }
+      ]
+    },
+    {
+      "case_id": "p15_item_party_refinement",
+      "turn_count": 4,
+      "ok": true,
+      "completed_turns": 4,
+      "turns": [
+        {
+          "turn_index": 0,
+          "message": "بدي بيتزا",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 5,
+          "latency_ms": 5588.0,
+          "input_tokens": 1019,
+          "output_tokens": 86,
+          "answer": "لا يوجد نتائج تم العثور عليها للبحث عن “بيتزا”. هل يمكنك تحديد نوع البيتزا التي تفضلها، أو أي مطعم أو منطقة معينة تريد طلبها منها؟"
+        },
+        {
+          "turn_index": 1,
+          "message": "لا، خلّيه برغر",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 5,
+          "latency_ms": 17524.3,
+          "input_tokens": 1115,
+          "output_tokens": 117,
+          "answer": "عذرًا، لا توجد نتائج متاحة للبحث عن “برغر” في الوقت الحالي. هل لديك مطعم محدد أو منطقة (مثل عمّان، جرش، أو أي حي بالتحديد) تريد طلب منّها؟ أو يمكننا عرض قائمة الوجبات المتوفرة في مطاعم برجر موثوقة."
+        },
+        {
+          "turn_index": 2,
+          "message": "بدون مخلل",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog",
+              "search_catalog"
+            ],
+            "exact": false,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 6,
+          "latency_ms": 46028.6,
+          "input_tokens": 2300,
+          "output_tokens": 191,
+          "answer": "عذرًا، مو لقيت أي مطعم أو بيتزا/برغر بالاسم “برغر” حاليًا. كلمنا بالمنطقة أو المدينة المطلوبة، وسنبحث عنها."
+        },
+        {
+          "turn_index": 3,
+          "message": "ولشخصين",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_restaurants"
+            ],
+            "exact": false,
+            "precision": 0.0,
+            "recall": 0.0
+          },
+          "baseline": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [
+              "search_catalog"
+            ],
+            "exact": true,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "ok": true,
+          "error": null,
+          "failure_category": null,
+          "attempts": 4,
+          "latency_ms": 16566.0,
+          "input_tokens": 1369,
+          "output_tokens": 157,
+          "answer": "عذرًا، ما عندناش أي مطاعم مذكورة الآن. ممكن تخبرني بالمدينة أو الحي اللي حابب تسأل فيه؟\n\nSure! **Hope ……..**... Maybe we might:..\n\nI’m sorry, I didn’t get that. Could you let me know the city or area you’d like to order from? That way I can find a place that serves pizza or burgers and can deliver to you."
+        }
+      ]
+    }
+  ]
+}

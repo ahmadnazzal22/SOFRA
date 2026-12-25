@@ -1,0 +1,18 @@
+appId: com.sofra.sofra_client
+name: 01 launch and search the published catalog
+tags:
+  - smoke
+  - android
+---
+# Requires a reachable backend: the app is compiled with
+#   --dart-define=SOFRA_API_BASE_URL=http://10.0.2.2:8000
+# and the emulator maps 10.0.2.2 to the host loopback interface.
+- launchApp:
+    clearState: true
+- assertVisible: "سُفرة"
+- assertVisible: "أهلاً بك في سفرة.*"
+- takeScreenshot: 01-chat-idle
+- tapOn: "وجبة مشبعة"
+- assertVisible: "وجدت هذه النتائج المطابقة.*"
+- assertVisible: "أضف"
+- takeScreenshot: 02-search-results

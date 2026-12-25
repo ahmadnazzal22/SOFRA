@@ -1,0 +1,19 @@
+appId: com.sofra.sofra_client
+name: 02 add to draft and inspect the draft order sheet
+tags:
+  - android
+---
+- launchApp:
+    clearState: true
+- tapOn: "وجبة مشبعة"
+- assertVisible: "وجدت هذه النتائج المطابقة.*"
+- tapOn:
+    text: "أضف"
+    index: 0
+- assertVisible: "أضفت .* إلى مسودة طلبك."
+- tapOn: "مسودة الطلب"
+- assertVisible: "مسودة طلبك"
+- assertVisible: "هذه مسودة فقط. إتمام الطلب وحساب الإجمالي النهائي غير متاحين بعد."
+- takeScreenshot: 03-draft-sheet
+- pressKey: Back
+- assertNotVisible: "مسودة طلبك"

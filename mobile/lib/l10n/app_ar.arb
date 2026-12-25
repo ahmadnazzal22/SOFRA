@@ -1,0 +1,277 @@
+{
+  "@@locale": "ar",
+  "appTitle": "سُفرة",
+  "appTagline": "اطلبها بطريقتك",
+  "welcomeTitle": "أهلاً بك في سُفرة",
+  "welcomeSubtitle": "سوق طعام ذكي يتحدث معك",
+  "getStarted": "ابدأ",
+  "login": "تسجيل الدخول",
+  "register": "إنشاء حساب",
+  "phone": "رقم الهاتف",
+  "password": "كلمة المرور",
+  "verifyPhone": "تحقق من رقم الهاتف",
+  "otpCode": "رمز التحقق",
+  "sendCode": "إرسال الرمز",
+  "resendCode": "إعادة إرسال الرمز",
+  "confirm": "تأكيد",
+  "cancel": "إلغاء",
+  "save": "حفظ",
+  "logout": "تسجيل الخروج",
+  "profile": "الملف الشخصي",
+  "settings": "الإعدادات",
+  "language": "اللغة",
+  "arabic": "العربية",
+  "english": "English",
+  "orderHistory": "سجل الطلبات",
+  "cart": "السلة",
+  "chat": "المحادثة",
+  "home": "الرئيسية",
+  "location": "الموقع",
+  "selectLocation": "اختر موقعك",
+  "movePin": "حرّك الدبوس",
+  "useMyLocation": "استخدم موقعي",
+  "permissionDenied": "تم رفض الإذن",
+  "locationUnavailable": "الموقع غير متاح",
+  "emptyState": "لا توجد بيانات حالياً",
+  "errorState": "حدث خطأ. حاول مجدداً.",
+  "offlineState": "أنت غير متصل. تحقق من الاتصال.",
+  "loading": "جارٍ التحميل…",
+  "retry": "إعادة المحاولة",
+  "noResults": "لم أجد نتائج مطابقة.",
+  "draftOrder": "مسودة الطلب",
+  "estimatedTotal": "المجموع التقديري للأصناف",
+  "addToDraft": "أضف",
+  "availableNow": "متاح الآن",
+  "unavailableNow": "غير متاح حالياً",
+  "quantity": "الكمية",
+  "speak": "تشغيل الرد صوتياً",
+  "stopSpeaking": "إيقاف القراءة",
+  "listen": "تحدث إلى سفرة",
+  "stopListening": "إيقاف الاستماع",
+  "searchHint": "اكتب أو احكِ شو نفسك فيه",
+  "restaurant": "مطعم",
+  "menu": "قائمة",
+  "itemDetails": "تفاصيل الصنف",
+  "orderStatus": "حالة الطلب",
+  "orderHistoryEmpty": "لا توجد طلبات سابقة.",
+  "welcomeOnboarding1": "ابحث عن وجبتك بالطريقة التي تريدها",
+  "welcomeOnboarding2": "تحدث، واكتب، أو اطلب من المساعد",
+  "welcomeOnboarding3": "تتبع طلبك من البداية للنهاية",
+  "skip": "تخطي",
+  "next": "التالي",
+  "done": "تم",
+  "invalidPhoneOrPassword": "رقم الهاتف أو كلمة المرور غير صحيحة.",
+  "registrationSuccess": "تم إرسال رمز التحقق.",
+  "phoneVerified": "تم التحقق من رقم الهاتف.",
+  "verifyPhoneSubtitle": "أدخل الرمز المكوّن من 6 أرقام المرسل إلى هاتفك.",
+  "invalidOrExpiredCode": "رمز التحقق غير صالح أو منتهي الصلاحية.",
+  "codeResent": "تم إرسال رمز جديد.",
+  "authRateLimited": "محاولات كثيرة. يُرجى المحاولة بعد قليل.",
+  "authNetworkError": "تعذر الاتصال بالخدمة. تحقق من اتصالك وحاول مجدداً.",
+  "authUnexpectedError": "حدث خطأ ما. يُرجى المحاولة مجدداً.",
+  "sessionExpired": "انتهت صلاحية الجلسة. يُرجى تسجيل الدخول مجدداً.",
+  "passwordTooShort": "يجب أن تكون كلمة المرور 12 حرفاً على الأقل.",
+  "invalidPhone": "أدخل رقم هاتف صحيحاً.",
+  "mfaTitle": "التحقق بخطوتين",
+  "mfaSubtitle": "أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة.",
+  "nearbyBranches": "الفروع القريبة: {count}",
+  "locationNoBranches": "لا توجد فروع قريبة ضمن النطاق.",
+  "locationServicesDisabled": "خدمات الموقع غير مفعّلة.",
+  "locationSearching": "جارٍ تحديد موقعك…",
+  "tapMapToChoose": "اضغط على الخريطة لتحديد موقع التوصيل.",
+  "noBranchesOnMap": "لا توجد فروع معروضة على الخريطة بعد.",
+  "tilesUnconfigured": "بلاطات الخريطة غير مهيأة في هذا الإصدار.",
+  "@nearbyBranches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartTitle": "سلة الطلب",
+  "cartEmpty": "سلتك فارغة",
+  "cartEmptyHint": "أضف أطباقاً من البحث لبدء طلب جديد.",
+  "cartClear": "إفراغ السلة",
+  "cartReviewHint": "راجع الكميات ثم تابع إلى الدفع.",
+  "continueToCheckout": "متابعة إلى الدفع",
+  "checkoutTitle": "إتمام الطلب",
+  "checkoutSubtitle": "أدخل عنوان التوصيل وطريقة الدفع.",
+  "deliveryAddress": "عنوان التوصيل",
+  "deliveryAddressHint": "المدينة، الشارع، رقم المبنى",
+  "orderNote": "ملاحظة للمطعم",
+  "contactPhone": "رقم التواصل",
+  "paymentMethod": "طريقة الدفع",
+  "cashOnDelivery": "الدفع عند التسليم",
+  "cardPayment": "بطاقة",
+  "placeOrder": "تأكيد الطلب",
+  "placingOrder": "جارٍ إرسال الطلب…",
+  "quoteFailed": "تعذّر حساب رسوم التوصيل. تحقق من الموقع وحاول مجدداً.",
+  "locationFetching": "جارٍ تحديد موقعك…",
+  "locationRequired": "يلزم تحديد موقعك لإتمام الطلب.",
+  "locationRetry": "تحديد الموقع مرة أخرى",
+  "subtotalLabel": "المجموع الفرعي",
+  "deliveryFeeLabel": "رسوم التوصيل",
+  "totalLabel": "الإجمالي",
+  "estimatedDistance": "المسافة",
+  "orderPlacedTitle": "تم استلام طلبك",
+  "orderPlacedBody": "تابع حالة الطلب والتوصيل من هنا.",
+  "trackOrder": "تتبع الطلب",
+  "backToOrders": "كل الطلبات",
+  "ordersTitle": "طلباتي",
+  "ordersEmpty": "لا توجد طلبات بعد",
+  "ordersEmptyHint": "ستظهر طلباتك هنا بعد إتمام أول طلب.",
+  "ordersRefresh": "تحديث الطلبات",
+  "orderStatusLabel": "حالة الطلب",
+  "deliveryStatusLabel": "حالة التوصيل",
+  "courierLabel": "المندوب",
+  "noCourierYet": "لم يُسند مندوب بعد.",
+  "lastUpdated": "آخر تحديث",
+  "paymentTitle": "إتمام الدفع بالبطاقة",
+  "paymentSubtitle": "افتح صفحة الدفع الآمنة ثم عد للتحقق من النتيجة.",
+  "openPaymentPage": "نسخ رابط الدفع",
+  "paymentLinkCopied": "تم نسخ رابط الدفع.",
+  "checkPayment": "تحققت من الدفع",
+  "paymentPending": "بانتظار تأكيد الدفع.",
+  "paymentPaid": "تم الدفع بنجاح.",
+  "paymentFailed": "لم يكتمل الدفع. يمكنك إعادة المحاولة.",
+  "paymentCheckFailed": "تعذّر التحقق من حالة الدفع. حاول مجدداً.",
+  "paymentStatusUnpaid": "غير مدفوع",
+  "paymentStatusPending": "بانتظار الدفع",
+  "paymentStatusPaid": "مدفوع",
+  "paymentStatusFailed": "فشل الدفع",
+  "paymentStatusRefunded": "مسترد",
+  "statusPending": "بانتظار القبول",
+  "statusAccepted": "مقبول",
+  "statusPreparing": "قيد التحضير",
+  "statusReady": "جاهز",
+  "statusOutForDelivery": "في الطريق",
+  "statusDelivered": "تم التسليم",
+  "statusRejected": "مرفوض",
+  "statusCancelled": "ملغى",
+  "statusAssigned": "أُسند للمندوب",
+  "statusPickedUp": "استلم المندوب الطلب",
+  "statusHeadingToCustomer": "المندوب في الطريق إليك",
+  "statusFailed": "تعذّر التوصيل",
+  "orderErrorNetwork": "تعذّر الاتصال بالخدمة. تحقق من اتصالك.",
+  "orderErrorSession": "انتهت صلاحية الجلسة. سجّل الدخول مجدداً.",
+  "orderErrorConflict": "تغيّرت حالة الطلب. حدّث الصفحة وحاول مجدداً.",
+  "orderErrorGeneric": "تعذّر إتمام العملية. حاول مجدداً.",
+  "loginRequiredForOrders": "يلزم تسجيل الدخول لعرض الطلبات وإتمام الشراء.",
+  "paymentStatusLabel": "حالة الدفع",
+  "deliveriesTitle": "التوصيلات",
+  "refresh": "تحديث",
+  "tabOffers": "العروض",
+  "tabActive": "الحالي",
+  "noOffers": "لا توجد عروض حالياً.",
+  "noActiveDelivery": "لا يوجد توصيل نشط.",
+  "acceptOffer": "قبول",
+  "declineOffer": "رفض",
+  "cashOnDeliveryAmount": "{amount} {currency} · الدفع عند التسليم",
+  "notePrefix": "ملاحظة: {note}",
+  "offerTaken": "هذا العرض لم يعد متاحاً.",
+  "courierProfileInactive": "ملف المندوب غير مفعّل.",
+  "noConnectionRetry": "لا يوجد اتصال. حاول مرة أخرى.",
+  "deliveriesLoadFailed": "تعذر تحميل التوصيلات.",
+  "noCourierProfile": "لا يوجد ملف مندوب مرتبط بهذا الحساب. اطلب من المطعم تسجيلك مندوباً.",
+  "deliveryTitle": "التوصيل",
+  "collectAmount": "تحصيل {amount} {currency} عند التسليم",
+  "statusPrefix": "الحالة: {status}",
+  "lastPosition": "آخر موقع {latitude}, {longitude}",
+  "liveTrackingOn": "التتبع مباشر",
+  "positionNotUpdated": "لم يُحدَّث الموقع مؤخراً",
+  "sendLocationNow": "إرسال موقعي الآن",
+  "shareLocationNow": "مشاركة موقعي الآن",
+  "startToRestaurant": "التوجه إلى المطعم",
+  "iPickedUp": "استلمت الطلب",
+  "startToCustomer": "التوجه إلى العميل",
+  "deliveredCollectCash": "تم التسليم — تحصيل المبلغ",
+  "reportProblem": "الإبلاغ عن مشكلة",
+  "confirmDelivery": "تأكيد التسليم",
+  "receivedBy": "استلمها",
+  "receivedByHint": "اسم من استلم الطلب",
+  "noteOptional": "ملاحظة (اختياري)",
+  "deliveredNoteHint": "مثال: سُلّم إلى حارس المبنى",
+  "collectedCash": "حصّل {amount} {currency} نقداً.",
+  "whatHappened": "ماذا حدث؟",
+  "problemHint": "مثال: العميل لا يرد، العنوان غير صحيح",
+  "report": "إبلاغ",
+  "turnOnLocation": "فعّل خدمة الموقع لمشاركة موقعك.",
+  "locationBlocked": "إذن الموقع محظور. فعّله من إعدادات النظام.",
+  "locationPermissionRequired": "إذن الموقع مطلوب لمشاركة موقعك.",
+  "gpsTimeout": "تعذر الحصول على إشارة GPS. انتقل إلى مكان مفتوح وأعد المحاولة.",
+  "locationSendFailed": "تعذر إرسال الموقع.",
+  "locationShared": "تم مشاركة الموقع.",
+  "locationSharedApprox": "تم مشاركة الموقع (دقة تقريبية).",
+  "deliveryChangedElsewhere": "تغيّر هذا التوصيل على جهاز آخر. حدّث المهمة.",
+  "notAssignedToYou": "أنت غير مسند لهذا التوصيل.",
+  "statusChangeRejected": "تم رفض تغيير الحالة.",
+  "statusNotChangedOffline": "لا يوجد اتصال. لم تتغير الحالة.",
+  "statusUpdateFailed": "تعذر تحديث الحالة.",
+  "orderLabel": "الطلب {orderId}",
+  "deliveredSuccess": "تم التسليم بنجاح.",
+  "@cashOnDeliveryAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "@notePrefix": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "@collectAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "@collectedCash": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "@statusPrefix": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "@lastPosition": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
+  "@orderLabel": {
+    "placeholders": {
+      "orderId": {
+        "type": "String"
+      }
+    }
+  },
+  "continueLabel": "متابعة",
+  "deliveryOffer": "عرض توصيل",
+  "proofRecorded": "تم تسجيل إثبات التسليم.",
+  "proofFailed": "تعذر تسجيل إثبات التسليم."
+}

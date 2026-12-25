@@ -1,0 +1,96 @@
+ M .gitignore
+ M SOFRA_DATABASE_COMPATIBILITY_REPORT.md
+ M SOFRA_END_TO_END_TEST_REPORT.md
+ M SOFRA_FINAL_PHASE_CLOSURE_REPORT.md
+ M SOFRA_RELEASE_READINESS_REPORT.md
+ M SOFRA_SECURITY_PERFORMANCE_REPORT.md
+ M SOFRA_SIX_WORKSTREAMS_CLOSURE_REPORT.md
+ M app/(dashboard)/page.tsx
+ M app/(dashboard)/settings/page.tsx
+ M backend/app/api/routes/assistant.py
+ M backend/app/api/routes/orders.py
+ M backend/app/core/config.py
+ M backend/app/main.py
+ M backend/app/models/__init__.py
+ M backend/app/models/orders.py
+ M backend/app/schemas/assistant.py
+ M backend/app/schemas/orders.py
+ M backend/app/services/assistant_conversation_evaluation.py
+ M backend/app/services/assistant_nlu.py
+ M backend/app/services/assistant_provider.py
+ M backend/app/services/assistant_runtime.py
+ M backend/app/services/assistant_tools.py
+ M backend/app/services/catalog_ingestion/translations.py
+ M backend/app/services/ollama_assistant_adapter.py
+ M backend/app/services/orders.py
+ M backend/app/services/otp_providers.py
+ M backend/app/services/payments.py
+ M backend/evals/assistant_conversations.json
+ M backend/pyproject.toml
+ M backend/scripts/seed_e2e_environment.py
+ M backend/sofra_backend.egg-info/PKG-INFO
+ M backend/sofra_backend.egg-info/SOURCES.txt
+ M backend/sofra_backend.egg-info/dependency_links.txt
+ M backend/sofra_backend.egg-info/requires.txt
+ M backend/sofra_backend.egg-info/top_level.txt
+ M backend/tests/test_assistant_conversation_evaluation.py
+ M backend/tests/test_assistant_nlu.py
+ M backend/tests/test_assistant_nlu_evaluation.py
+ M backend/tests/test_assistant_nlu_runtime.py
+ M backend/tests/test_assistant_runtime.py
+ M backend/tests/test_database.py
+ M backend/tests/test_mfa_lifecycle.py
+ M backend/tests/test_migration_graph.py
+ M backend/tests/test_ollama_assistant_adapter.py
+ M backend/tests/test_order_assistant_tools.py
+ M backend/tests/test_orders_integration.py
+ M backend/tests/test_security_headers.py
+ M backend/uv.lock
+ M components/app-shell.tsx
+ M components/icons.tsx
+ M e2e/dashboard.spec.ts
+ M e2e/helpers.ts
+ M e2e/import-protection.spec.ts
+ M eslint.config.mjs
+ M lib/i18n.ts
+ M lib/partner.ts
+ M lib/types.ts
+ M package-lock.json
+ M playwright.config.ts
+?? .github/
+?? .gitleaksignore
+?? SOFRA_ANDROID_READINESS_REPORT.md
+?? SOFRA_IOS_FREE_CLOUD_BUILD_REPORT.md
+?? app/(dashboard)/orders/
+?? backend/app/api/routes/deliveries.py
+?? backend/app/api/routes/payments.py
+?? backend/app/models/assistant.py
+?? backend/app/models/ordering.py
+?? backend/app/schemas/ordering.py
+?? backend/app/services/assistant_confirmations.py
+?? backend/app/services/assistant_conversations.py
+?? backend/app/services/assistant_errors.py
+?? backend/app/services/assistant_rate_limit.py
+?? backend/app/services/deliveries.py
+?? backend/app/services/order_payments.py
+?? backend/app/services/pydantic_ai_assistant_adapter.py
+?? backend/evals/_build_extended_corpus.py
+?? backend/evals/assistant_conversations_extended.json
+?? backend/migrations/versions/d20261118_core_ordering.py
+?? backend/migrations/versions/d20261119_assistant_confirmations.py
+?? backend/migrations/versions/d20261119_assistant_conversations.py
+?? backend/scripts/diagnose_assistant_state.py
+?? backend/scripts/purge_assistant_conversations.py
+?? backend/tests/test_assistant_conversations.py
+?? backend/tests/test_assistant_order_confirmations.py
+?? backend/tests/test_core_ordering_payments_delivery.py
+?? backend/tests/test_db_failure_handling.py
+?? backend/tests/test_paytabs_provider.py
+?? backend/tests/test_pydantic_ai_assistant_adapter.py
+?? backend/tests/test_test_database_isolation_regression.py
+?? docs/ai-assistant/
+?? docs/evidence/
+?? e2e/load/
+?? e2e/mobile/
+?? e2e/orders.spec.ts
+?? mobile/

@@ -1,0 +1,166 @@
+{
+  "completed_case_ids": [
+    "budget_then_filling_preference",
+    "indirect_request_and_exclusion",
+    "recommendation_with_accumulating_preferences"
+  ],
+  "results": [
+    {
+      "case_id": "recommendation_with_accumulating_preferences",
+      "turn_count": 3,
+      "ok": false,
+      "completed_turns": 0,
+      "turns": [
+        {
+          "turn_index": 0,
+          "message": "اقترحلي اشي زاكي آكله",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [],
+            "exact": false,
+            "precision": null,
+            "recall": 0.0
+          },
+          "ok": false,
+          "error": "AssistantProviderRateLimited",
+          "failure_category": "provider_quota",
+          "attempts": 3,
+          "latency_ms": 112306.7,
+          "answer": ""
+        },
+        {
+          "turn_index": 1,
+          "message": "بس ما يكون حار",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [],
+            "exact": false,
+            "precision": null,
+            "recall": 0.0
+          },
+          "ok": false,
+          "error": "AssistantProviderRateLimited",
+          "failure_category": "provider_quota",
+          "attempts": 3,
+          "latency_ms": 110770.6,
+          "answer": ""
+        },
+        {
+          "turn_index": 2,
+          "message": "ويكون سعره أقل من 5 دنانير",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [],
+            "exact": false,
+            "precision": null,
+            "recall": 0.0
+          },
+          "ok": false,
+          "error": "AssistantProviderRateLimited",
+          "failure_category": "provider_quota",
+          "attempts": 3,
+          "latency_ms": 50495.5,
+          "answer": ""
+        }
+      ]
+    },
+    {
+      "case_id": "indirect_request_and_exclusion",
+      "turn_count": 2,
+      "ok": false,
+      "completed_turns": 0,
+      "turns": [
+        {
+          "turn_index": 0,
+          "message": "جاي عبالي اشي بقرمش، شو عندكم؟",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [],
+            "exact": false,
+            "precision": null,
+            "recall": 0.0
+          },
+          "ok": false,
+          "error": "AssistantProviderRateLimited",
+          "failure_category": "provider_quota",
+          "attempts": 3,
+          "latency_ms": 50956.0,
+          "answer": ""
+        },
+        {
+          "turn_index": 1,
+          "message": "وياريت من غير دجاج",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [],
+            "exact": false,
+            "precision": null,
+            "recall": 0.0
+          },
+          "ok": false,
+          "error": "AssistantProviderRateLimited",
+          "failure_category": "provider_quota",
+          "attempts": 3,
+          "latency_ms": 52079.7,
+          "answer": ""
+        }
+      ]
+    },
+    {
+      "case_id": "budget_then_filling_preference",
+      "turn_count": 2,
+      "ok": false,
+      "completed_turns": 0,
+      "turns": [
+        {
+          "turn_index": 0,
+          "message": "معي 4 دنانير، شو بقدر أطلب؟",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [],
+            "exact": false,
+            "precision": null,
+            "recall": 0.0
+          },
+          "ok": false,
+          "error": "AssistantProviderRateLimited",
+          "failure_category": "provider_quota",
+          "attempts": 3,
+          "latency_ms": 51079.0,
+          "answer": ""
+        },
+        {
+          "turn_index": 1,
+          "message": "ويكون مشبع لو سمحت",
+          "model": {
+            "expected": [
+              "search_catalog"
+            ],
+            "observed": [],
+            "exact": false,
+            "precision": null,
+            "recall": 0.0
+          },
+          "ok": false,
+          "error": "AssistantProviderRateLimited",
+          "failure_category": "provider_quota",
+          "attempts": 3,
+          "latency_ms": 52291.3,
+          "answer": ""
+        }
+      ]
+    }
+  ]
+}
