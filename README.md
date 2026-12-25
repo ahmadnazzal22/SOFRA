@@ -1,184 +1,359 @@
-<div align="center">
+# SOFRA
 
-# سُـفـرة | SOFRA
+### Conversation-First Food Ordering Platform
 
-**A conversation-first food ordering and delivery platform, built for Jordan**
+**Built by Ahmad Mohammad Nazzal**  
+Zarqa, Jordan
 
-من اختيار الوجبة إلى إدارة الطلب والتوصيل: تجربة واحدة مترابطة
+SOFRA is a multi-interface food ordering and delivery platform designed for the Jordanian market. It connects customers, restaurants, couriers, and administrators through one integrated system, with Arabic-first RTL support, English support, order management, delivery operations, and an in-app AI assistant.
 
-![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.11+-009688?logo=fastapi&logoColor=white)
-![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?logo=flutter&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-PostGIS-4169E1?logo=postgresql&logoColor=white)
+---
 
-[Features](#features) · [AI Assistant](#ai-assistant) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Status](#project-status) · [Docs](#documentation)
+## 1. Platform Interfaces
 
-</div>
+SOFRA is organized into four dedicated interfaces, each designed around a specific user role.
 
-<!-- Add 3–4 screenshots or a short GIF here: chat, menu, courier app, admin -->
+| Interface | Access | Purpose |
+|---|---|---|
+| Customer | [Open Customer](https://sofra-frontend.onrender.com/customer) | Browse restaurants, explore menus, and place and track orders. |
+| Admin | [Open Admin](https://sofra-frontend.onrender.com/admin) | Manage users, restaurants, couriers, orders, zones, and platform operations. |
+| Courier | [Open Courier](https://sofra-frontend.onrender.com/courier) | Manage delivery availability, assigned orders, pickups, and deliveries. |
+| Restaurant | [Open Restaurant](https://sofra-frontend.onrender.com/restaurant) | Manage restaurant operations, menus, incoming orders, and staff. |
 
-## Overview
+*These are the known frontend service URLs and application routes. Their current live deployment status must be verified separately.*
 
-SOFRA connects customers, restaurants, couriers and administrators through one backend API and database. Customers can discover food through natural Arabic conversation, while prices, permissions and order state stay under server control.
+### 1.1 Customer Interface
 
-The interface supports Arabic and English, with pricing in Jordanian Dinar (JOD).
+The customer experience provides the main food-ordering journey.
 
-## Features
+Features include:
+- Customer registration and sign-in.
+- Restaurant and food catalog browsing.
+- Menu and item exploration.
+- Cart and order placement.
+- Order status and tracking experience.
+- Customer account and profile flows.
+- Arabic RTL and English LTR interface support.
+- Access to the in-app SOFRA assistant.
 
-| Role | What they can do |
+**Route:** `/customer`
+
+### 1.2 Admin Interface
+
+The administration interface provides centralized platform management.
+
+Features include:
+- Admin authentication and protected access.
+- User management.
+- Restaurant and store management.
+- Courier account management.
+- Order monitoring and management.
+- Payment and operational reporting views.
+- Delivery-zone management.
+- Permissions and access management.
+- First-login password-change flow.
+- Multi-factor authentication (MFA) support.
+
+Admin sections:
+
+| Section | Route |
 |---|---|
-| **Customer** | Discover restaurants, search menus, get delivery quotes, order, track, cancel where permitted, redeem loyalty points |
-| **Restaurant** | Manage branches, menus, pricing, availability and incoming orders, scoped by store membership |
-| **Courier** | Set availability, accept or reject offers, report foreground location, view wallet and cash-on-delivery data |
-| **Administrator** | Manage users, roles, invitations, catalog, orders, promotions and finance modules, protected by MFA |
+| Main Dashboard | `/admin` |
+| Couriers | `/admin/couriers` |
+| Orders | `/admin/orders` |
+| Payments | `/admin/payments` |
+| Permissions | `/admin/permissions` |
+| Reports | `/admin/reports` |
+| Stores | `/admin/stores` |
+| Users | `/admin/users` |
+| Zones | `/admin/zones` |
 
-**Loyalty rules:** 1 point = 0.005 JOD · minimum redemption 100 points (0.500 JOD) · up to 50% of the eligible order value.
+Administrators are responsible for creating and managing restaurant and courier accounts.
 
-## AI Assistant
+### 1.3 Courier Interface
 
-The assistant understands Arabic and Jordanian-style phrasing and helps customers narrow down what to eat, starting from restaurants when appropriate.
+The courier experience supports the delivery workflow from order assignment through completion.
 
-It interprets and responds, but it is **not a source of truth**:
+Features include:
+- Courier authentication.
+- Availability management.
+- Delivery offers.
+- Assigned deliveries.
+- Order acceptance.
+- Pickup and delivery completion actions.
+- Location-related delivery functionality.
+- Wallet and delivery history views.
 
-- Catalog data is retrieved through controlled backend tools.
-- The server validates products and calculates all totals.
-- The assistant cannot confirm an order on its own.
-- A fallback path handles unavailable models or providers.
+**Web route:** `/courier`  
+**Flutter application:** `mobile/`
 
-Local development has been tested with Ollama and Qwen models. No hosted AI service is implied.
+The Flutter courier application is part of the SOFRA mobile experience.
+
+### 1.4 Restaurant Interface
+
+The restaurant experience provides tools for managing day-to-day restaurant operations.
+
+Features include:
+- Restaurant authentication.
+- Store and partner information.
+- Incoming order management.
+- Order status operations.
+- Catalog and menu management.
+- Opening-hours management.
+- Restaurant staff management.
+- Staff permissions.
+
+**Route:** `/restaurant`
+
+---
+
+## 2. In-App AI Assistant
+
+SOFRA includes an in-app conversational assistant designed around the platform's actual data and workflows.
+
+Its intended capabilities include:
+- Arabic conversational interaction, including Jordanian Arabic.
+- English-language interaction.
+- Food and catalog discovery.
+- Restaurant and menu information.
+- Order-related assistance.
+- Context-aware responses based on available platform data.
+- Avoiding invented prices, availability, and restaurant information.
+
+The assistant is part of the SOFRA application. It is separate from the WhatsApp bot infrastructure.
+
+---
+
+## 3. Architecture
+
+```mermaid
+flowchart TD
+    Customer[Customer Interface]
+    Admin[Admin Interface]
+    Courier[Courier Interface]
+    Restaurant[Restaurant Interface]
+
+    Frontend[Next.js Frontend]
+    Backend[FastAPI Backend]
+    Database[(PostgreSQL / Neon)]
+    Assistant[In-App AI Assistant]
+    Mobile[Flutter Courier App]
+
+    Customer --> Frontend
+    Admin --> Frontend
+    Courier --> Frontend
+    Restaurant --> Frontend
+    Mobile --> Backend
+
+    Frontend --> Backend
+    Backend --> Database
+    Frontend --> Assistant
+    Assistant --> Backend
+```
+
+### Order Lifecycle
 
 ```mermaid
 flowchart LR
-    A[Chat or search] --> B[Restaurant and products] --> C[Delivery quote]
-    C --> D[Server validation] --> E[Order] --> F[Restaurant] --> G[Courier] --> H[Completed]
+    A[Customer Places Order]
+    B[Restaurant Receives Order]
+    C[Restaurant Processes Order]
+    D[Courier Assignment]
+    E[Courier Picks Up Order]
+    F[Delivery Completed]
+
+    A --> B --> C --> D --> E --> F
 ```
 
-## Architecture
+---
 
-```mermaid
-flowchart TB
-    WEB["Web: customer, restaurant, admin<br/>Next.js 16 / React 19"] --> BFF["Server-side BFF"]
-    BFF --> API["FastAPI"]
-    MOBILE["Flutter: customer and courier"] --> API
-    API --> DB[("PostgreSQL + PostGIS")]
-```
+## 4. Technology Stack
 
-| Layer | Technologies |
+| Layer | Technology |
 |---|---|
-| Web | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
-| Backend | Python 3.11+, FastAPI, SQLAlchemy 2, Alembic |
-| Data and maps | PostgreSQL, PostGIS, GeoAlchemy2, MapLibre |
+| Frontend | Next.js, React, TypeScript |
+| Backend | Python, FastAPI |
+| Database | PostgreSQL, Neon |
+| ORM / Migrations | SQLAlchemy, Alembic |
 | Mobile | Flutter, Dart |
-| Quality | Pytest, HTTPX, Playwright, Flutter Test, ESLint, Ruff |
-| Infrastructure | Docker, Docker Compose |
+| Testing | Pytest, Playwright, Flutter Test |
+| Code Quality | TypeScript, ESLint, Ruff |
+| AI | LLM-based assistant architecture |
+| Deployment | Render |
+| Version Control | Git, GitHub |
 
-### Security
+---
 
-- Argon2id password hashing and JWT access tokens
-- Refresh-token rotation with reuse detection
-- TOTP MFA for administrators
-- HttpOnly cookies and same-origin checks through the BFF
-- Role-based and resource-level authorization
-- Explicit CORS origins
+## 5. Security and Authentication
 
-## Quick Start
+SOFRA uses role-oriented access and protected authentication flows.
 
-**Requirements:** Node.js and npm, Python 3.11+, [uv](https://docs.astral.sh/uv/), PostgreSQL with PostGIS, Flutter SDK, Git.
+Security requirements include:
+- Secure session handling.
+- HttpOnly session cookies where applicable.
+- Password hashing.
+- Role-based authorization.
+- Admin MFA support.
+- First-login password-change enforcement.
+- Rate limiting.
+- CSRF and origin protections.
+- Protected backend routes.
 
-```bash
-git clone https://github.com/ahmadnazzal22/SOFRA.git
-cd SOFRA
-cp .env.example .env      # set the database URL and your own secrets
+Security controls must remain enabled during development, testing, and deployment.
+
+---
+
+## 6. Integrations and External Services
+
+The platform has integration work across several services:
+
+| Integration | Scope / Status |
+|---|---|
+| Neon PostgreSQL | Test database and schema workflows |
+| Render | Frontend and backend hosting |
+| PayTabs | Sandbox integration and payment contract testing |
+| WhatsApp / WAHA | Integration and testing workflows; live delivery not verified |
+| Firebase Cloud Messaging | Push-notification implementation is partial |
+| Google Sign-In | Disabled |
+| Maps / Location | Location-related functionality; background location not implemented |
+
+No real payments, settlements, or live customer messaging should be performed as part of ordinary testing.
+
+---
+
+## 7. Quality Assurance and Testing
+
+The project has undergone backend, frontend, mobile, and integration testing.
+
+### Recorded verification results
+
+| Area | Recorded Result |
+|---|---|
+| Backend regression tests | 1,416 passed across 9 deterministic batches |
+| Finance test runs | 344 passed across recorded runs; final reconciliation remains pending |
+| Flutter tests | 196 passed |
+| Flutter static analysis | Passed |
+| TypeScript | Passed |
+| Scoped ESLint checks | Passed |
+| Next.js production build | Passed |
+| Alembic migration heads | Single head verified |
+| Dashboard API contract | 81 dashboard calls matched backend routes |
+| Catalog verification | 1,152 rows checked; zero mismatches |
+| Isolated order harness | 46 passed |
+| Linked order journey harness | Passed |
+
+**Important testing distinction:** the backend result of 1,416 tests represents multiple deterministic batches, not proof of one complete full-suite invocation. A full-suite single-run result has not been established.
+
+### Remaining verification
+
+- Resolve and reconcile the pending Finance test-run status.
+- Verify the latest deployed frontend and backend versions.
+- Verify all four interfaces against the deployed environment.
+- Complete hosted authentication and session-flow verification.
+- Verify external integrations in their appropriate test or sandbox environments.
+- Do not treat mocked integration tests as proof of live third-party delivery.
+
+---
+
+## 8. Project Structure
+
+```text
+SOFRA/
+├── app/
+│   ├── api/
+│   ├── components/
+│   ├── customer/
+│   ├── admin/
+│   ├── courier/
+│   ├── restaurant/
+│   └── ...
+│
+├── backend/
+│   ├── app/
+│   │   ├── api/
+│   │   ├── services/
+│   │   ├── schemas/
+│   │   └── db/
+│   ├── tests/
+│   └── ...
+│
+├── mobile/
+│   └── lib/
+│       └── features/
+│           └── courier/
+│
+├── docs/
+├── scripts/
+├── render.yaml
+└── README.md
 ```
 
-**Backend**
+*This is a high-level overview, not an exhaustive file inventory.*
+
+---
+
+## 9. Development Setup
+
+### Frontend
 
 ```bash
-cd backend
-uv sync --extra dev
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
-```
-
-On Windows you can also use `backend/start_backend.bat`.
-
-**Web** (from the repository root)
-
-```bash
-npm ci
+npm install
 npm run dev
 ```
 
-**Mobile**
+### Backend
+
+Use the backend's documented Python environment and dependency setup, then start the FastAPI application using the project's configured entry point.
+
+### Mobile
 
 ```bash
 cd mobile
 flutter pub get
-flutter run --dart-define=SOFRA_API_BASE_URL=<your-api-url>
+flutter test
 ```
 
-> Never commit populated environment files, and never point development or tests at production data.
+Use the project's documented environment configuration. Never commit credentials, populated environment files, or private tokens.
 
-## Testing
+---
 
-```bash
-cd backend && uv run pytest     # backend (integration tests require sofra_test)
-npm run lint                    # web lint (from the root)
-npm run test:e2e                # browser tests
-cd mobile && flutter test       # mobile
-```
+## 10. Project Status
 
-Latest recorded assistant run (a snapshot, not a guarantee for later commits):
+SOFRA has four implemented application interfaces:
 
-| Suite | Result |
-|---|---|
-| Automated assistant tests | 149 / 149 passed |
-| Live local Ollama tests | 4 / 4 passed |
-| Comprehensive E2E | 19 / 20 passed, 1 blocked (PostgreSQL unavailable) |
+- Customer
+- Admin
+- Courier
+- Restaurant
 
-The full Chat UI → BFF → Backend → Ollama browser journey is not yet fully verified.
+The project also includes backend services, a Flutter courier application, an in-app assistant, database migrations, and integration workflows.
 
-## Project Status
+Implementation status and deployment status are separate: a completed interface does not automatically mean that its latest version has been deployed and verified in the hosted environment.
 
-SOFRA is under active development. **No live production deployment is claimed.**
+The recorded test results above should be read with their stated scope and limitations.
 
-| Area | Status |
-|---|---|
-| Core API, web and mobile structure | ✅ Implemented |
-| Role-based auth and admin MFA | ✅ Implemented |
-| Local Ollama assistant | 🧪 Development-tested |
-| MapLibre | 🟡 Integrated, production tiles unverified |
-| WhatsApp (WAHA) | 🟡 Mock and testing only |
-| Push notifications | 🟡 Not fully configured |
-| Physical-device GPS | ⏳ Pending validation |
-| PayTabs live payments | ⛔ Not enabled |
-| Google sign-in | ⛔ Disabled |
-| Background location | ⛔ Not implemented |
+---
 
-**Next milestones**
+## 11. Project Scope and Safety
 
-- [ ] Full browser-to-backend E2E verification
-- [ ] Verification of all four experiences on a hosted environment
-- [ ] Real-device GPS validation
-- [ ] Production backup, restore and monitoring validation
+- Development and verification must use the designated test environment.
+- No production database should be used for test operations.
+- No real payment or settlement operations during testing.
+- No real OTP, WhatsApp, or push-message delivery during automated tests.
+- Authentication and security protections must not be weakened.
+- Secrets, tokens, and private configuration files must never be committed.
 
-## Documentation
+---
 
-- [API and Interface Map](docs/API_INTERFACE_MAP.md)
-- [Production Runbook](docs/PRODUCTION_RUNBOOK.md)
-- [Free-tier Deployment](docs/FREE_TIER_DEPLOYMENT.md)
-- [Render Blueprint Guide](docs/RENDER_BLUEPRINT_GUIDE.md)
-- [Real-device GPS Checklist](docs/REAL_DEVICE_GPS_CHECKLIST.md)
-- [Test Accounts Plan](docs/TEST_ACCOUNTS_PLAN.md)
-- [Project Roadmap](PROJECT_ROADMAP.md)
+## 12. Author
 
-## Author
+**Ahmad Mohammad Nazzal**
 
-**Ahmad Mohammad Nazzal**, Python Developer · AI & Full-Stack Development
-GitHub: [@ahmadnazzal22](https://github.com/ahmadnazzal22)
+Software project: SOFRA  
+GitHub: [ahmadnazzal22](https://github.com/ahmadnazzal22)
 
-<div align="center">
+Repository: [SOFRA](https://github.com/ahmadnazzal22/SOFRA)
 
-Built with care in Jordan 🇯🇴
+---
 
-</div>
+*SOFRA — Connecting customers, restaurants, couriers, and platform operations through one integrated food-ordering experience.*
