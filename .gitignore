@@ -12,8 +12,6 @@
 
 # testing
 /coverage
-/playwright-report
-/test-results
 
 # next.js
 /.next/
@@ -26,14 +24,6 @@
 .DS_Store
 *.pem
 
-# database dumps and their checksums (backups live outside the repo)
-*.dump
-*.dump.sha256
-
-# local temp/scratch files that may contain unclassified content
-*.tmp
-backend/token.tmp
-
 # debug
 npm-debug.log*
 yarn-debug.log*
@@ -43,9 +33,6 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
-!backend/.env.example
-!deploy/production/.env.production.example
-!deploy/waha-external/.env.example
 
 # vercel
 .vercel
@@ -56,37 +43,28 @@ next-env.d.ts
 
 # python virtual environments and tool caches
 .venv/
-.venv-sim/
 .pytest_cache/
 .ruff_cache/
+
+# browser end-to-end test artifacts
+/playwright-report/
+/test-results/
+/e2e/artifacts/
+
+# Python bytecode left behind by local test runs
 __pycache__/
-*.pyc
-*.pyo
 
-# local Phase 9 quality tooling artifacts
-/quality/.venv/
-/quality/node_modules/
-/quality/cache/
-/quality/reports/
-/quality/tools/
+# Local verification tool binaries fetched during acceptance runs (k6,
+# actionlint, Maestro). Re-download instead of committing ~450 MB of binaries;
+# docs/evidence keeps the logs they produced.
+/.tools/
 
+# Local scratch data, database dumps and benchmark logs stay out of review
+/backups/
 
-# mobile build outputs and release artifacts (regenerable)
-mobile/release-artifacts/
-mobile/build/
-mobile/ios/Pods/
-mobile/android/.gradle/
-mobile/**/build/
+# JVM crash dumps (Gradle daemon OOM, for example)
+hs_err_pid*.log
+*.hprof
 
-# Playwright / test artifacts
-playwright-report/
-test-results/
-coverage/
-
-# local generated logs (source tests and docs stay)
-*.log
-
-# local-only test material: E2E credentials, secrets, scratch
-.env.test.local
-.env.mfa.local
-.neon
+# Private delivery proof files (never served, never committed)
+backend/var/
