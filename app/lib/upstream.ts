@@ -12,7 +12,7 @@
  *    (`[{type, loc, msg}]`) so the UI can map it to fields.
  */
 
-import { backendUrl } from "./backend";
+import { BackendConfigError, backendUrl } from "./backend";
 
 /** Stable, translatable key returned for any upstream 5xx. */
 export const SERVICE_UNAVAILABLE = "SOFRA service is unavailable.";
@@ -76,6 +76,7 @@ export async function callBackend(
   } catch (error) {
     if (
       error instanceof TypeError ||
+      error instanceof BackendConfigError ||
       (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name))
     ) {
       throw new BackendUnavailableError();

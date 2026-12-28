@@ -5,6 +5,18 @@
 
 const DEFAULT_BACKEND_URL = "http://127.0.0.1:8002";
 
+/**
+ * Raised when the backend address itself is missing/invalid configuration.
+ * Routes map this to the same stable 502 as an unreachable upstream, so a
+ * deployment misconfiguration never leaks a raw 500 to the browser.
+ */
+export class BackendConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BackendConfigError";
+  }
+}
+
 function resolveBackendBase(): string {
   const configured = process.env.SOFRA_BACKEND_URL;
   if (configured) {
@@ -12,7 +24,7 @@ function resolveBackendBase(): string {
   }
   // localhost معطل في Production: يجب تكوين SOFRA_BACKEND_URL صراحة.
   if (process.env.NODE_ENV === "production") {
-    throw new Error(
+    throw new BackendConfigError(
       "SOFRA_BACKEND_URL must be set in production. Localhost fallback (http://127.0.0.1:8002) is only valid for local development.",
     );
   }
@@ -83,7 +95,7 @@ export async function proxyJson(
       },
     });
   } catch (error) {
-    if (error instanceof TypeError) {
+    if (error instanceof TypeError || error instanceof BackendConfigError) {
       return Response.json({ detail: UNAVAILABLE }, { status: 502 });
     }
     throw error;
