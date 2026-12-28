@@ -48,7 +48,7 @@ export default function CustomerPage() {
 
 function CustomerPageBody() {
   const { t } = useI18n();
-  const { status, user, signIn, signOut } = useCookieAuth();
+  const { status, user, signIn, signOut, reloadUser } = useCookieAuth();
   const {
     lines,
     count,
@@ -80,6 +80,10 @@ function CustomerPageBody() {
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [profileName, setProfileName] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
+  const [profileNotice, setProfileNotice] = useState<{
+    variant: "error" | "success";
+    text: string;
+  } | null>(null);
   const [loyalty, setLoyalty] = useState<{ points_balance: number; tier: { key: string; name: string } | null } | null>(null);
 
   async function handleLogin(event: React.FormEvent) {
@@ -203,10 +207,16 @@ function CustomerPageBody() {
 
   async function handleSaveProfile() {
     setProfileSaving(true);
+    setProfileNotice(null);
     try {
       await updateMyProfile(profileName);
-    } catch {
-      // profile save error surfaced by UI staying stable
+      await reloadUser();
+      setProfileNotice({ variant: "success", text: t("common.saved") });
+    } catch (caught) {
+      setProfileNotice({
+        variant: "error",
+        text: caught instanceof Error ? caught.message : t("error.generic"),
+      });
     } finally {
       setProfileSaving(false);
     }
@@ -360,6 +370,7 @@ function CustomerPageBody() {
           profileName={profileName}
           setProfileName={setProfileName}
           profileSaving={profileSaving}
+          profileNotice={profileNotice}
           onSaveProfile={handleSaveProfile}
         />
       </TabPanel>
@@ -704,6 +715,7 @@ function CustomerAccount({
   profileName,
   setProfileName,
   profileSaving,
+  profileNotice,
   onSaveProfile,
 }: {
   t: (key: MessageKey, params?: Record<string, string | number>) => string;
@@ -712,6 +724,7 @@ function CustomerAccount({
   profileName: string;
   setProfileName: (name: string) => void;
   profileSaving: boolean;
+  profileNotice: { variant: "error" | "success"; text: string } | null;
   onSaveProfile: () => void;
 }) {
   useEffect(() => {
@@ -735,6 +748,9 @@ function CustomerAccount({
                 onChange={(e) => setProfileName(e.target.value)}
               />
             </Field>
+            {profileNotice ? (
+              <Alert variant={profileNotice.variant}>{profileNotice.text}</Alert>
+            ) : null}
             <Button
               variant="primary"
               block
