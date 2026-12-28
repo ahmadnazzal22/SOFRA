@@ -29,6 +29,7 @@ import {
 } from "@/app/lib/catalog";
 import { useCart } from "@/app/lib/cart";
 import { createOrder, type OrderDraft } from "@/app/lib/orders";
+import { STATUS_TONES } from "@/app/lib/order-status";
 import { fetchAllOrders, updateMyProfile, fetchLoyaltyAccount } from "@/app/lib/account";
 import type { MessageKey } from "@/lib/i18n";
 import { formatPrice } from "@/app/lib/format";
@@ -666,6 +667,13 @@ function CustomerOrders({
   if (loading) return <Spinner />;
   if (error) return <ErrorState error={error} onRetry={onReload} />;
 
+  const toneToVariant = {
+    open: "success",
+    closed: "danger",
+    accent: "support",
+    neutral: "neutral",
+  } as const;
+
   return (
     <div>
       <PageHead title={t("customer.ordersTitle")} subtitle={t("customer.ordersSub")} />
@@ -693,7 +701,14 @@ function CustomerOrders({
                     <span className="num" dir="ltr">#{order.id.slice(0, 8).toUpperCase()}</span>
                   </td>
                   <td>
-                    <Badge variant="neutral">{t(`order.status.${order.status}` as MessageKey)}</Badge>
+                    <Badge
+                      variant={
+                        toneToVariant[STATUS_TONES[order.status] ?? "neutral"] ??
+                        "neutral"
+                      }
+                    >
+                      {t(`order.status.${order.status}` as MessageKey)}
+                    </Badge>
                   </td>
                   <td className="num" dir="ltr">{formatPrice(order.total, order.currency)}</td>
                   <td className="muted" dir="ltr">{order.created_at.slice(0, 10)}</td>
