@@ -393,11 +393,10 @@ function CustomerBranches({
   const [error, setError] = useState<unknown>(null);
 
   const loadBranches = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const rows = await fetchBranches();
       setBranches(rows.filter((b) => b.is_active));
+      setError(null);
     } catch (caught) {
       setError(caught);
     } finally {
@@ -409,8 +408,13 @@ function CustomerBranches({
     void loadBranches();
   }, [loadBranches]);
 
+  function retryBranches() {
+    setLoading(true);
+    void loadBranches();
+  }
+
   if (loading) return <Spinner />;
-  if (error) return <ErrorState error={error} onRetry={() => void loadBranches()} />;
+  if (error) return <ErrorState error={error} onRetry={retryBranches} />;
 
   return (
     <div>
