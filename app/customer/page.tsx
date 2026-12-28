@@ -28,7 +28,7 @@ import {
   fetchBranchMenu,
 } from "@/app/lib/catalog";
 import { useCart } from "@/app/lib/cart";
-import { createOrder, type OrderDraft } from "@/app/lib/orders";
+import { createOrder, fetchQuote, type OrderDraft } from "@/app/lib/orders";
 import { STATUS_TONES } from "@/app/lib/order-status";
 import { fetchAllOrders, updateMyProfile, fetchLoyaltyAccount } from "@/app/lib/account";
 import type { MessageKey } from "@/lib/i18n";
@@ -101,7 +101,22 @@ function CustomerPageBody() {
     try {
       await signOut();
     } finally {
+      // Wipe per-customer state so a different customer signing in on the same
+      // device never sees the previous customer's orders, loyalty or profile.
       setView("branches");
+      setSelectedBranch(null);
+      setMenu(null);
+      setMenuError(null);
+      setOrders([]);
+      setOrdersLoading(true);
+      setOrdersError(null);
+      setLoyalty(null);
+      setProfileName("");
+      setProfileNotice(null);
+      setDeliveryAddress("");
+      setCheckoutError("");
+      setLoginError("");
+      setPassword("");
       clear();
     }
   }
@@ -120,6 +135,7 @@ function CustomerPageBody() {
   }
 
   const loadOrders = useCallback(async () => {
+    setOrdersLoading(true);
     setOrdersError(null);
     try {
       const all = await fetchAllOrders();
@@ -194,7 +210,10 @@ function CustomerPageBody() {
         latitude: location.latitude,
         longitude: location.longitude,
       };
-      await createOrder(draft, `sofra-${Date.now()}`, subtotal.toString());
+      // Confirm against the server-computed total (delivery fee included), not
+      // the client subtotal, so the total guard doesn't reject a valid order.
+      const quote = await fetchQuote(draft);
+      await createOrder(draft, `sofra-${Date.now()}`, quote.total);
       setCheckoutError("");
       clear();
       setView("orders");
