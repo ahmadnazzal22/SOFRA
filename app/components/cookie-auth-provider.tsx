@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { ApiError, requestJson } from "@/app/lib/api";
 import type { User } from "@/lib/types";
 
 export type CookieAuthStatus = "loading" | "authenticated" | "anonymous";
@@ -64,13 +65,27 @@ export function CookieAuthProvider({ children }: { children: ReactNode }) {
   }, [reloadUser]);
 
   const signIn = useCallback(async (phone: string, password: string) => {
-    const resp = await fetch("/api/session/login", {
+    // Use the shared JSON client so a localized backend message (invalid
+    // credentials, rate limit, lockout) reaches the form instead of a generic
+    // English "Sign in failed".
+    const result = await requestJson<{
+      authenticated?: boolean;
+      requires_mfa?: true;
+    }>("/api/session/login", {
       method: "POST",
-      headers: { "content-type": "application/json" },
       credentials: "include",
       body: JSON.stringify({ phone, password }),
     });
-    if (!resp.ok) throw new Error("Sign in failed");
+    if (result.requires_mfa) {
+      // Customer login keeps the server-side MFA challenge return path; the
+      // password-only page cannot complete a second factor yet, so surface a
+      // clear message instead of pretending the session is ready.
+      throw new ApiError(
+        "هذا الحساب يتطلب التحقق بخطوتين. أكمل الدخول من صفحة " +
+          "تسجيل الدخول المدعومة بالتحقق الثنائي.",
+        401,
+      );
+    }
     await reloadUser();
   }, [reloadUser]);
 
