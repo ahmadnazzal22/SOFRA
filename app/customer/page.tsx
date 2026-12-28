@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { LocaleProvider } from "@/app/components/locale-provider";
 import { CookieAuthProvider, useCookieAuth } from "@/app/components/cookie-auth-provider";
@@ -26,6 +26,7 @@ import { useI18n } from "@/app/components/locale-provider";
 import {
   fetchBranches,
   fetchBranchMenu,
+  searchCatalog,
 } from "@/app/lib/catalog";
 import { useCart } from "@/app/lib/cart";
 import { createOrder, fetchQuote, type OrderDraft } from "@/app/lib/orders";
@@ -33,7 +34,7 @@ import { STATUS_TONES } from "@/app/lib/order-status";
 import { fetchAllOrders, updateMyProfile, fetchLoyaltyAccount } from "@/app/lib/account";
 import type { MessageKey } from "@/lib/i18n";
 import { formatPrice } from "@/app/lib/format";
-import type { Branch, PublicMenu, CustomerOrder, PublicItem } from "@/app/lib/types";
+import type { Branch, PublicMenu, CustomerOrder, PublicItem, SearchResult } from "@/app/lib/types";
 
 type View = "branches" | "menu" | "cart" | "orders" | "account";
 
@@ -410,6 +411,18 @@ function CustomerBranches({
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  const [query, setQuery] = useState("");
+  const [searchTerm, setSearchTerm] = useState<string | null>(null);
+  const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<unknown>(null);
+  const searchController = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      searchController.current?.abort();
+    };
+  }, []);
 
   const loadBranches = useCallback(async () => {
     try {
@@ -447,12 +460,155 @@ function CustomerBranches({
     void loadBranches();
   }
 
+  async function runSearch(queryText: string) {
+    const trimmed = queryText.trim();
+    searchController.current?.abort();
+    if (!trimmed) {
+      searchController.current = null;
+      setSearchTerm(null);
+      setSearchResults(null);
+      setSearchError(null);
+      setSearchLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    searchController.current = controller;
+    setSearchTerm(trimmed);
+    setSearchLoading(true);
+    setSearchError(null);
+    try {
+      const response = await searchCatalog({ q: trimmed, limit: 24 }, controller.signal);
+      if (controller.signal.aborted) return;
+      setSearchResults(response.results);
+    } catch (caught) {
+      if (
+        controller.signal.aborted ||
+        (caught instanceof DOMException && caught.name === "AbortError")
+      ) {
+        return;
+      }
+      setSearchResults(null);
+      setSearchError(caught);
+    } finally {
+      if (searchController.current === controller) {
+        setSearchLoading(false);
+      }
+    }
+  }
+
+  function clearSearch() {
+    searchController.current?.abort();
+    searchController.current = null;
+    setQuery("");
+    setSearchTerm(null);
+    setSearchResults(null);
+    setSearchError(null);
+    setSearchLoading(false);
+  }
+
   if (loading) return <Spinner />;
   if (error) return <ErrorState error={error} onRetry={retryBranches} />;
 
   return (
-    <div>
+    <div className="stack" style={{ gap: "var(--s-4)" }}>
       <PageHead title={t("customer.browseTitle")} subtitle={t("customer.browseSub")} />
+      <Card>
+        <CardBody>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void runSearch(query);
+            }}
+            className="cluster"
+            style={{ gap: "var(--s-2)", alignItems: "flex-end", flexWrap: "wrap" }}
+          >
+            <div style={{ flex: "1 1 240px" }}>
+              <Field label={t("customer.searchLabel")} htmlFor="customer-search">
+                <Input
+                  id="customer-search"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={t("customer.searchPlaceholder")}
+                />
+              </Field>
+            </div>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={searchLoading || query.trim() === ""}
+            >
+              {searchLoading ? t("common.loading") : t("customer.searchButton")}
+            </Button>
+            {searchTerm !== null ? (
+              <Button variant="ghost" onClick={clearSearch}>
+                {t("customer.searchClear")}
+              </Button>
+            ) : null}
+          </form>
+        </CardBody>
+      </Card>
+      {searchLoading ? <Spinner /> : null}
+      {searchError ? (
+        <Alert variant="error">
+          {searchError instanceof Error ? searchError.message : t("error.generic")}
+        </Alert>
+      ) : null}
+      {searchTerm !== null && !searchLoading && !searchError && searchResults !== null ? (
+        <div className="stack" style={{ gap: "var(--s-3)" }}>
+          <h2 style={{ fontSize: "1.125rem", margin: 0 }}>
+            {t("customer.searchResults", { q: searchTerm })}
+          </h2>
+          {searchResults.length === 0 ? (
+            <EmptyState title={t("customer.searchEmptyTitle")} body={t("customer.searchEmptyBody")} />
+          ) : (
+            <div className="grid grid-2">
+              {searchResults.map((result) => {
+                const branch = branches.find((b) => b.id === result.branch_id);
+                return (
+                  <Card key={`${result.branch_id}:${result.item_id}`}>
+                    <CardBody>
+                      <div className="cluster-between">
+                        <span className="num">{result.item_name}</span>
+                        <Badge variant={result.is_available ? "success" : "neutral"}>
+                          {result.is_available ? t("common.available") : t("common.unavailable")}
+                        </Badge>
+                      </div>
+                      <p className="muted">{result.branch_name}</p>
+                      {result.description ? (
+                        <p className="muted" style={{ fontSize: "0.875rem" }}>
+                          {result.description}
+                        </p>
+                      ) : null}
+                      <div className="cluster-between" style={{ marginBlockStart: "var(--s-3)" }}>
+                        <span className="num" dir="ltr">
+                          {formatPrice(result.price, result.currency)}
+                        </span>
+                      </div>
+                      {!branch ? (
+                        <p className="muted" style={{ fontSize: "0.875rem" }}>
+                          {t("customer.searchUnavailable")}
+                        </p>
+                      ) : null}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        block
+                        disabled={!branch}
+                        onClick={() => {
+                          if (branch) onSelectBranch(branch);
+                        }}
+                      >
+                        {t("customer.viewMenu")}
+                      </Button>
+                    </CardBody>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : null}
       <AsyncBoundary
         loading={false}
         error={null}

@@ -5,6 +5,12 @@ import type {
   SearchResponse,
   SearchResult,
 } from "./types";
+import { currentLocale } from "./locale";
+
+/** Pick the message for the active locale (errors can surface outside React). */
+function catalogText(ar: string, en: string): string {
+  return currentLocale() === "en" ? en : ar;
+}
 
 export class CatalogError extends Error {
   readonly status: number;
@@ -22,7 +28,12 @@ async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
     response = await fetch(path, { cache: "no-store", signal, headers: { accept: "application/json" } });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new CatalogError("تعذّر الوصول إلى خدمة سُفرة. تحقّق من الاتصال وحاول مرة أخرى.");
+    throw new CatalogError(
+      catalogText(
+        "تعذّر الوصول إلى خدمة سُفرة. تحقّق من الاتصال وحاول مرة أخرى.",
+        "Could not reach SOFRA. Check your connection and try again.",
+      ),
+    );
   }
 
   let payload: unknown = null;
@@ -36,24 +47,47 @@ async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
     const detail =
       typeof payload === "object" && payload !== null && "detail" in payload && typeof payload.detail === "string"
         ? payload.detail
-        : "لم تكتمل العملية. حاول مرة أخرى.";
+        : catalogText(
+            "لم تكتمل العملية. حاول مرة أخرى.",
+            "The operation could not be completed. Please try again.",
+          );
     throw new CatalogError(translateDetail(detail), response.status);
   }
   if (payload === null) {
-    throw new CatalogError("وصلت استجابة غير صالحة من الخدمة.", response.status);
+    throw new CatalogError(
+      catalogText(
+        "وصلت استجابة غير صالحة من الخدمة.",
+        "The service returned an invalid response.",
+      ),
+      response.status,
+    );
   }
   return payload as T;
 }
 
 function translateDetail(detail: string): string {
-  const known: Record<string, string> = {
-    "Branch not found.": "لم نجد هذا الفرع ضمن المطاعم المنشورة.",
-    "A query, location, or explicit catalog browse is required.":
-      "اكتب اسم طبق أو حدّد موقعك للبحث.",
-    "Latitude and longitude must be provided together.":
-      "أرسل خط العرض وخط الطول معاً.",
+  const english = currentLocale() === "en";
+  const known: Record<string, { ar: string; en: string }> = {
+    "Branch not found.": {
+      ar: "لم نجد هذا الفرع ضمن المطاعم المنشورة.",
+      en: "We could not find this restaurant among the published restaurants.",
+    },
+    "A query, location, or explicit catalog browse is required.": {
+      ar: "اكتب اسم طبق أو حدّد موقعك للبحث.",
+      en: "Enter a dish name or set your location to search.",
+    },
+    "Latitude and longitude must be provided together.": {
+      ar: "أرسل خط العرض وخط الطول معاً.",
+      en: "Latitude and longitude must be provided together.",
+    },
   };
-  return known[detail] ?? detail;
+  const entry = known[detail];
+  if (entry) return english ? entry.en : entry.ar;
+  // Unknown details from the service may be Arabic-only; do not leak them into an English UI.
+  if (english && /[\u0600-\u06FF]/.test(detail)) {
+    return "Something went wrong. Please try again.";
+  }
+  return detail;
 }
 
 export type BranchFilters = {
@@ -88,7 +122,12 @@ export async function fetchBranches(
   if (filters.offset) params.set("offset", String(filters.offset));
   const payload = await getJson<unknown>(`/api/catalog/branches?${params}`, signal);
   if (!Array.isArray(payload) || !payload.every(isBranch)) {
-    throw new CatalogError("وصلت قائمة مطاعم غير متوقعة من الخدمة.");
+    throw new CatalogError(
+      catalogText(
+        "وصلت قائمة مطاعم غير متوقعة من الخدمة.",
+        "The service returned an unexpected restaurant list.",
+      ),
+    );
   }
   return payload;
 }
@@ -99,7 +138,14 @@ export async function fetchBranch(branchId: string, signal?: AbortSignal): Promi
     signal,
   );
   if (branch === null) return null;
-  if (!isBranch(branch)) throw new CatalogError("وصلت بيانات فرع غير متوقعة.");
+  if (!isBranch(branch)) {
+    throw new CatalogError(
+      catalogText(
+        "وصلت بيانات فرع غير متوقعة.",
+        "The service returned unexpected restaurant data.",
+      ),
+    );
+  }
   return branch;
 }
 
@@ -137,7 +183,12 @@ export async function fetchBranchMenu(
     signal,
   );
   if (!Array.isArray(payload) || !payload.every(isPublicMenu)) {
-    throw new CatalogError("وصلت قائمة أصناف غير متوقعة.");
+    throw new CatalogError(
+      catalogText(
+        "وصلت قائمة أصناف غير متوقعة.",
+        "The service returned an unexpected menu.",
+      ),
+    );
   }
   return payload;
 }
@@ -151,7 +202,12 @@ export async function fetchOpeningHours(
     signal,
   );
   if (!Array.isArray(payload)) {
-    throw new CatalogError("وصلت بيانات دوام غير متوقعة.");
+    throw new CatalogError(
+      catalogText(
+        "وصلت بيانات دوام غير متوقعة.",
+        "The service returned unexpected opening hours.",
+      ),
+    );
   }
   return payload as OpeningHour[];
 }
@@ -202,7 +258,12 @@ export async function searchCatalog(
 
   const payload = await getJson<unknown>(`/api/catalog/search?${query}`, signal);
   if (!isRecord(payload) || !Array.isArray(payload.results) || !payload.results.every(isSearchResult)) {
-    throw new CatalogError("وصلت نتائج بحث غير متوقعة من الخدمة.");
+    throw new CatalogError(
+      catalogText(
+        "وصلت نتائج بحث غير متوقعة من الخدمة.",
+        "The service returned unexpected search results.",
+      ),
+    );
   }
   return {
     query: typeof payload.query === "string" ? payload.query : (trimmed ?? ""),
