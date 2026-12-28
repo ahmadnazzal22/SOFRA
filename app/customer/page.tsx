@@ -696,7 +696,6 @@ function CustomerOrders({
   );
 }
 
-  if (error) return null;
 /* ---------------------------------------------------------------- account */
 function CustomerAccount({
   t,
