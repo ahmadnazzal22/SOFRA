@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "httpx", "pypdf==7.1.1"]
+dev = ["pytest", "ruff", "httpx", "pypdf==7.2.0"]
 # Primary PDF engine. Requires native Pango/GLib/HarfBuzz libraries; the
 # runtime falls back to the documented Playwright Chromium path when absent.
 pdf-weasyprint = ["weasyprint==70.0"]
