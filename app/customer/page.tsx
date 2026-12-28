@@ -310,6 +310,7 @@ function CustomerPageBody() {
           t={t}
           onSelectBranch={async (branch: Branch) => {
             setSelectedBranch(branch);
+            setMenu(null);
             await loadMenu(branch.id);
             setView("menu");
           }}
@@ -465,7 +466,7 @@ function CustomerMenu({
 }: {
   t: (key: MessageKey, params?: Record<string, string | number>) => string;
   branch: Branch;
-  menu: PublicMenu[];
+  menu: PublicMenu[] | null;
   menuLoading: boolean;
   menuError: unknown;
   onRetryMenu: () => void;
@@ -486,7 +487,7 @@ function CustomerMenu({
           </Button>
         }
       />
-      {menu.length === 0 ? (
+      {menu === null || menu.length === 0 ? (
         <EmptyState title={t("customer.noMenuTitle")} body={t("customer.noMenuBody")} />
       ) : (
         <div className="stack" style={{ gap: "var(--s-4)" }}>
