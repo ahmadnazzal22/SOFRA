@@ -305,13 +305,14 @@ function CustomerPageBody() {
         />
       </TabPanel>
       <TabPanel id="menu" baseId="customer-nav" hidden={view !== "menu"}>
-        {selectedBranch && menu ? (
+        {selectedBranch ? (
           <CustomerMenu
             t={t}
             branch={selectedBranch}
             menu={menu}
             menuLoading={menuLoading}
             menuError={menuError}
+            onRetryMenu={() => void loadMenu(selectedBranch.id)}
             onAddItem={handleAddItem}
             onBack={() => {
               setSelectedBranch(null);
@@ -378,15 +379,25 @@ function CustomerBranches({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
 
-  useEffect(() => {
-    fetchBranches()
-      .then((rows) => setBranches(rows.filter((b) => b.is_active)))
-      .catch((caught) => setError(caught))
-      .finally(() => setLoading(false));
+  const loadBranches = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const rows = await fetchBranches();
+      setBranches(rows.filter((b) => b.is_active));
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    void loadBranches();
+  }, [loadBranches]);
+
   if (loading) return <Spinner />;
-  if (error) return <ErrorState error={error} onRetry={() => {}} />;
+  if (error) return <ErrorState error={error} onRetry={() => void loadBranches()} />;
 
   return (
     <div>
@@ -436,6 +447,7 @@ function CustomerMenu({
   menu,
   menuLoading,
   menuError,
+  onRetryMenu,
   onAddItem,
   onBack,
 }: {
@@ -444,11 +456,12 @@ function CustomerMenu({
   menu: PublicMenu[];
   menuLoading: boolean;
   menuError: unknown;
+  onRetryMenu: () => void;
   onAddItem: (item: PublicItem) => void;
   onBack: () => void;
 }) {
   if (menuLoading) return <Spinner />;
-  if (menuError) return <ErrorState error={menuError} onRetry={() => {}} />;
+  if (menuError) return <ErrorState error={menuError} onRetry={onRetryMenu} />;
 
   return (
     <div>
@@ -683,6 +696,7 @@ function CustomerOrders({
   );
 }
 
+  if (error) return null;
 /* ---------------------------------------------------------------- account */
 function CustomerAccount({
   t,
