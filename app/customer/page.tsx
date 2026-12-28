@@ -405,8 +405,23 @@ function CustomerBranches({
   }, []);
 
   useEffect(() => {
-    void loadBranches();
-  }, [loadBranches]);
+    let active = true;
+    fetchBranches()
+      .then((rows) => {
+        if (!active) return;
+        setBranches(rows.filter((b) => b.is_active));
+        setError(null);
+      })
+      .catch((caught) => {
+        if (active) setError(caught);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function retryBranches() {
     setLoading(true);
