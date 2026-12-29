@@ -1,5 +1,5 @@
-import { mkdir, chmod, readFile, writeFile, rename, stat } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { mkdir, chmod, readFile, writeFile, rename, stat, rm } from "node:fs/promises";
+import { join } from "node:path";
 import makeWASocket, { DisconnectReason, useSqliteAuthState } from "@whiskeysockets/baileys";
 import pino from "pino";
 import qrcode from "qrcode";
@@ -129,7 +129,7 @@ export class WhatsAppBridge {
 
   async disconnect() {
     if (this.socket) {
-      await this.socket.disconnect();
+      this.socket.end(new Error("Bridge disconnected"));
       this.socket = null;
     }
     this.status = "offline";
@@ -142,12 +142,11 @@ export class WhatsAppBridge {
     if (confirm !== true) throw new Error("Explicit confirmation is required");
     if (this.socket) {
       await this.socket.logout();
-      await this.socket.destroy();
       this.socket = null;
     }
     this.status = "logged_out";
     this.qrDataUrl = null;
-    await import("node:fs/promises").then(({ rm }) => rm(this.authPath, { force: true }));
+    await rm(this.authPath, { force: true });
     this.audit.record("session.logged_out");
     return this.snapshot();
   }
