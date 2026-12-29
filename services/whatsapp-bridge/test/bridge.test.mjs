@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createServer } from "node:http";
 import { safeEqual, signBody } from "../src/security.mjs";
 import { SafeAudit } from "../src/audit.mjs";
-import { createInboundEvent } from "../src/webhook.mjs";
+import { createInboundEvent, deliverWebhook } from "../src/webhook.mjs";
 
 test("HMAC signs timestamp and exact raw body", () => {
   const raw = Buffer.from('{"x":1}');
@@ -50,4 +51,44 @@ test("safe audit persists only metadata, never message text", () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("webhook transport sends raw JSON and timestamped HMAC to a loopback receiver", async (t) => {
+  const secret = "test-webhook-secret-that-is-long-enough-for-hmac";
+  let received = null;
+  const server = createServer(async (request, response) => {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    received = {
+      headers: request.headers,
+      raw: Buffer.concat(chunks),
+    };
+    response.writeHead(202);
+    response.end();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+
+  const address = server.address();
+  const event = {
+    schema_version: 1,
+    event_id: "wa:" + "a".repeat(64),
+    sender_ref: "b".repeat(64),
+    message_type: "text",
+    text: "loopback test only",
+    timestamp: 123,
+    is_group: false,
+  };
+  const result = await deliverWebhook(event, {
+    url: `http://127.0.0.1:${address.port}/integrations/whatsapp/webhook`,
+    secret,
+  });
+
+  assert.equal(result.delivered, true);
+  assert.equal(result.status, 202);
+  assert.deepEqual(JSON.parse(received.raw.toString("utf8")), event);
+  const timestamp = received.headers["x-sofra-timestamp"];
+  const signature = received.headers["x-sofra-signature"];
+  assert.equal(signature, "sha256=" + signBody(received.raw, timestamp, secret));
+  assert.equal(received.headers["x-sofra-event-id"], event.event_id);
 });
