@@ -17,7 +17,7 @@ async function ensurePrivateDirectory(path) {
 export class WhatsAppBridge {
   constructor(config) {
     this.config = config;
-    this.audit = new SafeAudit();
+    this.audit = new SafeAudit(join(config.dataDir, "audit.jsonl"));
     this.socket = null;
     this.status = "offline";
     this.qrDataUrl = null;
@@ -32,10 +32,12 @@ export class WhatsAppBridge {
 
   async init() {
     await ensurePrivateDirectory(this.config.dataDir);
+    this.audit.load();
     try {
       const raw = await readFile(this.settingsPath, "utf8");
       const saved = JSON.parse(raw);
       this.receiveEnabled = saved.receiveEnabled === true;
+      this.lastConnectionAt = typeof saved.lastConnectionAt === "string" ? saved.lastConnectionAt : null;
       // Sending is always fail-closed on process restart.
       this.sendEnabled = false;
     } catch {
@@ -47,6 +49,7 @@ export class WhatsAppBridge {
     const temporary = `${this.settingsPath}.tmp`;
     await writeFile(temporary, JSON.stringify({
       receiveEnabled: this.receiveEnabled,
+      lastConnectionAt: this.lastConnectionAt,
       sendEnabled: false,
       updatedAt: new Date().toISOString(),
     }), { mode: 0o600 });
@@ -55,7 +58,7 @@ export class WhatsAppBridge {
   }
 
   async connect() {
-    if (this.socket && ["connecting", "connected", "qr"].includes(this.status)) {
+    if (this.socket && ["connecting", "connected", "qr", "reconnecting"].includes(this.status)) {
       return this.snapshot();
     }
     this.status = "connecting";
@@ -82,6 +85,7 @@ export class WhatsAppBridge {
         this.status = "connected";
         this.connectedAt = new Date().toISOString();
         this.lastConnectionAt = this.connectedAt;
+        await this.#saveSettings();
         this.qrDataUrl = null;
         this.lastDisconnectCode = null;
         this.audit.record("connection.open");
@@ -89,7 +93,7 @@ export class WhatsAppBridge {
       if (update.connection === "close") {
         const code = update.lastDisconnect?.error?.output?.statusCode ?? null;
         this.lastDisconnectCode = code;
-        this.status = code === DisconnectReason.loggedOut ? "logged_out" : "offline";
+        this.status = code === DisconnectReason.loggedOut ? "logged_out" : "reconnecting";
         this.qrDataUrl = null;
         this.audit.record("connection.close", "warning", { reasonCode: code });
         if (code === DisconnectReason.loggedOut) this.socket = null;
