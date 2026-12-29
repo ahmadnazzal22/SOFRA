@@ -9,16 +9,22 @@ export class SafeAudit {
 
   constructor(filePath) {
     this.filePath = filePath;
+    this.statsPath = filePath.replace(/audit\.jsonl$/, "stats.json");
   }
 
   load() {
     try {
       const lines = readFileSync(this.filePath, "utf8").split("\n").filter(Boolean);
       this.#events = lines.slice(-MAX_EVENTS).map((line) => JSON.parse(line));
-      this.#inboundCount = this.#events.filter((event) => event.type === "message.inbound").length;
     } catch {
       this.#events = [];
-      this.#inboundCount = 0;
+    }
+    try {
+      const stats = JSON.parse(readFileSync(this.statsPath, "utf8"));
+      this.#inboundCount = Number.isSafeInteger(stats.inboundCount) && stats.inboundCount >= 0
+        ? stats.inboundCount : 0;
+    } catch {
+      this.#inboundCount = this.#events.filter((event) => event.type === "message.inbound").length;
     }
   }
 
@@ -38,8 +44,14 @@ export class SafeAudit {
     this.#events.length = Math.min(this.#events.length, MAX_EVENTS);
     if (type === "message.inbound") this.#inboundCount += 1;
     try {
-      writeFileSync(this.filePath, this.#events.slice().reverse().map((event) => JSON.stringify(event)).join("\n") + "\n", { mode: 0o600 });
+      writeFileSync(
+        this.filePath,
+        this.#events.slice().reverse().map((event) => JSON.stringify(event)).join("\n") + "\n",
+        { mode: 0o600 },
+      );
       chmodSync(this.filePath, 0o600);
+      writeFileSync(this.statsPath, JSON.stringify({ inboundCount: this.#inboundCount }), { mode: 0o600 });
+      chmodSync(this.statsPath, 0o600);
     } catch {
       // Audit persistence failures never expose message content or credentials.
     }
