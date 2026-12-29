@@ -36,6 +36,7 @@ from app.api.routes.geocoding import router as geocoding_router
 from app.api.routes.loyalty import admin_router as loyalty_admin_router
 from app.api.routes.loyalty import router as loyalty_router
 from app.api.routes.notifications import router as notifications_router
+from app.api.routes.whatsapp_bridge import router as whatsapp_bridge_router
 from app.api.routes.orders import router as orders_router
 from app.api.routes.partner import router as partner_router
 from app.api.routes.partner_delivery import router as partner_delivery_router
@@ -177,6 +178,7 @@ app.include_router(admin_router)
 app.include_router(catalog_router)
 app.include_router(orders_router)
 app.include_router(notifications_router)
+app.include_router(whatsapp_bridge_router)
 app.include_router(promotions_router)
 app.include_router(promotions_admin_router)
 app.include_router(delivery_pricing_router)
