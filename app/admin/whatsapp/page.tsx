@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import styles from "./page.module.css";
 
 type BridgeEvent = {
@@ -68,9 +69,12 @@ export default function WhatsAppAdminPage() {
   }, []);
 
   useEffect(() => {
-    void refresh();
+    const initial = window.setTimeout(() => void refresh(), 0);
     const timer = window.setInterval(() => void refresh(), 5000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
   }, [refresh]);
 
   const action = async (path: string, body?: unknown, success = "تم تحديث الحالة.") => {
@@ -136,7 +140,7 @@ export default function WhatsAppAdminPage() {
           <h2>ربط الحساب عبر QR</h2>
           {qr ? (
             <div className={styles.qrWrap}>
-              <img src={qr} alt="WhatsApp pairing QR code" />
+              <Image src={qr} alt="WhatsApp pairing QR code" width={220} height={220} unoptimized />
               <p>افتح WhatsApp على الجهاز المملوك للحساب، ثم Linked Devices وامسح الرمز.</p>
             </div>
           ) : (
