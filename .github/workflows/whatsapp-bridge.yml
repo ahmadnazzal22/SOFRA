@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - "services/whatsapp-bridge/**"
+      - "app/admin/whatsapp/**"
       - "backend/app/api/routes/whatsapp_bridge*.py"
       - "backend/migrations/versions/w20261229_whatsapp_bridge_inbound.py"
       - "backend/tests/test_whatsapp_bridge_webhook.py"
@@ -43,3 +44,14 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev]"
       - run: PYTHONPATH=. pytest -q tests/test_whatsapp_bridge_webhook.py
+
+  admin-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13"
+      - run: npm install
+      - run: npx eslint app/admin/whatsapp/page.tsx
+      - run: npx tsc --noEmit
