@@ -148,14 +148,12 @@ const nextConfig: NextConfig = {
       (source) => ({ source, destination: "/", permanent: false }),
     );
   },
-  // The courier surface is the original Flutter app built for web
-  // (mobile/build/web, exposed at public/courier). Its entry document is
-  // served at /courier/ while its assets resolve under /courier/*.
+  // The courier surface is the Next.js client page at app/courier/page.tsx.
+  // Its API calls are routed through first-party BFF routes, so /courier must
+  // not be rewritten to a static bundle.
   async rewrites() {
     const backend = (process.env.SOFRA_BACKEND_URL ?? "http://127.0.0.1:8002").replace(/\/+$/, "");
     return [
-      { source: "/courier", destination: "/courier/index.html" },
-      { source: "/courier/", destination: "/courier/index.html" },
       // The restored partner dashboard calls the backend with bearer tokens
       // from the browser. Proxying its API prefix same-origin keeps the
       // strict app CSP (connect-src 'self') intact in every deployment.

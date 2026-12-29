@@ -1,4 +1,4 @@
-import { requestJson } from "./api";
+import { ApiError, requestJson } from "./api";
 
 export class CourierApiError extends Error {
   readonly status: number;
@@ -16,41 +16,58 @@ export class CourierApiError extends Error {
   }
 }
 
+function toCourierError(error: unknown): unknown {
+  if (error instanceof ApiError) {
+    return new CourierApiError(error.message, error.status, error.issues);
+  }
+  return error;
+}
+
+async function courierRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  try {
+    return await requestJson<T>(path, init);
+  } catch (error) {
+    throw toCourierError(error);
+  }
+}
+
+const CONSOLE_PREFIX = "/api/console";
+
 export async function courierLogin(username: string, password: string): Promise<void> {
-  await requestJson("/courier/login", {
+  await courierRequest("/api/session/courier-login", {
     method: "POST",
-    body: JSON.stringify({ phone_e164: username, password }),
+    body: JSON.stringify({ username, password }),
   });
 }
 
 export async function courierLogout(): Promise<void> {
-  await requestJson("/logout", { method: "POST" });
+  await courierRequest("/api/session/logout", { method: "POST" });
 }
 
 export async function courierOffers(limit: number): Promise<import("./types").CourierOffer[]> {
-  return requestJson(`/courier/offers?limit=${limit}`);
+  return courierRequest(`${CONSOLE_PREFIX}/courier/offers?limit=${limit}`);
 }
 
 export async function courierDeliveries(limit: number): Promise<import("./types").CourierDelivery[]> {
-  return requestJson(`/courier/deliveries?limit=${limit}`);
+  return courierRequest(`${CONSOLE_PREFIX}/courier/deliveries?limit=${limit}`);
 }
 
 export async function courierDelivery(orderId: string): Promise<import("./types").CourierDelivery> {
-  return requestJson(`/orders/${encodeURIComponent(orderId)}/delivery`);
+  return courierRequest(`${CONSOLE_PREFIX}/orders/${encodeURIComponent(orderId)}/delivery`);
 }
 
 export async function acceptOffer(offerId: string): Promise<void> {
-  await requestJson(`/courier/offers/${encodeURIComponent(offerId)}/accept`, {
+  await courierRequest(`${CONSOLE_PREFIX}/courier/offers/${encodeURIComponent(offerId)}/accept`, {
     method: "POST",
   });
 }
 
 export async function rejectOffer(offerId: string): Promise<void> {
-  await requestJson(`/courier/offers/${encodeURIComponent(offerId)}/reject`, {
+  await courierRequest(`${CONSOLE_PREFIX}/courier/offers/${encodeURIComponent(offerId)}/reject`, {
     method: "POST",
   });
 }
 
 export async function courierWallet(limit: number): Promise<import("./types").CourierWallet> {
-  return requestJson(`/courier/wallet?limit=${limit}`);
+  return courierRequest(`${CONSOLE_PREFIX}/courier/wallet?limit=${limit}`);
 }
