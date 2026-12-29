@@ -22,7 +22,7 @@ router = APIRouter(prefix="/admin/whatsapp-bridge", tags=["whatsapp-bridge-admin
 
 def _bridge_call(method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
     base_url = os.getenv("SOFRA_WHATSAPP_BRIDGE_URL", "").strip().rstrip("/")
-    token = os.getenv("SOFRA_WHATSAPP_BRIDGE_TOKEN", "").strip()
+    token = (os.getenv("SOFRA_WHATSAPP_BRIDGE_TOKEN") or os.getenv("BRIDGE_LOCAL_TOKEN") or "").strip()
     if not base_url or len(token.encode("utf-8")) < 32:
         raise HTTPException(status_code=503, detail="WhatsApp bridge is not configured.")
     try:
