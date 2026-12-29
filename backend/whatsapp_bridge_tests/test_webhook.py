@@ -17,7 +17,7 @@ def _client(monkeypatch, *, duplicate: bool = False):
     secret = "test-webhook-secret-value-which-is-long-enough"
     monkeypatch.setenv("SOFRA_WHATSAPP_WEBHOOK_HMAC_SECRET", secret)
     session = MagicMock()
-     session.execute.return_value.scalar_one_or_none.return_value = None if duplicate else "wa:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    session.execute.return_value.scalar_one_or_none.return_value = None if duplicate else "wa:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_db] = lambda: session
