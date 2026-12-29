@@ -1,12 +1,30 @@
+import { appendFileSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+
 const MAX_EVENTS = 100;
 
 export class SafeAudit {
   #events = [];
   #inboundCount = 0;
 
+  constructor(filePath) {
+    this.filePath = filePath;
+  }
+
+  load() {
+    try {
+      const lines = readFileSync(this.filePath, "utf8").split("\n").filter(Boolean);
+      this.#events = lines.slice(-MAX_EVENTS).map((line) => JSON.parse(line));
+      this.#inboundCount = this.#events.filter((event) => event.type === "message.inbound").length;
+    } catch {
+      this.#events = [];
+      this.#inboundCount = 0;
+    }
+  }
+
   record(type, status = "ok", details = {}) {
     const safe = {
-      id: crypto.randomUUID(),
+      id: randomUUID(),
       type: String(type).slice(0, 48),
       status: String(status).slice(0, 24),
       at: new Date().toISOString(),
@@ -19,6 +37,12 @@ export class SafeAudit {
     this.#events.unshift(safe);
     this.#events.length = Math.min(this.#events.length, MAX_EVENTS);
     if (type === "message.inbound") this.#inboundCount += 1;
+    try {
+      writeFileSync(this.filePath, this.#events.slice().reverse().map((event) => JSON.stringify(event)).join("\n") + "\n", { mode: 0o600 });
+      chmodSync(this.filePath, 0o600);
+    } catch {
+      // Audit persistence failures never expose message content or credentials.
+    }
     return safe;
   }
 
