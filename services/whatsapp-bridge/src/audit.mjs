@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
+import { readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 
 const MAX_EVENTS = 100;
