@@ -26,7 +26,7 @@ test("inbound events hash sender and event identity", () => {
     key: { remoteJid: "962790000000@s.whatsapp.net", id: "message-id" },
     message: { conversation: "private message body" },
     messageTimestamp: 123,
-  });
+  }, "test-sender-reference-secret");
   assert.match(event.event_id, /^wa:[a-f0-9]{64}$/);
   assert.match(event.sender_ref, /^[a-f0-9]{64}$/);
   assert.equal(event.text, "private message body");
