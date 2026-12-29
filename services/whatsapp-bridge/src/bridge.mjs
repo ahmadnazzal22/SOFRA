@@ -104,7 +104,7 @@ export class WhatsAppBridge {
       if (type !== "notify" || !this.receiveEnabled) return;
       for (const message of messages) {
         if (!message.message || message.key?.fromMe) continue;
-        const event = createInboundEvent(message);
+        const event = createInboundEvent(message, this.config.webhookSecret);
         this.audit.record("message.inbound", "received", {
           eventId: event.event_id,
           messageType: event.message_type,
@@ -127,13 +127,17 @@ export class WhatsAppBridge {
         }
       }
     });
-    await socket.connect();
+    socket.connect().catch(() => {
+      this.status = "offline";
+      this.audit.record("connection.failed", "error");
+    });
     return this.snapshot();
   }
 
   async disconnect() {
     if (this.socket) {
-      this.socket.end(new Error("Bridge disconnected"));
+      await this.socket.disconnect();
+      await this.socket.destroy();
       this.socket = null;
     }
     this.status = "offline";
@@ -146,6 +150,7 @@ export class WhatsAppBridge {
     if (confirm !== true) throw new Error("Explicit confirmation is required");
     if (this.socket) {
       await this.socket.logout();
+      await this.socket.destroy();
       this.socket = null;
     }
     this.status = "logged_out";
