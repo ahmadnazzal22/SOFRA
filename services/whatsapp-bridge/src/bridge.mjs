@@ -78,7 +78,9 @@ export class WhatsAppBridge {
       if (update.qr) {
         this.status = "qr";
         this.qrDataUrl = await qrcode.toDataURL(update.qr, { errorCorrectionLevel: "M", margin: 2 });
-        qrcodeTerminal.generate(update.qr, { small: true });
+        if (this.config.printQrToTerminal && process.stdout.isTTY) {
+          qrcodeTerminal.generate(update.qr, { small: true });
+        }
         this.audit.record("connection.qr_ready");
       }
       if (update.connection === "open") {
