@@ -1208,17 +1208,17 @@ function RestaurantOrders({ toast }: { toast: (t: Omit<Toast, "id">) => void }) 
               <dd style={{ margin: 0 }}>{statusPill(selectedOrder.status)}</dd>
               <dt className="muted">{t("restaurant.colCustomer")}</dt>
               <dd style={{ margin: 0 }} dir="ltr">{selectedOrder.customer_phone_e164 ?? t("common.none")}</dd>
-              <dt className="muted">{t("checkout.address")}</dt>
+              <dt className="muted">{t("orders.address")}</dt>
               <dd style={{ margin: 0 }}>{selectedOrder.delivery_address}</dd>
               {selectedOrder.customer_note && (
                 <>
-                  <dt className="muted">{t("checkout.note")}</dt>
+                  <dt className="muted">{t("orders.note")}</dt>
                   <dd style={{ margin: 0 }}>{selectedOrder.customer_note}</dd>
                 </>
               )}
               <dt className="muted">{t("restaurant.colTotal")}</dt>
               <dd style={{ margin: 0 }} className="num" dir="ltr">{money(selectedOrder.total, selectedOrder.currency)}</dd>
-              <dt className="muted">{t("orders.createdAt")}</dt>
+              <dt className="muted">{t("orders.placedAt")}</dt>
               <dd style={{ margin: 0 }}>{formatDateTime(selectedOrder.created_at)}</dd>
             </dl>
           </CardBody>
