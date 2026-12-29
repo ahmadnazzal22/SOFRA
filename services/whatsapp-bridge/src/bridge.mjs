@@ -140,9 +140,10 @@ export class WhatsAppBridge {
 
   async disconnect() {
     if (this.socket) {
-      await this.socket.disconnect();
-      await this.socket.destroy();
-      this.socket = null;
+      const socket = this.socket;
+      await socket.disconnect();
+      await socket.destroy();
+      if (this.socket === socket) this.socket = null;
     }
     this.status = "offline";
     this.qrDataUrl = null;
@@ -153,9 +154,10 @@ export class WhatsAppBridge {
   async logout(confirm) {
     if (confirm !== true) throw new Error("Explicit confirmation is required");
     if (this.socket) {
-      await this.socket.logout();
-      await this.socket.destroy();
-      this.socket = null;
+      const socket = this.socket;
+      await socket.logout();
+      await socket.destroy();
+      if (this.socket === socket) this.socket = null;
     }
     this.status = "logged_out";
     this.qrDataUrl = null;
