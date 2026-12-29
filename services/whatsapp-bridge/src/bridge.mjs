@@ -24,7 +24,7 @@ export class WhatsAppBridge {
     this.connectedAt = null;
     this.lastConnectionAt = null;
     this.lastDisconnectCode = null;
-    this.receiveEnabled = config.receiveEnabled;
+    this.receiveEnabled = config.receiveEnabled && Boolean(config.webhookUrl && config.webhookSecret);
     this.sendEnabled = false;
     this.settingsPath = join(config.dataDir, "settings.json");
     this.authPath = join(config.dataDir, "session.sqlite");
@@ -159,7 +159,11 @@ export class WhatsAppBridge {
     }
     this.status = "logged_out";
     this.qrDataUrl = null;
-    await rm(this.authPath, { force: true });
+    await Promise.all([
+      rm(this.authPath, { force: true }),
+      rm(`${this.authPath}-wal`, { force: true }),
+      rm(`${this.authPath}-shm`, { force: true }),
+    ]);
     this.audit.record("session.logged_out");
     return this.snapshot();
   }
