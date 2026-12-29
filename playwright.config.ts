@@ -31,7 +31,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL,
-    channel: "chrome",
+    channel: "chromium",
     colorScheme: "light",
     locale: "ar-JO",
     trace: "retain-on-failure",
