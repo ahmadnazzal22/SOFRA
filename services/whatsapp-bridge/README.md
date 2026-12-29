@@ -13,7 +13,7 @@ An isolated Node.js service. It does not replace or modify the existing WAHA int
 ```sh
 cd services/whatsapp-bridge
 cp .env.example .env
-# Set independent random BRIDGE_LOCAL_TOKEN and SOFRA_WEBHOOK_HMAC_SECRET values.
+# Set independent random BRIDGE_LOCAL_TOKEN and SOFRA_WHATSAPP_WEBHOOK_HMAC_SECRET values.
 npm install
 npm run check
 npm start
