@@ -58,8 +58,11 @@ export function startHttpServer(bridge, config) {
       }
       return send(response, 404, { error: "not_found" });
     } catch (error) {
-      const status = error.message === "Explicit confirmation is required" ? 400 : 500;
-      return send(response, status, { error: status === 400 ? "confirmation_required" : "bridge_error" });
+      const status = error.message === "Explicit confirmation is required" ? 400
+        : error.message === "Webhook receiver is not configured" ? 503 : 500;
+      const code = status === 400 ? "confirmation_required"
+        : status === 503 ? "webhook_not_configured" : "bridge_error";
+      return send(response, status, { error: code });
     }
   });
   server.listen(config.port, config.host);
