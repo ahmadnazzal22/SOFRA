@@ -1,4 +1,0 @@
-2026-12-29 04:19:36.661 UTC [9790] LOG:  starting PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
-2026-12-29 04:19:36.661 UTC [9790] LOG:  listening on IPv4 address "127.0.0.1", port 40489
-2026-12-29 04:19:36.665 UTC [9790] FATAL:  could not create lock file "C:/Windows/Temp/.s.PGSQL.40489.lock": No such file or directory
-2026-12-29 04:19:36.668 UTC [9790] LOG:  database system is shut down

@@ -159,6 +159,8 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
     )
     data = workdir / "data"
     log = workdir / "postgres.log"
+    socket_dir = workdir / "socket"
+    socket_dir.mkdir(mode=0o700)
     port = _free_port()
     base = f"postgresql+psycopg://{{user}}@127.0.0.1:{port}/sofra_test"
     test_url = base.format(user="sofra")
@@ -208,7 +210,7 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
                     # unix_socket_directories: the distro default
                     # /var/run/postgresql is not writable by the test user
                     # on CI runners (lock-file Permission denied at start).
-                    f"-p {port} -h 127.0.0.1 -c unix_socket_directories={Path('C:/Windows/Temp').as_posix()}",
+                    f"-p {port} -h 127.0.0.1 -c unix_socket_directories={socket_dir.as_posix()}",
                     "-w",
                     "start",
                 ]
@@ -275,7 +277,12 @@ def ephemeral_test_database() -> Generator[EphemeralDatabase, None, None]:
             else:
                 os.environ[key] = value
         if (data / "PG_VERSION").exists():
-            _run([str(BIN / PG_CTL_BIN), "-D", str(data), "-m", "fast", "-w", "stop"])
+            try:
+                _run([str(BIN / PG_CTL_BIN), "-D", str(data), "-m", "fast", "-w", "stop"])
+            except RuntimeError:
+                # A failed start leaves PG_VERSION behind with no running server;
+                # do not mask the original setup error during teardown.
+                pass
         _remove_workdir(workdir)
         state = "removed" if not workdir.exists() else "still present"
         print(

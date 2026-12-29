@@ -120,6 +120,7 @@ function ToastRegion({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: strin
 }
 
 function Toast({ toast, dismiss }: { toast: Toast; dismiss: (id: string) => void }) {
+  const { t } = useI18n();
   const variants: Record<string, { bg: string; border: string; color: string }> = {
     success: { bg: "rgba(53, 214, 160, 0.12)", border: "rgba(53, 214, 160, 0.35)", color: "#1f6b45" },
     error: { bg: "rgba(255, 107, 107, 0.12)", border: "rgba(255, 92, 57, 0.35)", color: "#9c2f22" },
@@ -178,7 +179,7 @@ function Toast({ toast, dismiss }: { toast: Toast; dismiss: (id: string) => void
           marginBlockStart: "2px",
           flex: "none",
         }}
-        aria-label="إغلاق"
+        aria-label={t("common.close")}
       >
         ✕
       </button>
@@ -820,9 +821,11 @@ function RestaurantMenu({ toast }: { toast: (t: Omit<Toast, "id">) => void }) {
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  const [reloadKey, reload] = useReload();
 
   useEffect(() => {
     if (!selectedStoreId) return;
+    setError(null);
     Promise.resolve().then(() => setLoading(true));
     listBranches(selectedStoreId)
       .then((rows) => {
@@ -831,10 +834,10 @@ function RestaurantMenu({ toast }: { toast: (t: Omit<Toast, "id">) => void }) {
       })
       .catch(setError)
       .finally(() => setLoading(false));
-  }, [selectedStoreId, selectedBranchId]);
+  }, [selectedStoreId, selectedBranchId, reloadKey]);
 
   if (loading) return <Spinner />;
-  if (error) return <ErrorState error={error} onRetry={() => {}} />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!selectedStoreId) return <EmptyState title={t("store.noStoresTitle")} body={t("store.noStoresBody")} />;
 
   const selectedBranch = branches.find((b) => b.id === selectedBranchId) ?? null;
@@ -877,8 +880,10 @@ function MenuCatalogView({ storeId, branchId, branchName, toast }: { storeId: st
   const [error, setError] = useState<unknown>(null);
   const [editingItem, setEditingItem] = useState<string | null>(null);
   const [priceValue, setPriceValue] = useState("");
+  const [reloadKey, reload] = useReload();
 
   useEffect(() => {
+    setError(null);
     Promise.resolve().then(() => setLoading(true));
     listMenus(storeId, branchId)
       .then((rows) => {
@@ -887,19 +892,20 @@ function MenuCatalogView({ storeId, branchId, branchName, toast }: { storeId: st
       })
       .catch(setError)
       .finally(() => setLoading(false));
-  }, [storeId, branchId, selectedMenuId]);
+  }, [storeId, branchId, selectedMenuId, reloadKey]);
 
   useEffect(() => {
     if (!selectedMenuId) return;
+    setError(null);
     Promise.resolve().then(() => setLoading(true));
     getMenuCatalog(storeId, branchId, selectedMenuId)
       .then(setCatalog)
       .catch(setError)
       .finally(() => setLoading(false));
-  }, [storeId, branchId, selectedMenuId]);
+  }, [storeId, branchId, selectedMenuId, reloadKey]);
 
   if (loading) return <Spinner />;
-  if (error) return <ErrorState error={error} onRetry={() => {}} />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
 
   const selectedMenu = menus.find((m) => m.id === selectedMenuId) ?? null;
 
@@ -1141,16 +1147,19 @@ function RestaurantOrders({ toast }: { toast: (t: Omit<Toast, "id">) => void }) 
   const [filter, setFilter] = useState<"all" | "pending" | "active" | "delivered">("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  const [selectedOrder, setSelectedOrder] = useState<StoreOrder | null>(null);
+  const [reloadKey, reload] = useReload();
   const manage = can(PERMISSIONS.ordersManage);
 
   useEffect(() => {
     if (!selectedStoreId) return;
+    setError(null);
     Promise.resolve().then(() => setLoading(true));
     listStoreOrders(selectedStoreId, 0, 100)
       .then(setOrders)
       .catch(setError)
       .finally(() => setLoading(false));
-  }, [selectedStoreId]);
+  }, [selectedStoreId, reloadKey]);
 
   const filtered = orders.filter((o) => {
     if (filter === "pending") return o.status === "pending";
@@ -1167,13 +1176,14 @@ function RestaurantOrders({ toast }: { toast: (t: Omit<Toast, "id">) => void }) 
   ];
 
   if (loading) return <Spinner />;
-  if (error) return <ErrorState error={error} onRetry={() => {}} />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
 
   const handleAction = async (orderId: string, status: "accepted" | "rejected") => {
     try {
       await updateOrderStatus(orderId, status);
       toast({ title: status === "accepted" ? t("orders.courierAssigned") : t("orders.rejectTitle"), variant: "success" });
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+      setSelectedOrder((prev) => prev && prev.id === orderId ? { ...prev, status } : prev);
     } catch (caught) {
       toast({
         title: t("orders.actionFailed"),
@@ -1186,6 +1196,34 @@ function RestaurantOrders({ toast }: { toast: (t: Omit<Toast, "id">) => void }) 
   return (
     <div>
       <PageHead title={t("restaurant.ordersTitle")} subtitle={t("restaurant.ordersSub")} />
+      {selectedOrder && (
+        <Card style={{ marginBlockEnd: "var(--s-4)" }}>
+          <CardBody>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--s-2)", marginBlockEnd: "var(--s-3)" }}>
+              <strong className="num" dir="ltr">#{selectedOrder.id.slice(0, 8).toUpperCase()}</strong>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedOrder(null)}>{t("common.close")}</Button>
+            </div>
+            <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "var(--s-2) var(--s-4)", margin: 0 }}>
+              <dt className="muted">{t("restaurant.colStatus")}</dt>
+              <dd style={{ margin: 0 }}>{statusPill(selectedOrder.status)}</dd>
+              <dt className="muted">{t("restaurant.colCustomer")}</dt>
+              <dd style={{ margin: 0 }} dir="ltr">{selectedOrder.customer_phone_e164 ?? t("common.none")}</dd>
+              <dt className="muted">{t("checkout.address")}</dt>
+              <dd style={{ margin: 0 }}>{selectedOrder.delivery_address}</dd>
+              {selectedOrder.customer_note && (
+                <>
+                  <dt className="muted">{t("checkout.note")}</dt>
+                  <dd style={{ margin: 0 }}>{selectedOrder.customer_note}</dd>
+                </>
+              )}
+              <dt className="muted">{t("restaurant.colTotal")}</dt>
+              <dd style={{ margin: 0 }} className="num" dir="ltr">{money(selectedOrder.total, selectedOrder.currency)}</dd>
+              <dt className="muted">{t("orders.createdAt")}</dt>
+              <dd style={{ margin: 0 }}>{formatDateTime(selectedOrder.created_at)}</dd>
+            </dl>
+          </CardBody>
+        </Card>
+      )}
       <div style={{ marginBlockEnd: "var(--s-4)" }}>
         <div style={{ display: "flex", gap: "var(--s-2)", flexWrap: "wrap" }}>
           {filterChips.map((chip) => (
@@ -1245,7 +1283,7 @@ function RestaurantOrders({ toast }: { toast: (t: Omit<Toast, "id">) => void }) 
                           {t("restaurant.reject")}
                         </Button>
                       )}
-                      <Button size="sm" variant="ghost" onClick={() => {}}>
+                      <Button size="sm" variant="ghost" onClick={() => setSelectedOrder(order)}>
                         {t("common.view")}
                       </Button>
                     </div>
