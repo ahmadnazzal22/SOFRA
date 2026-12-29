@@ -1,0 +1,46 @@
+# Optional overlay: add the isolated Baileys bridge to the existing local SOFRA stack.
+# First copy services/whatsapp-bridge/.env.example to services/whatsapp-bridge/.env
+# and configure independent random secrets. This file does not publish the bridge port.
+services:
+  backend:
+    env_file:
+      - ./services/whatsapp-bridge/.env
+    environment:
+      SOFRA_WHATSAPP_BRIDGE_URL: http://whatsapp-bridge:8091
+
+  whatsapp-bridge:
+    build:
+      context: ./services/whatsapp-bridge
+      dockerfile: Dockerfile
+    env_file:
+      - ./services/whatsapp-bridge/.env
+    environment:
+      BRIDGE_BIND_HOST: 0.0.0.0
+      BRIDGE_DATA_DIR: /app/var
+      SOFRA_WEBHOOK_URL: http://backend:8000/integrations/whatsapp/webhook
+    expose:
+      - "8091"
+    volumes:
+      - sofra-whatsapp-bridge-data:/app/var
+    depends_on:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8091/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  sofra-whatsapp-bridge-data:
+    name: sofra-whatsapp-bridge-data
