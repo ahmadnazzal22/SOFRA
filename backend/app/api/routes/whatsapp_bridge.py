@@ -21,7 +21,8 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 
 router = APIRouter(prefix="/integrations/whatsapp", tags=["whatsapp-bridge"])
-_EVENT_ID = re.compile(r"^[A-Za-z0-9:_-]{1,200}$")
+_EVENT_ID = re.compile(r"^wa:[a-f0-9]{64}$")
+_SENDER_REF = re.compile(r"^[a-f0-9]{64}$")
 _ALLOWED_TYPES = {"text", "image", "audio", "video", "document", "other"}
 
 
@@ -77,8 +78,12 @@ async def receive_whatsapp_webhook(
         or not _EVENT_ID.fullmatch(event_id)
         or event_id != event_header
         or not isinstance(sender_ref, str)
-        or len(sender_ref) > 128
+        or not _SENDER_REF.fullmatch(sender_ref)
+        or not isinstance(message_type, str)
         or message_type not in _ALLOWED_TYPES
+        or payload.get("schema_version") != 1
+        or type(payload.get("timestamp")) is not int
+        or not isinstance(payload.get("is_group"), bool)
         or (message_text is not None and (not isinstance(message_text, str) or len(message_text) > 16000))
     ):
         raise HTTPException(status_code=422, detail="Invalid webhook event.")
