@@ -8,13 +8,15 @@ function required(name) {
   return value;
 }
 
+process.umask(0o077);
+
 const config = {
   host: process.env.BRIDGE_BIND_HOST?.trim() || "127.0.0.1",
   port: Number(process.env.BRIDGE_PORT || 8091),
   localToken: required("BRIDGE_LOCAL_TOKEN"),
   dataDir: resolve(process.env.BRIDGE_DATA_DIR || "./var"),
   webhookUrl: process.env.SOFRA_WEBHOOK_URL?.trim() || "",
-  webhookSecret: process.env.SOFRA_WEBHOOK_HMAC_SECRET?.trim() || "",
+  webhookSecret: process.env.SOFRA_WHATSAPP_WEBHOOK_HMAC_SECRET?.trim() || "",
   webhookTimeoutMs: Number(process.env.SOFRA_WEBHOOK_TIMEOUT_MS || 5000),
   receiveEnabled: process.env.WHATSAPP_RECEIVE_ENABLED === "true",
 };
