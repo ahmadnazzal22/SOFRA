@@ -1269,20 +1269,22 @@ function RestaurantStaff({ toast }: { toast: (t: Omit<Toast, "id">) => void }) {
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  const [reloadKey, reload] = useReload();
 
   useEffect(() => {
     if (!selectedStoreId) return;
+    setError(null);
     Promise.resolve().then(() => setLoading(true));
     listStaff(selectedStoreId)
       .then(setStaff)
       .catch(setError)
       .finally(() => setLoading(false));
-  }, [selectedStoreId]);
+  }, [selectedStoreId, reloadKey]);
 
   const canRead = can(PERMISSIONS.staffRead);
 
   if (loading) return <Spinner />;
-  if (error) return <ErrorState error={error} onRetry={() => {}} />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
 
   return (
     <div>
