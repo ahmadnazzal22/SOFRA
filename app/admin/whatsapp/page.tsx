@@ -108,7 +108,7 @@ export default function WhatsAppAdminPage() {
           <p>إدارة الاتصال والاستقبال ومراقبة الأحداث الواردة.</p>
         </div>
         <span className={`${styles.status} ${online ? styles.online : styles.offline}`}>
-          <i />{online ? "Online" : status?.status === "qr" ? "بانتظار QR" : "Offline"}
+          <i />{online ? "Online" : status?.status === "qr" ? "بانتظار QR" : status?.status === "reconnecting" ? "Reconnecting" : "Offline"}
         </span>
       </header>
 
