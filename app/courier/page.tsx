@@ -212,6 +212,7 @@ function LoginPanel({
               <div style={errorTextStyle()}>{loginError}</div>
             )}
             <Button
+              type="submit"
               variant="primary"
               block
               loading={busy}
