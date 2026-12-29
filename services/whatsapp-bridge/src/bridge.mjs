@@ -36,7 +36,7 @@ export class WhatsAppBridge {
     try {
       const raw = await readFile(this.settingsPath, "utf8");
       const saved = JSON.parse(raw);
-      this.receiveEnabled = saved.receiveEnabled === true;
+      this.receiveEnabled = saved.receiveEnabled === true && Boolean(this.config.webhookUrl && this.config.webhookSecret);
       this.lastConnectionAt = typeof saved.lastConnectionAt === "string" ? saved.lastConnectionAt : null;
       // Sending is always fail-closed on process restart.
       this.sendEnabled = false;
@@ -92,11 +92,12 @@ export class WhatsAppBridge {
       }
       if (update.connection === "close") {
         const code = update.lastDisconnect?.error?.output?.statusCode ?? null;
+        const reconnecting = socket.getStatus?.() === "reconnecting";
         this.lastDisconnectCode = code;
-        this.status = code === DisconnectReason.loggedOut ? "logged_out" : "reconnecting";
+        this.status = code === DisconnectReason.loggedOut ? "logged_out" : reconnecting ? "reconnecting" : "offline";
         this.qrDataUrl = null;
         this.audit.record("connection.close", "warning", { reasonCode: code });
-        if (code === DisconnectReason.loggedOut) this.socket = null;
+        if (code === DisconnectReason.loggedOut || !reconnecting) this.socket = null;
         // With autoConnect:false Baileys manages transient reconnects on this socket.
       }
     });
@@ -128,6 +129,7 @@ export class WhatsAppBridge {
       }
     });
     socket.connect().catch(() => {
+      if (this.socket === socket) this.socket = null;
       this.status = "offline";
       this.audit.record("connection.failed", "error");
     });
@@ -162,6 +164,9 @@ export class WhatsAppBridge {
 
   async setSettings(body) {
     if (typeof body.receiveEnabled === "boolean") {
+      if (body.receiveEnabled && !(this.config.webhookUrl && this.config.webhookSecret)) {
+        throw new Error("Webhook receiver is not configured");
+      }
       this.receiveEnabled = body.receiveEnabled;
     }
     // This bridge deliberately has no send endpoint. The switch is an explicit
