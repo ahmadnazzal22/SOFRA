@@ -1,0 +1,13 @@
+# WhatsApp linked-device credentials and local state are private.
+var/
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+npm-debug.log*
