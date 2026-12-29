@@ -53,3 +53,18 @@ There is intentionally no outbound send endpoint in this initial release. Sendin
 ## Risk
 
 Baileys is an unofficial WhatsApp Web client and is not affiliated with WhatsApp. WhatsApp may change its protocol, interrupt service, or restrict the linked account. Do not pair a production account or a number without its owner's informed approval. This bridge does not automate replies or bulk messages.
+
+
+## Run with the local SOFRA Docker stack
+
+From the repository root, copy the bridge environment template and configure
+both independent secrets. Then start the existing stack with the optional
+overlay (the bridge port is exposed only inside the Compose network):
+
+```sh
+cp services/whatsapp-bridge/.env.example services/whatsapp-bridge/.env
+docker compose -f docker-compose.yml -f docker-compose.whatsapp.yml up -d --build
+```
+
+The bridge calls the backend over the private Compose network. Its session is
+kept in the named `sofra-whatsapp-bridge-data` volume. Do not publish port 8091.
