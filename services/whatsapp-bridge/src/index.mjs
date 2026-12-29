@@ -25,7 +25,7 @@ if (Buffer.byteLength(config.localToken) < 32) {
   throw new Error("BRIDGE_LOCAL_TOKEN must contain at least 32 bytes");
 }
 if (config.webhookSecret && Buffer.byteLength(config.webhookSecret) < 32) {
-  throw new Error("SOFRA_WEBHOOK_HMAC_SECRET must contain at least 32 bytes");
+  throw new Error("SOFRA_WHATSAPP_WEBHOOK_HMAC_SECRET must contain at least 32 bytes");
 }
 if (!Number.isInteger(config.port) || config.port < 1024 || config.port > 65535) {
   throw new Error("BRIDGE_PORT is invalid");
