@@ -19,6 +19,7 @@ const config = {
   webhookSecret: process.env.SOFRA_WHATSAPP_WEBHOOK_HMAC_SECRET?.trim() || "",
   webhookTimeoutMs: Number(process.env.SOFRA_WEBHOOK_TIMEOUT_MS || 5000),
   receiveEnabled: process.env.WHATSAPP_RECEIVE_ENABLED === "true",
+  printQrToTerminal: process.env.BRIDGE_PRINT_QR_TO_TERMINAL === "true",
 };
 
 if (Buffer.byteLength(config.localToken) < 32) {
