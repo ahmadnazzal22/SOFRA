@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { signBody } from "./security.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -37,7 +37,7 @@ export async function deliverWebhook(event, { url, secret, timeoutMs = 5000 }) {
   throw lastError ?? new Error("Webhook delivery failed");
 }
 
-export function createInboundEvent(message) {
+export function createInboundEvent(message, senderSecret) {
   const remoteJid = message.key?.remoteJid ?? "";
   const messageId = message.key?.id ?? randomUUID();
   const type = message.message?.conversation ? "text"
@@ -54,7 +54,7 @@ export function createInboundEvent(message) {
   return {
     schema_version: 1,
     event_id: `wa:${createHash("sha256").update(remoteJid + ":" + messageId).digest("hex")}`,
-    sender_ref: createHash("sha256").update(remoteJid).digest("hex"),
+    sender_ref: createHmac("sha256", senderSecret).update("sender-ref:").update(remoteJid).digest("hex"),
     message_type: type,
     text,
     timestamp: Number(message.messageTimestamp ?? Math.floor(Date.now() / 1000)),
