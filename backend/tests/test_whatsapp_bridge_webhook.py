@@ -17,14 +17,14 @@ def _client(monkeypatch, *, duplicate: bool = False):
     secret = "test-webhook-secret-value-which-is-long-enough"
     monkeypatch.setenv("SOFRA_WHATSAPP_WEBHOOK_HMAC_SECRET", secret)
     session = MagicMock()
-    session.execute.return_value.scalar_one_or_none.return_value = "wa:test" if duplicate else None
+    session.execute.return_value.scalar_one_or_none.return_value = "wa:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" if duplicate else None
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_db] = lambda: session
     return TestClient(app), session, secret
 
 
-def _signed_headers(raw: bytes, secret: str, event_id: str = "wa:test"):
+def _signed_headers(raw: bytes, secret: str, event_id: str = "wa:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"):
     timestamp = str(int(time.time()))
     signature = hmac.new(
         secret.encode("utf-8"),
@@ -43,8 +43,8 @@ def test_signed_webhook_is_persisted_as_metadata_only(monkeypatch) -> None:
     client, session, secret = _client(monkeypatch)
     raw = json.dumps({
         "schema_version": 1,
-        "event_id": "wa:test",
-        "sender_ref": "a" * 64,
+        "event_id": "wa:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sender_ref": "b" * 64,
         "message_type": "text",
         "text": "private message body",
         "timestamp": int(time.time()),
@@ -56,7 +56,7 @@ def test_signed_webhook_is_persisted_as_metadata_only(monkeypatch) -> None:
         headers=_signed_headers(raw, secret),
     )
     assert response.status_code == 200
-    assert response.json() == {"accepted": True, "duplicate": False, "event_id": "wa:test"}
+    assert response.json() == {"accepted": True, "duplicate": False, "event_id": "wa:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
     assert "body_sha256" in session.execute.call_args.args[0].text
     assert "private message body" not in str(session.execute.call_args)
     session.commit.assert_called_once()
@@ -65,7 +65,7 @@ def test_signed_webhook_is_persisted_as_metadata_only(monkeypatch) -> None:
 def test_signed_webhook_is_idempotent(monkeypatch) -> None:
     client, session, secret = _client(monkeypatch, duplicate=True)
     raw = json.dumps({
-        "event_id": "wa:test",
+        "event_id": "wa:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "sender_ref": "b" * 64,
         "message_type": "image",
         "text": None,
@@ -82,7 +82,7 @@ def test_signed_webhook_is_idempotent(monkeypatch) -> None:
 
 def test_webhook_rejects_invalid_signature(monkeypatch) -> None:
     client, session, secret = _client(monkeypatch)
-    raw = b'{"event_id":"wa:test","sender_ref":"hash","message_type":"text","text":"x"}'
+    raw = b'{"event_id":"wa:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sender_ref":"hash","message_type":"text","text":"x"}'
     headers = _signed_headers(raw, secret)
     headers["x-sofra-signature"] = "sha256=" + ("0" * 64)
     response = client.post("/integrations/whatsapp/webhook", content=raw, headers=headers)
