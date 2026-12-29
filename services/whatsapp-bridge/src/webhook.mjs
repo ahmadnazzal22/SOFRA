@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { signBody } from "./security.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -53,9 +53,8 @@ export function createInboundEvent(message) {
 
   return {
     schema_version: 1,
-    event_id: `whatsapp:${Buffer.from(remoteJid + ":" + messageId).toString("base64url")}`,
-    message_id: messageId,
-    sender_ref: Buffer.from(remoteJid).toString("base64url").slice(0, 96),
+    event_id: `wa:${createHash("sha256").update(remoteJid + ":" + messageId).digest("hex")}`,
+    sender_ref: createHash("sha256").update(remoteJid).digest("hex"),
     message_type: type,
     text,
     timestamp: Number(message.messageTimestamp ?? Math.floor(Date.now() / 1000)),
