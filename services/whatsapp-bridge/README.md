@@ -44,7 +44,7 @@ Incoming messages are normalized and delivered to the configured backend URL. Th
 - `X-Sofra-Signature`: `sha256=<hex HMAC>`.
 - `X-Sofra-Event-Id`: stable event id for idempotency.
 
-Signature input is exactly `<timestamp>.<raw request body>`. The backend must verify the raw bytes, compare signatures in constant time, reject stale timestamps, and deduplicate event IDs. The bridge retries transient failures up to four attempts in-process; a process restart may interrupt an in-flight retry.
+Signature input is exactly `<timestamp>.<raw request body>`. The backend must verify the raw bytes, compare signatures in constant time, reject stale timestamps, and deduplicate event IDs. Sender references are HMAC-pseudonymized using a separate domain prefix and the configured webhook secret. The bridge retries transient failures up to four attempts in-process; a process restart may interrupt an in-flight retry.
 
 ## Sending policy
 
