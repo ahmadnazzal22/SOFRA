@@ -578,6 +578,12 @@ function RestaurantShell({ store, onLogout, view, setView, toast }: RestaurantSh
 
 /* ------------------------------------------------------------------ dashboard */
 
+function useReload(): [number, () => void] {
+  const [key, setKey] = useState(0);
+  const reload = useCallback(() => setKey((current) => current + 1), []);
+  return [key, reload];
+}
+
 function RestaurantDashboard({ toast }: { toast: (t: Omit<Toast, "id">) => void }) {
   const { t } = useI18n();
   const { selectedStoreId } = useStore();
@@ -585,9 +591,11 @@ function RestaurantDashboard({ toast }: { toast: (t: Omit<Toast, "id">) => void 
   const [recent, setRecent] = useState<StoreOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  const [reloadKey, reload] = useReload();
 
   useEffect(() => {
     if (!selectedStoreId) return;
+    setError(null);
     Promise.resolve().then(() => setLoading(true));
     listStoreOrders(selectedStoreId, 0, 50)
       .then((orders) => {
@@ -601,10 +609,10 @@ function RestaurantDashboard({ toast }: { toast: (t: Omit<Toast, "id">) => void 
       })
       .catch(setError)
       .finally(() => setLoading(false));
-  }, [selectedStoreId]);
+  }, [selectedStoreId, reloadKey]);
 
   if (loading) return <Spinner />;
-  if (error) return <ErrorState error={error} onRetry={() => {}} />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!stats) return null;
 
   return (
@@ -619,7 +627,7 @@ function RestaurantDashboard({ toast }: { toast: (t: Omit<Toast, "id">) => void 
       <div style={{ marginBlockStart: "var(--s-6)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--s-2)", marginBlockEnd: "var(--s-3)" }}>
           <h2 style={{ fontSize: "1.05rem", margin: 0 }}>{t("orders.title")}</h2>
-          <Button variant="ghost" size="sm" onClick={() => {}}>{t("orders.refresh")}</Button>
+          <Button variant="ghost" size="sm" onClick={reload}>{t("orders.refresh")}</Button>
         </div>
         {recent.length === 0 ? (
           <EmptyState title={t("restaurant.noOrdersTitle")} body={t("restaurant.noOrdersBody")} />
@@ -691,15 +699,18 @@ function RestaurantBranches({ toast }: { toast: (t: Omit<Toast, "id">) => void }
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [timezone, setTimezone] = useState("Asia/Amman");
+  const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null);
+  const [reloadKey, reload] = useReload();
 
   useEffect(() => {
     if (!selectedStoreId) return;
+    setError(null);
     Promise.resolve().then(() => setLoading(true));
     listBranches(selectedStoreId)
       .then(setBranches)
       .catch(setError)
       .finally(() => setLoading(false));
-  }, [selectedStoreId]);
+  }, [selectedStoreId, reloadKey]);
 
   const handleAdd = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -727,11 +738,29 @@ function RestaurantBranches({ toast }: { toast: (t: Omit<Toast, "id">) => void }
   };
 
   if (loading) return <Spinner />;
-  if (error) return <ErrorState error={error} onRetry={() => {}} />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
 
   return (
     <div>
       <PageHead title={t("restaurant.branchesTitle")} subtitle={t("restaurant.branchesSub")} />
+      {selectedBranch && (
+        <Card style={{ marginBlockEnd: "var(--s-4)" }}>
+          <CardBody>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--s-2)", marginBlockEnd: "var(--s-3)" }}>
+              <strong>{selectedBranch.name}</strong>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedBranch(null)}>{t("common.close")}</Button>
+            </div>
+            <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "var(--s-2) var(--s-4)", margin: 0 }}>
+              <dt className="muted">{t("branches.fieldAddress")}</dt>
+              <dd style={{ margin: 0 }}>{selectedBranch.address ?? t("common.none")}</dd>
+              <dt className="muted">{t("branches.fieldTimezone")}</dt>
+              <dd style={{ margin: 0 }} dir="ltr">{selectedBranch.timezone_name}</dd>
+              <dt className="muted">{t("restaurant.colStatus")}</dt>
+              <dd style={{ margin: 0 }}><ActiveBadge active={selectedBranch.is_active} /></dd>
+            </dl>
+          </CardBody>
+        </Card>
+      )}
       <PermissionGate permission={PERMISSIONS.storeSettingsManage} fallback={<PermissionDenied />}>
         <div style={{ marginBlockEnd: "var(--s-4)" }}>
           <form onSubmit={handleAdd} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "var(--s-3)" }}>
@@ -770,7 +799,7 @@ function RestaurantBranches({ toast }: { toast: (t: Omit<Toast, "id">) => void }
                   <td className="muted">{branch.address ?? t("common.none")}</td>
                   <td><ActiveBadge active={branch.is_active} /></td>
                   <td>
-                    <Button variant="secondary" size="sm" onClick={() => {}}>{t("common.view")}</Button>
+                    <Button variant="secondary" size="sm" onClick={() => setSelectedBranch(branch)}>{t("common.view")}</Button>
                   </td>
                 </tr>
               ))}

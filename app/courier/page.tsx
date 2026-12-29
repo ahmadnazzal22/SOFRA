@@ -94,21 +94,22 @@ function CourierPageBody() {
         await courierLogin(username, password);
         setView("dashboard");
       } catch (caught) {
-        setLoginError(
+        const message =
           caught instanceof CourierApiError
             ? caught.message
-            : t("courier.errorNetwork"),
-        );
-        toast({ title: loginError || t("courier.errorNetwork"), variant: "error" });
+            : t("courier.errorNetwork");
+        setLoginError(message);
+        toast({ title: message, variant: "error" });
       } finally {
         setBusy(false);
       }
     },
-    [username, password, loginError, t, toast],
+    [username, password, t, toast],
   );
 
   const handleLogout = useCallback(async () => {
     await courierLogout().catch(() => undefined);
+    setPassword("");
     setView("login");
     setTab("deliveries");
   }, []);

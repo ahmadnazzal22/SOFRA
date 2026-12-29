@@ -26,6 +26,7 @@ const ALLOWED_ROOT_SEGMENTS = new Set([
   "branches",
   "brands",
   "catalog",
+  "courier",
   "delivery",
   "delivery-zones",
   "finance",
