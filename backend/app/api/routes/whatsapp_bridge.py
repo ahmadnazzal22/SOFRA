@@ -52,6 +52,8 @@ async def receive_whatsapp_webhook(
     signature = request.headers.get("x-sofra-signature", "")
     event_header = request.headers.get("x-sofra-event-id", "")
     try:
+        if not timestamp.isascii() or not timestamp.isdigit():
+            raise ValueError("invalid timestamp")
         sent_at = int(timestamp)
     except (TypeError, ValueError):
         raise HTTPException(status_code=401, detail="Invalid webhook signature.") from None
